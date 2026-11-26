@@ -1,0 +1,599 @@
+{
+  "id": "century-three-week-calendar",
+  "version": 1,
+  "source": "Century League Divisions \u2014 October 14, 2026; century_league_monthly_schedule.xlsx",
+  "sourceSHA256": "73adc5919ae4fb9b18c9cdd0a65ed75f68b4f58d93b1f1028ffae3a37fafa058",
+  "teamLabelsByStage": {
+    "Championship": [
+      "A",
+      "B"
+    ],
+    "Division One": [
+      "C",
+      "D",
+      "G",
+      "H"
+    ],
+    "Division Two": [
+      "E",
+      "F",
+      "O",
+      "P"
+    ],
+    "Division Three": [
+      "I",
+      "J",
+      "M",
+      "N"
+    ],
+    "Division Four": [
+      "K",
+      "L",
+      "Q",
+      "R"
+    ]
+  },
+  "rows": [
+    {
+      "week": 1,
+      "day": "Tuesday",
+      "dayOffset": 0,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 1,
+      "homeLabel": "C",
+      "awayLabel": "H",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Tuesday",
+      "dayOffset": 0,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 1,
+      "homeLabel": "D",
+      "awayLabel": "G",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Tuesday",
+      "dayOffset": 0,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 1,
+      "homeLabel": "K",
+      "awayLabel": "R",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Tuesday",
+      "dayOffset": 0,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 1,
+      "homeLabel": "L",
+      "awayLabel": "Q",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Wednesday",
+      "dayOffset": 1,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 1,
+      "homeLabel": "E",
+      "awayLabel": "P",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Wednesday",
+      "dayOffset": 1,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 1,
+      "homeLabel": "F",
+      "awayLabel": "O",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Wednesday",
+      "dayOffset": 1,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 1,
+      "homeLabel": "I",
+      "awayLabel": "N",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Wednesday",
+      "dayOffset": 1,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 1,
+      "homeLabel": "J",
+      "awayLabel": "M",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Friday",
+      "dayOffset": 3,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 2,
+      "homeLabel": "G",
+      "awayLabel": "C",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "14:00",
+      "stageId": "Division Two",
+      "round": 2,
+      "homeLabel": "O",
+      "awayLabel": "E",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "14:00",
+      "stageId": "Division Three",
+      "round": 2,
+      "homeLabel": "N",
+      "awayLabel": "J",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "14:00",
+      "stageId": "Division Four",
+      "round": 2,
+      "homeLabel": "R",
+      "awayLabel": "L",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 2,
+      "homeLabel": "P",
+      "awayLabel": "F",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 2,
+      "homeLabel": "M",
+      "awayLabel": "I",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Saturday",
+      "dayOffset": 4,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 2,
+      "homeLabel": "Q",
+      "awayLabel": "K",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Sunday",
+      "dayOffset": 5,
+      "localTime": "14:00",
+      "stageId": "Division One",
+      "round": 2,
+      "homeLabel": "H",
+      "awayLabel": "D",
+      "conditional": false
+    },
+    {
+      "week": 1,
+      "day": "Sunday",
+      "dayOffset": 5,
+      "localTime": "18:00",
+      "stageId": "Championship",
+      "round": 1,
+      "homeLabel": "A",
+      "awayLabel": "B",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Tuesday",
+      "dayOffset": 7,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 3,
+      "homeLabel": "F",
+      "awayLabel": "E",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Tuesday",
+      "dayOffset": 7,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 3,
+      "homeLabel": "P",
+      "awayLabel": "O",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Tuesday",
+      "dayOffset": 7,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 3,
+      "homeLabel": "J",
+      "awayLabel": "I",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Tuesday",
+      "dayOffset": 7,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 3,
+      "homeLabel": "L",
+      "awayLabel": "K",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Wednesday",
+      "dayOffset": 8,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 3,
+      "homeLabel": "D",
+      "awayLabel": "C",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Wednesday",
+      "dayOffset": 8,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 3,
+      "homeLabel": "H",
+      "awayLabel": "G",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Wednesday",
+      "dayOffset": 8,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 3,
+      "homeLabel": "N",
+      "awayLabel": "M",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Wednesday",
+      "dayOffset": 8,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 3,
+      "homeLabel": "R",
+      "awayLabel": "Q",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Friday",
+      "dayOffset": 10,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 4,
+      "homeLabel": "P",
+      "awayLabel": "E",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "14:00",
+      "stageId": "Division One",
+      "round": 4,
+      "homeLabel": "G",
+      "awayLabel": "D",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "14:00",
+      "stageId": "Division Three",
+      "round": 4,
+      "homeLabel": "M",
+      "awayLabel": "J",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "14:00",
+      "stageId": "Division Four",
+      "round": 4,
+      "homeLabel": "Q",
+      "awayLabel": "L",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 4,
+      "homeLabel": "O",
+      "awayLabel": "F",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 4,
+      "homeLabel": "N",
+      "awayLabel": "I",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Saturday",
+      "dayOffset": 11,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 4,
+      "homeLabel": "R",
+      "awayLabel": "K",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Sunday",
+      "dayOffset": 12,
+      "localTime": "14:00",
+      "stageId": "Division One",
+      "round": 4,
+      "homeLabel": "H",
+      "awayLabel": "C",
+      "conditional": false
+    },
+    {
+      "week": 2,
+      "day": "Sunday",
+      "dayOffset": 12,
+      "localTime": "18:00",
+      "stageId": "Championship",
+      "round": 2,
+      "homeLabel": "B",
+      "awayLabel": "A",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Tuesday",
+      "dayOffset": 14,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 5,
+      "homeLabel": "E",
+      "awayLabel": "O",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Tuesday",
+      "dayOffset": 14,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 5,
+      "homeLabel": "F",
+      "awayLabel": "P",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Tuesday",
+      "dayOffset": 14,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 5,
+      "homeLabel": "I",
+      "awayLabel": "M",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Tuesday",
+      "dayOffset": 14,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 5,
+      "homeLabel": "J",
+      "awayLabel": "N",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Wednesday",
+      "dayOffset": 15,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 5,
+      "homeLabel": "C",
+      "awayLabel": "G",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Wednesday",
+      "dayOffset": 15,
+      "localTime": "19:00",
+      "stageId": "Division One",
+      "round": 5,
+      "homeLabel": "D",
+      "awayLabel": "H",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Wednesday",
+      "dayOffset": 15,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 5,
+      "homeLabel": "K",
+      "awayLabel": "Q",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Wednesday",
+      "dayOffset": 15,
+      "localTime": "19:00",
+      "stageId": "Division Four",
+      "round": 5,
+      "homeLabel": "L",
+      "awayLabel": "R",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Friday",
+      "dayOffset": 17,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 6,
+      "homeLabel": "E",
+      "awayLabel": "F",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "14:00",
+      "stageId": "Division One",
+      "round": 6,
+      "homeLabel": "G",
+      "awayLabel": "H",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "14:00",
+      "stageId": "Division Four",
+      "round": 6,
+      "homeLabel": "K",
+      "awayLabel": "L",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "14:00",
+      "stageId": "Division Four",
+      "round": 6,
+      "homeLabel": "Q",
+      "awayLabel": "R",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 6,
+      "homeLabel": "I",
+      "awayLabel": "J",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "19:00",
+      "stageId": "Division Two",
+      "round": 6,
+      "homeLabel": "O",
+      "awayLabel": "P",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Saturday",
+      "dayOffset": 18,
+      "localTime": "19:00",
+      "stageId": "Division Three",
+      "round": 6,
+      "homeLabel": "M",
+      "awayLabel": "N",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Sunday",
+      "dayOffset": 19,
+      "localTime": "14:00",
+      "stageId": "Division One",
+      "round": 6,
+      "homeLabel": "C",
+      "awayLabel": "D",
+      "conditional": false
+    },
+    {
+      "week": 3,
+      "day": "Sunday",
+      "dayOffset": 19,
+      "localTime": "18:00",
+      "stageId": "Championship",
+      "round": 3,
+      "homeLabel": "A",
+      "awayLabel": "B",
+      "conditional": true
+    }
+  ]
+}

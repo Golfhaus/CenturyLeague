@@ -39,3 +39,7 @@ The 18 approved provisional fictional venue anchors, proposed bearings, additive
 ## Regular-season competition management · November 26, 2026
 
 The [versioned regular-season format and management stage](season-management/README.md) prepares home-and-away fixtures, championship conditional slots, accepted-only standings/credits/tiebreakers and immutable simultaneous movement decisions. Its proposed December calendar remains subject to review, and the actual opening membership must originate from the completed, closed inaugural. The candidate is not activated; official registration/materialization, December roster and history inputs, and full rehearsal are still outstanding. The format layer is distinct from gameplay and supports other versioned group/series configurations.
+
+### Calendar correction — November 26
+
+The original October 14 Century League Divisions workbook governs recurring league play, not the six-date isolated rehearsal. The [regular-season calendar policy](season-management/README.md#draft-december-calendar) now reproduces all 51 workbook slots, Tuesday/Wednesday and Friday/Saturday/Sunday, with explicit turnaround and rematch checks. December starts Tuesday December 8 and includes the normal Friday December 25 slot unless an exception is approved. No official fixtures were registered.

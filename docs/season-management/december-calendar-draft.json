@@ -1,7 +1,8 @@
 {
   "status":"proposed-not-registered",
   "month":"2026-12", "timeZone":"America/New_York", "startsOn":"2026-12-08", "endsOn":"2026-12-27",
-  "divisionalWindows":["2026-12-08T19:00:00-05:00","2026-12-11T19:00:00-05:00","2026-12-14T19:00:00-05:00","2026-12-17T19:00:00-05:00","2026-12-21T19:00:00-05:00","2026-12-27T19:00:00-05:00"],
-  "championshipWindows":["2026-12-13T18:00:00-05:00","2026-12-20T18:00:00-05:00","2026-12-27T18:00:00-05:00"],
-  "notes":"Divisional dates reuse the accepted provisional rehearsal pattern; championship follows earlier Sunday 6 p.m. pattern. Proposed for review before official scheduling. Actual membership must come from the completed inaugural tournament."
+  "openingTuesday":"2026-12-08",
+  "calendarPolicy":{"id":"century-three-week-calendar","version":1},
+  "weeklySlots":[{"day":"Tuesday","time":"19:00","matches":4},{"day":"Wednesday","time":"19:00","matches":4},{"day":"Friday","time":"19:00","matches":1},{"day":"Saturday","time":"14:00","matches":3},{"day":"Saturday","time":"19:00","matches":3},{"day":"Sunday","time":"14:00","matches":1},{"day":"Sunday","time":"18:00","matches":1,"series":"Championship","thirdWeekConditional":true}],
+  "notes":"Original October 14 repeatable monthly schedule, recovered from the 51-slot workbook. Replaces the separate six-date rehearsal calendar. Actual membership must come from the completed inaugural tournament. No official activation."
 }

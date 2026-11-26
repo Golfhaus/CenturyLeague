@@ -70,6 +70,7 @@ begin
  if found then if p.plan<>p_plan or p.opening_source<>p_source then raise exception 'Conflicting immutable season draft'; end if;return jsonb_build_object('id',p.id,'added',false); end if;
  select f.policy into policy from private.season_format_versions f where f.policy_id=p_plan->'policy'->>'id' and f.version=(p_plan->'policy'->>'version')::int;
  if policy is null or policy<>p_plan->'policy' then raise exception 'Unknown or altered versioned policy'; end if;
+ if policy->>'id'='century-league-divisional' and (p_plan->'calendarPolicy'->>'id' is distinct from 'century-three-week-calendar' or p_plan->'calendarPolicy'->>'version' is distinct from '1') then raise exception 'Approved divisional calendar policy required';end if;
  if p_source->>'kind' in ('inaugural','previous-season') then
   source:=public.season_opening_source_v1(p_actor,p_source->>'kind',(p_source->>'id')::uuid);
   if source<>p_source or p_plan->>'category'<>source->>'category' then raise exception 'Opening source changed; refresh' using errcode='40001';end if;

@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "sourceSHA256": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+  "runtime": {
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "platform": "linux",
+    "arch": "x64",
+    "workerExecArgv": [
+      "--no-maglev"
+    ],
+    "numericIsolationProbe": "passed",
+    "publicResultBoundary": "detached-json-snapshot-frozen-root-v1"
+  },
+  "thermalTraitsExact": 70,
+  "championshipScenarios": 9,
+  "fullLedgerAudits": 2,
+  "exactReplays": 2,
+  "defaultOffParity": 1,
+  "results": [
+    {
+      "resultSHA256": "60e49797ff8b06c6022c0a21ae5c9714db78970394dc18a38563a09cd4ee8d12",
+      "homeSide": 1,
+      "weather": "forecast",
+      "score": [
+        62,
+        100
+      ]
+    },
+    {
+      "resultSHA256": "d6e09aaf803c28cb82bda4bc9f6b2209ee7ecf62c548aa05565b157cb2387fac",
+      "homeSide": null,
+      "weather": "historical",
+      "score": [
+        56,
+        100
+      ]
+    }
+  ],
+  "provider": "mocked UTC forecast and archive responses; no live network claim",
+  "frozenBaseline": true,
+  "scientificOutcomes": 0
+}

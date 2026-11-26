@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "checks": 19,
+  "structural": {
+    "draws": 2000,
+    "resetCount": 1002,
+    "noResetCount": 998
+  },
+  "edgeMirror": {
+    "files": 20,
+    "status": "verified"
+  },
+  "mode": "registration-only",
+  "liveWrites": 0
+}

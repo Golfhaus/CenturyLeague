@@ -1,0 +1,21 @@
+{
+  "id":"century-league-divisional", "version":1, "label":"Century League divisional season", "approvedOn":"2026-11-26",
+  "stages":[
+    {"id":"Championship","kind":"series","size":2,"winsRequired":2,"hosting":[0,1,0]},
+    {"id":"Division One","kind":"round-robin","size":4,"legs":2},
+    {"id":"Division Two","kind":"round-robin","size":4,"legs":2},
+    {"id":"Division Three","kind":"round-robin","size":4,"legs":2},
+    {"id":"Division Four","kind":"round-robin","size":4,"legs":2}
+  ],
+  "standings":{"unit":"credits","win":2,"loss":0,"sweep":1,"defensive":{"threshold":59,"credit":1},"criteria":["credits","wins","pointDifference","headToHeadWins","headToHeadPointDifference"],"boundaryResolution":"public-draw"},
+  "movement":[
+    {"from":"Championship","position":"loser","to":"Division One"},
+    {"from":"Division One","position":"first","to":"Championship"},
+    {"from":"Division One","position":"last","to":"Division Two"},
+    {"from":"Division Two","position":"first","to":"Division One"},
+    {"from":"Division Two","position":"last","to":"Division Three"},
+    {"from":"Division Three","position":"first","to":"Division Two"},
+    {"from":"Division Three","position":"last","to":"Division Four"},
+    {"from":"Division Four","position":"first","to":"Division Three"}
+  ]
+}

@@ -1,0 +1,1 @@
+{"status":"passed","slots":51,"guaranteed":50,"conditional":1,"balance":"16 clubs 3 home/3 away; no 3-game home/away run","maxCredits":21,"boundaryDrawCases":4,"recursiveMiniTable":"passed","nonBoundarySharedRank":"passed","simultaneousMoves":8,"customPolicy":"odd single round robin + best of five","officialWrites":0}

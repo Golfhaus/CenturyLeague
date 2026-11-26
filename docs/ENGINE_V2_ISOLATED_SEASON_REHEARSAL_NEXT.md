@@ -35,3 +35,7 @@ The commissioner approved the [match conditions policy](V2_MATCH_CONDITIONS_POLI
 ## Founding venues and actual archives · November 26, 2026
 
 The 18 approved provisional fictional venue anchors, proposed bearings, additive versioned Registry migration and five complete ERA5 historical years are recorded in [venue readiness](venues/README.md). All 90 archive files and 788,832 hourly vectors verified; a live forecast connectivity probe succeeded. These records are prepared for the official-input rehearsal, not loaded into production. The actual December competition, fixture program, roster/history/availability snapshot and scheduled-runner storage integration remain pending; no tournament state or frozen engine source changed.
+
+## Regular-season competition management · November 26, 2026
+
+The [versioned regular-season format and management stage](season-management/README.md) prepares home-and-away fixtures, championship conditional slots, accepted-only standings/credits/tiebreakers and immutable simultaneous movement decisions. Its proposed December calendar remains subject to review, and the actual opening membership must originate from the completed, closed inaugural. The candidate is not activated; official registration/materialization, December roster and history inputs, and full rehearsal are still outstanding. The format layer is distinct from gameplay and supports other versioned group/series configurations.

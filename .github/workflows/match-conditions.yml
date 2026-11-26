@@ -6,6 +6,10 @@ on:
     paths:
       - 'experiments/match-conditions/**'
       - 'docs/venues/**'
+      - 'docs/season-management/**'
+      - 'supabase/functions/manage-matches/season-*.ts'
+      - 'supabase/migrations/20261126173000_season_management_v1.sql'
+      - 'apps/player-registry/src/SeasonCenter.tsx'
       - 'supabase/migrations/20261126160000_founding_venues_v1.sql'
       - 'apps/player-registry/src/Venues.tsx'
       - '.github/workflows/match-conditions.yml'
@@ -13,6 +17,10 @@ on:
     paths:
       - 'experiments/match-conditions/**'
       - 'docs/venues/**'
+      - 'docs/season-management/**'
+      - 'supabase/functions/manage-matches/season-*.ts'
+      - 'supabase/migrations/20261126173000_season_management_v1.sql'
+      - 'apps/player-registry/src/SeasonCenter.tsx'
       - 'supabase/migrations/20261126160000_founding_venues_v1.sql'
       - 'apps/player-registry/src/Venues.tsx'
       - '.github/workflows/match-conditions.yml'
@@ -30,4 +38,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --no-maglev experiments/match-conditions/validate.mjs
       - run: node experiments/match-conditions/validate-venues.mjs
+      - run: node --experimental-transform-types experiments/match-conditions/validate-season-format.mjs
+      - run: node --experimental-transform-types experiments/match-conditions/validate-season-registry.mjs
+      - run: node experiments/match-conditions/validate-season-schema.mjs
       - run: npm run build:registry

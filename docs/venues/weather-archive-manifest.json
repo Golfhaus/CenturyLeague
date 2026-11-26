@@ -1,0 +1,1459 @@
+{
+  "archiveVersion": "century-era5-hourly-v1",
+  "status": "complete",
+  "provider": "Open-Meteo",
+  "model": "ERA5",
+  "attribution": "Weather data by Open-Meteo; ERA5 reanalysis by ECMWF/Copernicus Climate Change Service. https://open-meteo.com/en/docs/historical-weather-api",
+  "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "venueCount": 18,
+  "hours": 788832,
+  "catalogSHA256": "802272ad312584d9d6b0709baa9f151cf4df8c6940cd8b798d94916bafbaac7c",
+  "files": [
+    {
+      "file": "good-hope-park-v1-2021.json.gz",
+      "venueId": "good-hope-park",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "01565e17f711e9a293b00ffc52ad5d4070e78691e8c3882d0ab96c9480737429",
+      "envelopeSHA256": "f8c7be2e030d55b539c370d51db44b4f4e160c15f4f0bcc150b94de38af662f6",
+      "responseSHA256": "2cf6c0661bc4f9219b586bd3c86612f6d59845f11859d78fae11ccab93744859",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 3
+      },
+      "retrievedAt": "2026-11-26T21:38:53.904Z"
+    },
+    {
+      "file": "good-hope-park-v1-2022.json.gz",
+      "venueId": "good-hope-park",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "0bd0456e515978dd61e56f0a9e852171534c13e85f500021dc46485d96659ac6",
+      "envelopeSHA256": "86bfb55db41ca2fbb3d946b544aaad731202cde542d33c1726c34f96bee67f9a",
+      "responseSHA256": "3e9beb4dbf6293ebcb6acfa37baa5a845c69dab7a567484d229f5a925be18960",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 3
+      },
+      "retrievedAt": "2026-11-26T21:38:53.826Z"
+    },
+    {
+      "file": "good-hope-park-v1-2023.json.gz",
+      "venueId": "good-hope-park",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "399158b939957497e905cd754d046b267a99fcfd82b51017932d749cc6a5e736",
+      "envelopeSHA256": "2019f08dd70ca156a5131998e944239b00e21a41aa6b2db252e7f46f4cabd23e",
+      "responseSHA256": "4cde50a2d20e5a856b842adbd28e28a4d36f0fcf9fd57375dcef9f8a8497081a",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 3
+      },
+      "retrievedAt": "2026-11-26T21:38:54.143Z"
+    },
+    {
+      "file": "good-hope-park-v1-2024.json.gz",
+      "venueId": "good-hope-park",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "fd139a8fb0d2fa2f5d6213440f3cf042133cb412838394301301805b538fc52a",
+      "envelopeSHA256": "1ec3df0cbf90707e26edbb885a6b6eac22dcdb1d75343c61d6d3c1f90177cc15",
+      "responseSHA256": "cb7dee8906bf1d9efc269a359aa86661747e9acfcaa49cea7de36b8c7821a043",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 3
+      },
+      "retrievedAt": "2026-11-26T21:38:54.241Z"
+    },
+    {
+      "file": "good-hope-park-v1-2025.json.gz",
+      "venueId": "good-hope-park",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "f41613dff87d2dddff0958e2ddbe8a3a0efdcd38f29e5988fd53cd3a57e73a32",
+      "envelopeSHA256": "c812b3d6432499e2853e449157f5e9efadbf8e63d8c2f532812c751fd02e7271",
+      "responseSHA256": "48982139cb49097675b6e978e3e03f0cf243b0549feb363cf64b3481922ff44a",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 3
+      },
+      "retrievedAt": "2026-11-26T21:38:54.292Z"
+    },
+    {
+      "file": "pisgah-field-v1-2021.json.gz",
+      "venueId": "pisgah-field",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "4028ff67499afe03cbaf520ec49cacd6d189afdb7772fab268710687f32ae0ce",
+      "envelopeSHA256": "acd2c3e42b727c130453fa24ed741a6e1d95ee1239183ffe7ebc8243ea3c7387",
+      "responseSHA256": "e4d31b5672104c58f82a26b0eb2399ca9c9483d77ffc42dad9706ac39a8401ac",
+      "grid": {
+        "latitude": 35.5,
+        "longitude": -82.75,
+        "elevation": 630
+      },
+      "retrievedAt": "2026-11-26T21:38:54.557Z"
+    },
+    {
+      "file": "pisgah-field-v1-2022.json.gz",
+      "venueId": "pisgah-field",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "98304a9408e1baec044dfff6102b627fe587ee164958753a58c1cd79f5dab2fe",
+      "envelopeSHA256": "aad7a55cbf7a4a6be8b6e88a07ae22be11ed3204524c41c28fbc15eb46535126",
+      "responseSHA256": "b0763fc39592c1ef032d0aea3a613d25231e9020dbe425858d67ef70c6cf71b6",
+      "grid": {
+        "latitude": 35.5,
+        "longitude": -82.75,
+        "elevation": 630
+      },
+      "retrievedAt": "2026-11-26T21:38:54.645Z"
+    },
+    {
+      "file": "pisgah-field-v1-2023.json.gz",
+      "venueId": "pisgah-field",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "5db413fbd47242949ffcddde3ad1d29b33c36cac40c8c32aba8f3d8dd3fc2848",
+      "envelopeSHA256": "574d56f95824e9f74c5f63b2c23b35b435898aec769eb46d17a78e6a80adf6e3",
+      "responseSHA256": "ba2c30c774d981aae5c16edd9c6556a34d52382d3b9efa4a0145a75e7f635619",
+      "grid": {
+        "latitude": 35.5,
+        "longitude": -82.75,
+        "elevation": 630
+      },
+      "retrievedAt": "2026-11-26T21:38:54.794Z"
+    },
+    {
+      "file": "pisgah-field-v1-2024.json.gz",
+      "venueId": "pisgah-field",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "b18556c988a02a5a0acafc3237134cba9d0f325fa0559ac35ff74a7cb2b548e5",
+      "envelopeSHA256": "24f149bc4323533f0090baae639c5895c049c55e141f34243df23377da041f09",
+      "responseSHA256": "76cb1cdb08e4947da6164f794586fb970f7868deb08cf33d87e3ef970b5f1de9",
+      "grid": {
+        "latitude": 35.5,
+        "longitude": -82.75,
+        "elevation": 630
+      },
+      "retrievedAt": "2026-11-26T21:38:54.910Z"
+    },
+    {
+      "file": "pisgah-field-v1-2025.json.gz",
+      "venueId": "pisgah-field",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "a70a29d79e239045899944041ad34b0a97706578deb664cd850ef16c305499a0",
+      "envelopeSHA256": "f81080fffc61603fbc1d0c7e6f313e13b08d6bc2e5544b6945c4159cd8b01caa",
+      "responseSHA256": "81a58cc97eaec17994ca05c034001a796638dc30e4d2f2c657a7b7879c857d44",
+      "grid": {
+        "latitude": 35.5,
+        "longitude": -82.75,
+        "elevation": 630
+      },
+      "retrievedAt": "2026-11-26T21:38:54.996Z"
+    },
+    {
+      "file": "silver-run-ground-v1-2021.json.gz",
+      "venueId": "silver-run-ground",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "9defd66ed5c68f795b56ee0fc30dfdf4cdbc4d9f7409b81144fc7a26bd0a6b23",
+      "envelopeSHA256": "792b3bfae9a41ae6169c77fd70ad98ac9b1baedfe5c83ad4a3674e5353351d5c",
+      "responseSHA256": "585b66127e2091aab7aa89b0a4518c2548235bab44f29709e0d07fb54f6f891c",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -75.5,
+        "elevation": 13
+      },
+      "retrievedAt": "2026-11-26T21:38:55.050Z"
+    },
+    {
+      "file": "silver-run-ground-v1-2022.json.gz",
+      "venueId": "silver-run-ground",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "172b1e1cf2e3d5109890e42f698e545105cb610b82b5f6b784de2c63614b196e",
+      "envelopeSHA256": "f54ebcaf2e22dda2e1576436074a6dbbb436f01f1436bc099a3e755ffdf71384",
+      "responseSHA256": "65e34df5921f8b4ea087112795ab923bc687a71dc4545bd008aca7a5948beb5b",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -75.5,
+        "elevation": 13
+      },
+      "retrievedAt": "2026-11-26T21:38:55.183Z"
+    },
+    {
+      "file": "silver-run-ground-v1-2023.json.gz",
+      "venueId": "silver-run-ground",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "592651b340bd1b32780f8b38662bd14667a4eaf962dee48c05bf32aab1d12f08",
+      "envelopeSHA256": "65ecf5cecd9171cbbac6d75ebfdda5155395ae36ac477008f8ed7673e47017e4",
+      "responseSHA256": "71a07b8fb52b90d7fa36fd2f5d2c45e5150c96a0b91f70b7232cdbaba2c2283b",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -75.5,
+        "elevation": 13
+      },
+      "retrievedAt": "2026-11-26T21:38:55.286Z"
+    },
+    {
+      "file": "silver-run-ground-v1-2024.json.gz",
+      "venueId": "silver-run-ground",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "168219d95b01351e5e46309c48e71380c897f33e30a31b98adcb58b908bd2778",
+      "envelopeSHA256": "2fb21b133ac1256b136d047cc01a17701d24b84f2d78c945fc22a86b99fbc9b8",
+      "responseSHA256": "b94d8b8c25e4e0c7f4beb3827e2738528a6ed9ff550f3cd044b3f2f363808933",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -75.5,
+        "elevation": 13
+      },
+      "retrievedAt": "2026-11-26T21:38:55.359Z"
+    },
+    {
+      "file": "silver-run-ground-v1-2025.json.gz",
+      "venueId": "silver-run-ground",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "ceb6dd9cbdb120cee4f94f8e8fa2a457656a1cb0d949dfca0ecc0894a8e0c0ce",
+      "envelopeSHA256": "45f6ad3ebfebbe87f8fd6896c80657508b9e7982a7fd9c39d16451c7520f2203",
+      "responseSHA256": "e4b4359c5924cccb5b2deb82fcc565a04e36541712c627487a1a34db155b1f30",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -75.5,
+        "elevation": 13
+      },
+      "retrievedAt": "2026-11-26T21:38:55.452Z"
+    },
+    {
+      "file": "presque-isle-ground-v1-2021.json.gz",
+      "venueId": "presque-isle-ground",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "eeb70bb37a80b79127e70196e04c54f242325c8dcda6873623ff59304e492a69",
+      "envelopeSHA256": "2bed328ad1b95b2b6cd330265b4c69f167b461c9fef72c304b8146d48fed6bf8",
+      "responseSHA256": "154bfc6e9d1194561bdbde4406ef3c1df79a05e0df8c30c1a2e56b3108d3c0eb",
+      "grid": {
+        "latitude": 42,
+        "longitude": -80.25,
+        "elevation": 212
+      },
+      "retrievedAt": "2026-11-26T21:38:55.574Z"
+    },
+    {
+      "file": "presque-isle-ground-v1-2022.json.gz",
+      "venueId": "presque-isle-ground",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "62e73fafce79fbbbc5854190add43ef7b3d07c29ae1d41978e9477303db72699",
+      "envelopeSHA256": "ab8c69c86c011f4fa238551c6bff87c015d9f61f54ff948bed6a728ba7646044",
+      "responseSHA256": "41cfe5418f98800173dcbe3ca33319c29b722323aa36114d98b526d2c69e3c99",
+      "grid": {
+        "latitude": 42,
+        "longitude": -80.25,
+        "elevation": 212
+      },
+      "retrievedAt": "2026-11-26T21:38:55.602Z"
+    },
+    {
+      "file": "presque-isle-ground-v1-2023.json.gz",
+      "venueId": "presque-isle-ground",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "dc12feb37ae9fc803b04112180029ef6fcf340f72407a6279e4bf073aea31c5c",
+      "envelopeSHA256": "2d426c5f41b62a074e077483f8c068c73695f5c4c0d6fe68e65eb09aa9782b76",
+      "responseSHA256": "080e8f0d89d30312b5ed280244774633f1f30c3928453e2b340334f01e402af3",
+      "grid": {
+        "latitude": 42,
+        "longitude": -80.25,
+        "elevation": 212
+      },
+      "retrievedAt": "2026-11-26T21:38:55.684Z"
+    },
+    {
+      "file": "presque-isle-ground-v1-2024.json.gz",
+      "venueId": "presque-isle-ground",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "40663a67c645e36a08edbd04930b144c0f6c69f0439e28f07f5d11502c835551",
+      "envelopeSHA256": "aac5b991231a14cff89649a728e18adb3f11c37fc5ac3ae6ff5a19f48752b72c",
+      "responseSHA256": "14693fd9e31e69a6de6e51a1181050ff9ca5edca3a6ef8e3bcfde4613d7c0751",
+      "grid": {
+        "latitude": 42,
+        "longitude": -80.25,
+        "elevation": 212
+      },
+      "retrievedAt": "2026-11-26T21:38:55.836Z"
+    },
+    {
+      "file": "presque-isle-ground-v1-2025.json.gz",
+      "venueId": "presque-isle-ground",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "f5341c3aa46a8c8ee056d40d14aadab83f54675efd58c3e8e6e6396e076b9a10",
+      "envelopeSHA256": "8cdcded97a3c5c464155a6325c6bc0184595bdf2e2c09cafe47a05bc365d0a57",
+      "responseSHA256": "3a1376b9d4639a829dbfd039eebaae01a8d076b2a2bfdf949a35e27da6092bf6",
+      "grid": {
+        "latitude": 42,
+        "longitude": -80.25,
+        "elevation": 212
+      },
+      "retrievedAt": "2026-11-26T21:38:55.894Z"
+    },
+    {
+      "file": "foundry-park-v1-2021.json.gz",
+      "venueId": "foundry-park",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "dc7550058ff97f17b7363e38401ba80d26dd72389aa2c7031e758514759184aa",
+      "envelopeSHA256": "b8be9f577c1d0379779fd84679c98e6a7ec42e8796387b348ef8816db87a1a0b",
+      "responseSHA256": "2f42a9005a2c2be7c8fdbfbfc6cb561df6cedc699d7edbf4280ce48c79706e57",
+      "grid": {
+        "latitude": 39.5,
+        "longitude": -77.5,
+        "elevation": 102
+      },
+      "retrievedAt": "2026-11-26T21:38:55.919Z"
+    },
+    {
+      "file": "foundry-park-v1-2022.json.gz",
+      "venueId": "foundry-park",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "3405280cbe0e7e3a992765779b28f06396bc515cf288cf7a745cc903a157110f",
+      "envelopeSHA256": "7912434cf308dc9aabbb401ab5da9e7f14a88d89b4d01bd3b08e2e3b1f29f8df",
+      "responseSHA256": "113f8e75e1d729b5c38604012eed0096f5e2877ca6d0832200f976f27cc62ec9",
+      "grid": {
+        "latitude": 39.5,
+        "longitude": -77.5,
+        "elevation": 102
+      },
+      "retrievedAt": "2026-11-26T21:38:56.068Z"
+    },
+    {
+      "file": "foundry-park-v1-2023.json.gz",
+      "venueId": "foundry-park",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "83bbd919f560a46abf24fa84c2249e103653c3a22aa05cf32b0626cb52138228",
+      "envelopeSHA256": "679f3f9942eb18efc8f9394b02ecd8076459611c5a237139600a747d08ed23d4",
+      "responseSHA256": "10318ca6662def47e267d937f4f486e869dbbd64457409786297365329246570",
+      "grid": {
+        "latitude": 39.5,
+        "longitude": -77.5,
+        "elevation": 102
+      },
+      "retrievedAt": "2026-11-26T21:38:56.210Z"
+    },
+    {
+      "file": "foundry-park-v1-2024.json.gz",
+      "venueId": "foundry-park",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "5bfb3f4ea539b41402742e3b4fe9292c94be3d67ba24ece1a2b3ed9e4fb008cb",
+      "envelopeSHA256": "5e14e0b9229ba38189e4ee160534cad03bafe26df5a0b75ff7b6277d60bd8a75",
+      "responseSHA256": "b93db3e8c99f69e8bad95a6ae4439764226065e0af04036b5a30873f852475d1",
+      "grid": {
+        "latitude": 39.5,
+        "longitude": -77.5,
+        "elevation": 102
+      },
+      "retrievedAt": "2026-11-26T21:38:56.282Z"
+    },
+    {
+      "file": "foundry-park-v1-2025.json.gz",
+      "venueId": "foundry-park",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "e3171bcba9984f8a3d40b5d9dbc4624153ad510a54509086e7edc6523e86e539",
+      "envelopeSHA256": "14bbae455f3597c807cb26dc64f8a6931bba8c96a805971d2c962ffad88c7997",
+      "responseSHA256": "47f50125129acc6cb8b336cf9ff5c825486856b55f35ea42f7c84ed9025b6bfe",
+      "grid": {
+        "latitude": 39.5,
+        "longitude": -77.5,
+        "elevation": 102
+      },
+      "retrievedAt": "2026-11-26T21:38:56.384Z"
+    },
+    {
+      "file": "crescent-park-v1-2021.json.gz",
+      "venueId": "crescent-park",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "586dbb30f5ce917a97dd92646f1a1cca04074ae3b2391f72e59a085af2cf897a",
+      "envelopeSHA256": "3fc4d5d00d2ff88cdc6fb954df0ec020b62d685aa2658bc6bf365748db22e659",
+      "responseSHA256": "a540fb12f4df90842348d9b98df9a07e9a56eea6b058b8e67f146e731587acbe",
+      "grid": {
+        "latitude": 36,
+        "longitude": -79.75,
+        "elevation": 256
+      },
+      "retrievedAt": "2026-11-26T21:38:56.540Z"
+    },
+    {
+      "file": "crescent-park-v1-2022.json.gz",
+      "venueId": "crescent-park",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "edb33a2549e934d3899a307959b98163a2f4b3c4ba5959d1aa138741c2b69c55",
+      "envelopeSHA256": "3903809c4f8ba2319ea14718a59d891a233a53c42b9a114a4481e82fda089d22",
+      "responseSHA256": "46315ad41fb58e31ed0a6e98015ac80e6518c220b4838f0e4b9e2d756883729a",
+      "grid": {
+        "latitude": 36,
+        "longitude": -79.75,
+        "elevation": 256
+      },
+      "retrievedAt": "2026-11-26T21:38:56.564Z"
+    },
+    {
+      "file": "crescent-park-v1-2023.json.gz",
+      "venueId": "crescent-park",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "9717e2688b29955043c34b5cf56c7c888aa6e4752893ea5031506cb76921b864",
+      "envelopeSHA256": "f4c21c54de46fd4a0d1db93cbb475df4886e1cebc05f18fb171e81cc7b0715b9",
+      "responseSHA256": "3d28b024d105fab5e6d47bb3ed638ce3d186279b2b1df70f1d5c52f52cefbf88",
+      "grid": {
+        "latitude": 36,
+        "longitude": -79.75,
+        "elevation": 256
+      },
+      "retrievedAt": "2026-11-26T21:38:56.709Z"
+    },
+    {
+      "file": "crescent-park-v1-2024.json.gz",
+      "venueId": "crescent-park",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "d404ac1a0932d6f3807c69f6906d5019cf3704697b2c5e15dedb41d6866a98cb",
+      "envelopeSHA256": "938c49ec9c85ae0fbc53cf6d85b480953762190600d6593e3f0e1338fc8ed0e3",
+      "responseSHA256": "7ff4230486848f795a164120f89c7723fe227372aa3c5271f266b23ecd6dd2ed",
+      "grid": {
+        "latitude": 36,
+        "longitude": -79.75,
+        "elevation": 256
+      },
+      "retrievedAt": "2026-11-26T21:38:56.779Z"
+    },
+    {
+      "file": "crescent-park-v1-2025.json.gz",
+      "venueId": "crescent-park",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "13eaf1e36ce517df05dec2fba8f55a43943d32e44b491eb45911ae8537da90ab",
+      "envelopeSHA256": "dffbabfeed39edd10e75cfa4eeb4a9c8450b832da263498223d3beb9ded41cac",
+      "responseSHA256": "b66a573d83c002c770740977331fce25f3844d1184e871b25dfb77dee705a8da",
+      "grid": {
+        "latitude": 36,
+        "longitude": -79.75,
+        "elevation": 256
+      },
+      "retrievedAt": "2026-11-26T21:38:56.831Z"
+    },
+    {
+      "file": "antietam-grounds-v1-2021.json.gz",
+      "venueId": "antietam-grounds",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "2b5a05378f9d31c8c2d0a726866a82d30e71a6bea34be852c40bc42445d1f88a",
+      "envelopeSHA256": "402181e534a28293ddcfb6b06657e647d114ed42bbf8b1484ef6af53609f6b94",
+      "responseSHA256": "4f42197e171c102c3434020f80de8f567f04976ece314270e36d782c41407568",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -77.75,
+        "elevation": 166
+      },
+      "retrievedAt": "2026-11-26T21:38:56.991Z"
+    },
+    {
+      "file": "antietam-grounds-v1-2022.json.gz",
+      "venueId": "antietam-grounds",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "3e96e80857e7e0deed27f59305f738661b4ec650d1b43fdf99d152aef4b78fdf",
+      "envelopeSHA256": "74d05e73bfecbbc52486e9fc7eba38fdfd9b51238329647ab9dc2c5b4ad10c8f",
+      "responseSHA256": "c0bb433ccccdf286d4978cccec8d63b8ccdbdc5ef2b89bb1fb2ea8910cb83a58",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -77.75,
+        "elevation": 166
+      },
+      "retrievedAt": "2026-11-26T21:38:57.014Z"
+    },
+    {
+      "file": "antietam-grounds-v1-2023.json.gz",
+      "venueId": "antietam-grounds",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "c38ccf13533029c67f9b4c1759bd2416bf524f1ae165571144a7917170f8341e",
+      "envelopeSHA256": "90c08b08c38b8850037bad96220f7d5475662c649479b194c99539708d169c4b",
+      "responseSHA256": "65e0a6cefe34c4b3691c2962c5de004304cc9dbdb9c3955e0d9a9bf18b56b0c2",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -77.75,
+        "elevation": 166
+      },
+      "retrievedAt": "2026-11-26T21:38:57.086Z"
+    },
+    {
+      "file": "antietam-grounds-v1-2024.json.gz",
+      "venueId": "antietam-grounds",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "d5e7dd0e78b5a187946048b34c959e606b358545f63dfe20b9167ece8493ec20",
+      "envelopeSHA256": "6d4a5baed34ba7402af3b612dca2642c3b63b60ce1f27cc9f97667f319757467",
+      "responseSHA256": "9119d4a4e1a7fc2dad86301c482b1924f46c9e6d0b59f78893f3f4512d0abe18",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -77.75,
+        "elevation": 166
+      },
+      "retrievedAt": "2026-11-26T21:38:57.236Z"
+    },
+    {
+      "file": "antietam-grounds-v1-2025.json.gz",
+      "venueId": "antietam-grounds",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "93b73315f07b2e12d80934524e36662604ac85661c63fc60ac7c519dc1030882",
+      "envelopeSHA256": "dd408dd4688cb87f1acc72b583a2a6fc860200bf4f71f4980ea9c840a9ebe1e8",
+      "responseSHA256": "16092c9bed647ef637b731b0ed8445d7b171f0b8d34a380fb56acbb2321f2a9b",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -77.75,
+        "elevation": 166
+      },
+      "retrievedAt": "2026-11-26T21:38:57.326Z"
+    },
+    {
+      "file": "jones-falls-stadium-v1-2021.json.gz",
+      "venueId": "jones-falls-stadium",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "4da3a0368df4f701e215c08ac800225343c5602070cf7237963fec1e23d3ba43",
+      "envelopeSHA256": "262096ef4e1a57921e54d9f7eafa6643fa643ed4110f845a65e0e10c44d2c974",
+      "responseSHA256": "55c0861c438f92f2e84e7a536cf6ebe0d6dea07c3ca5c0a1f3e88b567313595b",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -76.75,
+        "elevation": 73
+      },
+      "retrievedAt": "2026-11-26T21:38:57.346Z"
+    },
+    {
+      "file": "jones-falls-stadium-v1-2022.json.gz",
+      "venueId": "jones-falls-stadium",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "3c28c9c24dfe7856d964e8c01e5f9fb36ee087673604879c6042dd5c2f3666c6",
+      "envelopeSHA256": "fb5aeecd344dc5a9b7c57bb6f3525c75ec0dd61640fb433e174c2955d6e7699b",
+      "responseSHA256": "96854439ade5516c8387fcda4b75d06a6bdc6aa7cfb8f68e6c7a810de92f3e3c",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -76.75,
+        "elevation": 73
+      },
+      "retrievedAt": "2026-11-26T21:38:57.470Z"
+    },
+    {
+      "file": "jones-falls-stadium-v1-2023.json.gz",
+      "venueId": "jones-falls-stadium",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "0398f02a90667819e217b3db754792654f9f754780bb95aedca1d2ce11ba4350",
+      "envelopeSHA256": "7c788a8a268bcfc4db1b75e097d4f4e8dc1bb97fa6ceab3be57e2c23e42f0800",
+      "responseSHA256": "73e32c1c00f084d4a2141d8dd851d4e98653608648354d4117191da0e7993731",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -76.75,
+        "elevation": 73
+      },
+      "retrievedAt": "2026-11-26T21:38:57.576Z"
+    },
+    {
+      "file": "jones-falls-stadium-v1-2024.json.gz",
+      "venueId": "jones-falls-stadium",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "25d5bc81b93b8993f37d7743a2b20ec1b248c47a2885d0152c7292e6884aacff",
+      "envelopeSHA256": "a1f9473f14138b03fe9ad2138f8648e178a351a5ec8ced06aa7dc7a889ec987b",
+      "responseSHA256": "5b621d576603eadf0c3fa04ce2573e9349cfc7f7a2ed6245b809c08dd273d84d",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -76.75,
+        "elevation": 73
+      },
+      "retrievedAt": "2026-11-26T21:38:57.607Z"
+    },
+    {
+      "file": "jones-falls-stadium-v1-2025.json.gz",
+      "venueId": "jones-falls-stadium",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "5cfb727cd23c6481c5b833fde4e572a46ecfc6913ca14b84756ec4d2366c8e0a",
+      "envelopeSHA256": "dc97afc83c2554b836767ac749c9ceb10eb2592dc2d9473c62dc37ff9982a774",
+      "responseSHA256": "631af4265ebd0cfc2ffc0adfded0ed0ce34a169d98c4828da858478b4b531f05",
+      "grid": {
+        "latitude": 39.25,
+        "longitude": -76.75,
+        "elevation": 73
+      },
+      "retrievedAt": "2026-11-26T21:40:14.108Z"
+    },
+    {
+      "file": "rosebank-field-v1-2021.json.gz",
+      "venueId": "rosebank-field",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "7039831b3d7de2f28adc05f8ca8a891506c65a97c10fc6b91e5e3c59e86e9746",
+      "envelopeSHA256": "f9ed769b64db7a3e0892a37cf9a010c55f82940a281219a0750c900a3baaaf5f",
+      "responseSHA256": "cd8faa2fb85fc08fd6339d055f7061bbb0c6ff5b288447b0c2865ae7e2c97cae",
+      "grid": {
+        "latitude": 40,
+        "longitude": -76.25,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:40:14.564Z"
+    },
+    {
+      "file": "rosebank-field-v1-2022.json.gz",
+      "venueId": "rosebank-field",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "741324bbbf21fb410fa9ce33012970888c11fd77141c77e65ba765d6e91cd5f2",
+      "envelopeSHA256": "feef13536ba5519ce9fc071a9c3ac79611a2c696fadfda3112a28db9eea54f46",
+      "responseSHA256": "dbb1ba19ba1d703101074998a255648daba3feee00cc1c2469887fdd0eaf2e50",
+      "grid": {
+        "latitude": 40,
+        "longitude": -76.25,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:40:13.954Z"
+    },
+    {
+      "file": "rosebank-field-v1-2023.json.gz",
+      "venueId": "rosebank-field",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "6431e5101cb6455f414d8983f872912aa8e3f2c62991e3c82f1c0f1f6ef59bb4",
+      "envelopeSHA256": "8eb613f08bceabe47ff41cb2ea6b8cb79a0de1941fcb13b50cadecb6dbb90be8",
+      "responseSHA256": "8097e700cf66b03985e2f3d7bade5f58a052b6afd51fd0dea21a09b75424de40",
+      "grid": {
+        "latitude": 40,
+        "longitude": -76.25,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:40:14.651Z"
+    },
+    {
+      "file": "rosebank-field-v1-2024.json.gz",
+      "venueId": "rosebank-field",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "adeaca2a209876b8d4c74e336e58bef8e894f8aa26e8e96c5a81852d50e4611d",
+      "envelopeSHA256": "3cee97dd1fc162aa1cbbbd14d89a1878fdd5a66eb65ea4834d17551c908f2530",
+      "responseSHA256": "c9ef8698cea27afe99fe94ab4659d55e377129a418d21ca329ea4f406b993004",
+      "grid": {
+        "latitude": 40,
+        "longitude": -76.25,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:40:15.118Z"
+    },
+    {
+      "file": "rosebank-field-v1-2025.json.gz",
+      "venueId": "rosebank-field",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "9074107cbe7369747dc5df4648f37dfc9a31f476613ea57157ead178185d613f",
+      "envelopeSHA256": "24a4fa08d78152dbd82bf9ac7101240464a14d805eb51a65da8a3f37f646ab43",
+      "responseSHA256": "11ad4f06073cefa1331616cede2c190f07e5df108a6f962b30c4408fec01c77e",
+      "grid": {
+        "latitude": 40,
+        "longitude": -76.25,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:40:15.356Z"
+    },
+    {
+      "file": "seven-hills-ground-v1-2021.json.gz",
+      "venueId": "seven-hills-ground",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "57d9589ae0b6a6e21ff9650f059f3dae7a9df0c2c6010df34f9661652b7feba3",
+      "envelopeSHA256": "12332abe972b9b112549cdbd2a23783c8595671f7e6641cf46ce979c642295d8",
+      "responseSHA256": "965fb82c99ff90951ebee5834ec4573fc0c8e1aa4711beb2f58a3eb0c641ad7b",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -79.25,
+        "elevation": 237
+      },
+      "retrievedAt": "2026-11-26T21:40:15.440Z"
+    },
+    {
+      "file": "seven-hills-ground-v1-2022.json.gz",
+      "venueId": "seven-hills-ground",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "d83b1a6782fde541e2811f60da7e11386938c4377e10e5806ac77ec93c10f33d",
+      "envelopeSHA256": "c0671212ef5f41b6718223201640480d59adf1d083cb214462479d70673db07d",
+      "responseSHA256": "61fee751103fdf1240f37fd6606a96baafcefe5884befd36d2525de86c39c4f8",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -79.25,
+        "elevation": 237
+      },
+      "retrievedAt": "2026-11-26T21:40:15.772Z"
+    },
+    {
+      "file": "seven-hills-ground-v1-2023.json.gz",
+      "venueId": "seven-hills-ground",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "5b18c9dbf5a65a7399270aaaca7ed9e91d2040f3dd64e5f327f6e6d40264a9c1",
+      "envelopeSHA256": "fc3bb67c291a2ab5baec5cc350ef564cb8903a9be1fb71a0b2d145e04cc8c003",
+      "responseSHA256": "a1416a8167997a853dd4e7929c1b11f5548e533017a2f13dd506c0220a603248",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -79.25,
+        "elevation": 237
+      },
+      "retrievedAt": "2026-11-26T21:40:16.082Z"
+    },
+    {
+      "file": "seven-hills-ground-v1-2024.json.gz",
+      "venueId": "seven-hills-ground",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "a2872b1b45c078606254f1b1a3229834872c31b9eea7b7fcff727f7c31e88dfa",
+      "envelopeSHA256": "8319b86e48e91f3d8a5696160f58b7e1127819c87f795d54479f7d2ac0f045da",
+      "responseSHA256": "da2c00c4a3197594ba1a00726e7ac47e60f44470ce1e318b054438415271a2f7",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -79.25,
+        "elevation": 237
+      },
+      "retrievedAt": "2026-11-26T21:40:16.343Z"
+    },
+    {
+      "file": "seven-hills-ground-v1-2025.json.gz",
+      "venueId": "seven-hills-ground",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "958c1da492955d1af0f15e174e1f57eb98967d1d3ae23bc83dda768b7ace28fc",
+      "envelopeSHA256": "b9fc928917301786e2215673ed390565b1768b17e691e7aefc536cdad88cb1ca",
+      "responseSHA256": "39ae4373ae04e13005b7306bbe81d5e35336365815d6d44fe8d860572d076457",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -79.25,
+        "elevation": 237
+      },
+      "retrievedAt": "2026-11-26T21:40:16.150Z"
+    },
+    {
+      "file": "southbank-park-v1-2021.json.gz",
+      "venueId": "southbank-park",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "6b365249c25c21eaaf42e902bccf0fd33a561786b20d3dd04e096e1de6b4e2a7",
+      "envelopeSHA256": "81696283f4944686ede598c3653bbc9c0c040636be3259216b720935a89dc5e5",
+      "responseSHA256": "583e8eb17427ea767a6787e8a84a4bd86d66397fe29d49512b592f7bb28cdd41",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -77.5,
+        "elevation": 26
+      },
+      "retrievedAt": "2026-11-26T21:40:16.598Z"
+    },
+    {
+      "file": "southbank-park-v1-2022.json.gz",
+      "venueId": "southbank-park",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "be99cb80af1d54cf863ab5733bfda54c7a1ad2322972cdc0c5d9e9b78b2d92bf",
+      "envelopeSHA256": "8e2ebcfa82ee9c887d7709c484d3bef911e10f1a91ccddf65e6e6e6c1b4f09e0",
+      "responseSHA256": "9bc486126962978de514f489edf10214f1112c3c9eed5865f85a9d4425df4235",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -77.5,
+        "elevation": 26
+      },
+      "retrievedAt": "2026-11-26T21:40:17.129Z"
+    },
+    {
+      "file": "southbank-park-v1-2023.json.gz",
+      "venueId": "southbank-park",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "4be7db54f88f955b7787958b1cace7c51b324d8931446a6eb9d2ba7237cff6ae",
+      "envelopeSHA256": "9525706b3b32efeefffc681d9469158270f928909e5fa5d06473ff2f8c0e872f",
+      "responseSHA256": "677eea7ecea8275ba2649fb7f231e3537374ba2ab33211da3072024462666b57",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -77.5,
+        "elevation": 26
+      },
+      "retrievedAt": "2026-11-26T21:40:17.215Z"
+    },
+    {
+      "file": "southbank-park-v1-2024.json.gz",
+      "venueId": "southbank-park",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "9741f4d3c3c4446106ed1950ed5411a4d456366c88d9a84cad78bda01dc20472",
+      "envelopeSHA256": "4d54792919550c026eb6699ce76402c77d835f7066fb0861bf3410512134a2e0",
+      "responseSHA256": "14a806ea06ab83c9e02c026c53ab4be48adb34ba119374195299fd121bd7f64b",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -77.5,
+        "elevation": 26
+      },
+      "retrievedAt": "2026-11-26T21:40:16.927Z"
+    },
+    {
+      "file": "southbank-park-v1-2025.json.gz",
+      "venueId": "southbank-park",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "e171e4698666004940de45ce72446432044264987c3905b2f35eb2d2ff60abb1",
+      "envelopeSHA256": "fdf04dd48d28c8335ee509a79b6d8e541d08dab4560791be641bab5c55a64d8b",
+      "responseSHA256": "e811c5c2d0fcf7234954e2e22e4de0f4c96da8ecfa59030c5c5eb05e734667dc",
+      "grid": {
+        "latitude": 37.5,
+        "longitude": -77.5,
+        "elevation": 26
+      },
+      "retrievedAt": "2026-11-26T21:40:17.402Z"
+    },
+    {
+      "file": "tidemark-stadium-v1-2021.json.gz",
+      "venueId": "tidemark-stadium",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "d09475e47e1b43d0d0892018ccb0122d8726737fab0a2dc721cdc1973252dd4d",
+      "envelopeSHA256": "1b38a994252657a92c92f3a5ff8c007e7156eedbd203d3e793b08198b80ce5dd",
+      "responseSHA256": "9adbca9af33e80452db95fa1be0424e8aefcae3ff239cc4c0510699684a71f83",
+      "grid": {
+        "latitude": 36.75,
+        "longitude": -76.25,
+        "elevation": 6
+      },
+      "retrievedAt": "2026-11-26T21:40:17.667Z"
+    },
+    {
+      "file": "tidemark-stadium-v1-2022.json.gz",
+      "venueId": "tidemark-stadium",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "3392bb663bef71a806e7531049e127e369585ad31e1c448251c47186fde4dcbd",
+      "envelopeSHA256": "e415d3386cf5e8f3a99066b7e0420e61ab741435d6618317b2e2dd288f560a8a",
+      "responseSHA256": "90f7c4162d9fbe056d83c38d03d16dd0c5fbab808b885f2539e140953a93d9ed",
+      "grid": {
+        "latitude": 36.75,
+        "longitude": -76.25,
+        "elevation": 6
+      },
+      "retrievedAt": "2026-11-26T21:40:17.864Z"
+    },
+    {
+      "file": "tidemark-stadium-v1-2023.json.gz",
+      "venueId": "tidemark-stadium",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "3b3872ed6511a812b3260b980bab5a4809e63f3ae9bb7b675f06241d94c4f16c",
+      "envelopeSHA256": "f0214d3f5eafb5dc3f4218357eeed8ee010f617d8bc9af24d6f956fd51c5265f",
+      "responseSHA256": "0e8329bab043914314eaa3862c872c73248eb3611353487ad523ba305ae51705",
+      "grid": {
+        "latitude": 36.75,
+        "longitude": -76.25,
+        "elevation": 6
+      },
+      "retrievedAt": "2026-11-26T21:40:18.017Z"
+    },
+    {
+      "file": "tidemark-stadium-v1-2024.json.gz",
+      "venueId": "tidemark-stadium",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "737895f14bbc932322dbfc53ab7edecee6b043687807fa004b35fea5df4ca607",
+      "envelopeSHA256": "936b79267a053a8cb9d8413c31fccd387267d3aca48b11ef25e302677efcc217",
+      "responseSHA256": "0272c74baa246501f7e9c4c57e2d8214e5306adcc1b3e9253591808eadbc5611",
+      "grid": {
+        "latitude": 36.75,
+        "longitude": -76.25,
+        "elevation": 6
+      },
+      "retrievedAt": "2026-11-26T21:40:18.065Z"
+    },
+    {
+      "file": "tidemark-stadium-v1-2025.json.gz",
+      "venueId": "tidemark-stadium",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "32c232ed4d638c9afdc61d280ee73e076ec2ff688eb18f34e4da6d65a0ca86de",
+      "envelopeSHA256": "f632b228047eb14016f5496d7c834956ce51d32b61a0d0759ad74988fa86e989",
+      "responseSHA256": "4720beb2632ab0849c24e2dd2c284b9c85160633dd8baa35ded1432eda0b9584",
+      "grid": {
+        "latitude": 36.75,
+        "longitude": -76.25,
+        "elevation": 6
+      },
+      "retrievedAt": "2026-11-26T21:40:18.519Z"
+    },
+    {
+      "file": "canal-end-v1-2021.json.gz",
+      "venueId": "canal-end",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "5f8569db642bd665e65b090fd871e510dcb2e8708e4679db5c55933b312d0e5a",
+      "envelopeSHA256": "2dc96cc791bdcfc0937df972c79a343224d382abb51bc7169f5b2316abb74e2a",
+      "responseSHA256": "d9d54c355b90feeb6e4f2a8d6706ef8f7c61a577fcddd5a595b00470870c9799",
+      "grid": {
+        "latitude": 40,
+        "longitude": -75.25,
+        "elevation": 118
+      },
+      "retrievedAt": "2026-11-26T21:40:18.403Z"
+    },
+    {
+      "file": "canal-end-v1-2022.json.gz",
+      "venueId": "canal-end",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "5f97b357958ed6ccd6ae70ba197509c05cc0deb81d2fa633ddfa25ae766912b2",
+      "envelopeSHA256": "9b281ef5474a29d0319ef5bf94ea922542347e8ec418e82addf19f2d92899859",
+      "responseSHA256": "860bda75e712266911c094df0b27bb6aec7349e9e03bb56b154056bb8e196836",
+      "grid": {
+        "latitude": 40,
+        "longitude": -75.25,
+        "elevation": 118
+      },
+      "retrievedAt": "2026-11-26T21:40:18.960Z"
+    },
+    {
+      "file": "canal-end-v1-2023.json.gz",
+      "venueId": "canal-end",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "5ce02bd5e691e009e15ab2e4abaab388355f0284bfb20fc688bc50ab95517b7c",
+      "envelopeSHA256": "9088d52fd297c33f82cf8d8755eaa60a282cf33419b8f47cb75649293f646358",
+      "responseSHA256": "1841d6d75844f69d8fa4c77eba7b7cddd4c47dd18c15192be90b628bfdd163b8",
+      "grid": {
+        "latitude": 40,
+        "longitude": -75.25,
+        "elevation": 118
+      },
+      "retrievedAt": "2026-11-26T21:40:19.002Z"
+    },
+    {
+      "file": "canal-end-v1-2024.json.gz",
+      "venueId": "canal-end",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "97f5fa12e9ed52f4a9e8e42e1e5937e9648af03c9d836f0e929cafe972ed472a",
+      "envelopeSHA256": "5b19bb2f1d84a39dc68cdedcd5b3abd0516096c29cd8c215861d7c78611ebdda",
+      "responseSHA256": "6e5c9b1b2801aa20ab40d4e89125f29c2846f9606fb19328ee40507729934fc6",
+      "grid": {
+        "latitude": 40,
+        "longitude": -75.25,
+        "elevation": 118
+      },
+      "retrievedAt": "2026-11-26T21:40:18.915Z"
+    },
+    {
+      "file": "canal-end-v1-2025.json.gz",
+      "venueId": "canal-end",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "2c7dbec5bb824dec7a67ba2518ccda38e0e07863e862c765c0723bc6b9b60482",
+      "envelopeSHA256": "bd625572a71587502452cc5b323a3371334e3711f83506a379ac8c42eea9a876",
+      "responseSHA256": "247c8320c37c67770cac25cf310dce6a82c7c7b81570e6ebf11eb6e4dbc33e09",
+      "grid": {
+        "latitude": 40,
+        "longitude": -75.25,
+        "elevation": 118
+      },
+      "retrievedAt": "2026-11-26T21:40:19.432Z"
+    },
+    {
+      "file": "blue-ridge-stadium-v1-2021.json.gz",
+      "venueId": "blue-ridge-stadium",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "608dd0c94ab3a41e8bc3503cd5c8dcc19d10bd0cb24a1a12dc5270ce4017b98a",
+      "envelopeSHA256": "7d0185100d7a39506a0d11bb9e4d4158900cef2807fe695dbaad42ba8b82121c",
+      "responseSHA256": "0e244cecc98469776192b177fd77189908db7f7d52867736e48307d6b6efa8a5",
+      "grid": {
+        "latitude": 37.25,
+        "longitude": -80,
+        "elevation": 282
+      },
+      "retrievedAt": "2026-11-26T21:40:19.360Z"
+    },
+    {
+      "file": "blue-ridge-stadium-v1-2022.json.gz",
+      "venueId": "blue-ridge-stadium",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "4dd48d0fa9c4373fda19c949fd3e02044f7c52716dbc27cc2c3c7b60248df909",
+      "envelopeSHA256": "3d4e46559edd5b086cb8754ebf414da489067fa10dc9c8c37a6b2c4611f0f213",
+      "responseSHA256": "b8d27044c0b6481aebce9f77e740612220117a1cadaeed8b0b7e7a4fe9f9cb79",
+      "grid": {
+        "latitude": 37.25,
+        "longitude": -80,
+        "elevation": 282
+      },
+      "retrievedAt": "2026-11-26T21:40:19.507Z"
+    },
+    {
+      "file": "blue-ridge-stadium-v1-2023.json.gz",
+      "venueId": "blue-ridge-stadium",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "63a88614566cafc129934132219309ad49a38e1836d2520c089c9718558ed0d5",
+      "envelopeSHA256": "45d9844443005f36297b752613da010d130d77ee078fceabeb36f7e9c020e385",
+      "responseSHA256": "a66dc013bb74cbf3674cef43f529fee0e9e37ffb236da2e94b6f0b219635c2b9",
+      "grid": {
+        "latitude": 37.25,
+        "longitude": -80,
+        "elevation": 282
+      },
+      "retrievedAt": "2026-11-26T21:40:19.778Z"
+    },
+    {
+      "file": "blue-ridge-stadium-v1-2024.json.gz",
+      "venueId": "blue-ridge-stadium",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "5624ab605aa0ddcef6b57563f1f0a8aeff3dc9f9e0c91119571f88a2c602494c",
+      "envelopeSHA256": "965de01ca99b5650ce1b6321454fef4ec04a17b0816f517bc266c30f3c56ad71",
+      "responseSHA256": "8e62a892ff4386fc4f26cdc7094cb2a0132b56fdc9d4ea2a895225da23b3238b",
+      "grid": {
+        "latitude": 37.25,
+        "longitude": -80,
+        "elevation": 282
+      },
+      "retrievedAt": "2026-11-26T21:40:19.740Z"
+    },
+    {
+      "file": "blue-ridge-stadium-v1-2025.json.gz",
+      "venueId": "blue-ridge-stadium",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "563a458c7f89a005977ba5ba7e5ea25066814b68c7968ff662af8227eb2088f7",
+      "envelopeSHA256": "5e34beb8c5e4a4517e3856c4d99b16be34c9979597d119dc5e41d56bcc06c654",
+      "responseSHA256": "ff7c9be97c7984913b3aa101d85be42a8b30589e769d87cc0426d1bb612e56da",
+      "grid": {
+        "latitude": 37.25,
+        "longitude": -80,
+        "elevation": 282
+      },
+      "retrievedAt": "2026-11-26T21:40:19.814Z"
+    },
+    {
+      "file": "monroe-grounds-v1-2021.json.gz",
+      "venueId": "monroe-grounds",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "89b2d8ad3618d050406e923e08acc1cfa0f2fa03670aa3273b7f7293c14780d0",
+      "envelopeSHA256": "72ca56180508c7474acaa399f20d5f709477140eb5f3754c13b34c410f407548",
+      "responseSHA256": "5dea40bc12818b6bc5b1918ab87f41197f35098c75bdc41d16b7ab5e230baa2f",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 110
+      },
+      "retrievedAt": "2026-11-26T21:40:20.135Z"
+    },
+    {
+      "file": "monroe-grounds-v1-2022.json.gz",
+      "venueId": "monroe-grounds",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "f9137fa585e121be04b88de5b606215d2c165ef6a318aa8f057cad9d8185174f",
+      "envelopeSHA256": "7420c5b8ee99b8bbddc72b8a30a94df415f7581ec3c08c80c0a3ea8b535907d0",
+      "responseSHA256": "725f210c96781036f724d8b940feb5bcfb38943f83915e8e59317757f10ceb6f",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 110
+      },
+      "retrievedAt": "2026-11-26T21:40:20.100Z"
+    },
+    {
+      "file": "monroe-grounds-v1-2023.json.gz",
+      "venueId": "monroe-grounds",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "a9c93acaa56ec8534d4c73e687d6aaeb6a17d29b8807ed1c14b64a4fa3515662",
+      "envelopeSHA256": "dec3a06218993a666da32ac109edae371377e7e2a8ca3f59cc64dd5fb1f0298f",
+      "responseSHA256": "f03e526137fbd72330e5f197ef1db80995a8619fb8bc436998dac2779c6d0d03",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 110
+      },
+      "retrievedAt": "2026-11-26T21:40:20.273Z"
+    },
+    {
+      "file": "monroe-grounds-v1-2024.json.gz",
+      "venueId": "monroe-grounds",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "69d9c5f771bf79a153a3584a42363fa05a7453ae233d218d42d5c61de68a2201",
+      "envelopeSHA256": "80ffd875dfc8c8b3a2e6870574aae1e4dfcdf95dbd3e2fdb2c6b6e7a159aca69",
+      "responseSHA256": "278b18e2cfa67b40736c985be4c8c18cb14fc3ee961c5c0a64cd19332950c2fc",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 110
+      },
+      "retrievedAt": "2026-11-26T21:40:20.397Z"
+    },
+    {
+      "file": "monroe-grounds-v1-2025.json.gz",
+      "venueId": "monroe-grounds",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "3c11abc14ced24b15c52e02b7ef31c8c1e9e47060fcdec071a2419da0ee51d01",
+      "envelopeSHA256": "9c6e83370cfa06e03dcb07586c4a7f349007f568f91ecd64146b94b0d1fa572e",
+      "responseSHA256": "188e614adbb812e7c7e0b63215ce0e78f562dcf5b897725a0872a550396681a2",
+      "grid": {
+        "latitude": 39,
+        "longitude": -77,
+        "elevation": 110
+      },
+      "retrievedAt": "2026-11-26T21:40:20.436Z"
+    },
+    {
+      "file": "rivergate-stadium-v1-2021.json.gz",
+      "venueId": "rivergate-stadium",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "6d0a29be330f7de84a09d7cf34b3728692009d407283867e2871cdc82e2c0de1",
+      "envelopeSHA256": "f41d673919d29d96b749bef90dfe975541b56db1c44969358d588f6aa327e76e",
+      "responseSHA256": "62bb5dc4758b50d9c2f8f14d341e0f68b3b33fe253061520bb54fcf0d1346c15",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -75.5,
+        "elevation": 4
+      },
+      "retrievedAt": "2026-11-26T21:40:20.538Z"
+    },
+    {
+      "file": "rivergate-stadium-v1-2022.json.gz",
+      "venueId": "rivergate-stadium",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "e6a82093dd0fa5bbfe010f76b766c3e11647b586abeef616624152cdfb4dbc5a",
+      "envelopeSHA256": "cd0e43a13f3b6d6b26a6cd02eab7b5e5f517d57b8b50dc031e6d5a7d1d5b0886",
+      "responseSHA256": "09d32ce1d312c3ab87064244032f32364010934752392636c12ffc159e771cae",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -75.5,
+        "elevation": 4
+      },
+      "retrievedAt": "2026-11-26T21:40:20.682Z"
+    },
+    {
+      "file": "rivergate-stadium-v1-2023.json.gz",
+      "venueId": "rivergate-stadium",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "f5635739929dff963ac9eaa5270bca35d35da97ea7537f2051cc3cb9350d4760",
+      "envelopeSHA256": "88a43882ce81b0423b52c897f6f994f38b62534941b82845bc04b3940e241944",
+      "responseSHA256": "3a90a0ab0c3c062c56b3b3091dcbaa720ff24722d3c4996ac763e06aef8d93ed",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -75.5,
+        "elevation": 4
+      },
+      "retrievedAt": "2026-11-26T21:40:20.754Z"
+    },
+    {
+      "file": "rivergate-stadium-v1-2024.json.gz",
+      "venueId": "rivergate-stadium",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "306e9ec0e6be881d62da0da7170c94023bea33fd25bec6137ab9d0762053b620",
+      "envelopeSHA256": "04bd54f0338945ca21161821be48dc57d5c34e8c42a240f777f0d8844a14a0ac",
+      "responseSHA256": "0da4cc1c2fd59fcaad0bf60625375c8b1519987f09defb350d7503bcbf74c35b",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -75.5,
+        "elevation": 4
+      },
+      "retrievedAt": "2026-11-26T21:42:07.798Z"
+    },
+    {
+      "file": "rivergate-stadium-v1-2025.json.gz",
+      "venueId": "rivergate-stadium",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "b4b6b396bbd96a1a9a530de5c601dd6a977fa00d110b40bd3c88a09468189b9a",
+      "envelopeSHA256": "636e065e910d522fbbb75cfd9ca61cbadb13a54fb8e73b5fc172858c5c827e51",
+      "responseSHA256": "a4d4345e60fef4a49bc9f34ff1e193c454fdda641636794921c468c791eaf0c8",
+      "grid": {
+        "latitude": 39.75,
+        "longitude": -75.5,
+        "elevation": 4
+      },
+      "retrievedAt": "2026-11-26T21:42:07.489Z"
+    },
+    {
+      "file": "meridian-stadium-v1-2021.json.gz",
+      "venueId": "meridian-stadium",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "4b38cd86dbb2a1bcd5a6c6548c1f94f316fa7e229d9a347aa6cc0eb820bb454c",
+      "envelopeSHA256": "69e607121cf8830b6504d0b14e40b82f98797b58fedfa284c2ed8c96da0bc442",
+      "responseSHA256": "5f824ad61d3988d9447b5f60d54cc0483c902305e09efd7ac9ebf22a36194258",
+      "grid": {
+        "latitude": 36,
+        "longitude": -78.75,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:42:07.343Z"
+    },
+    {
+      "file": "meridian-stadium-v1-2022.json.gz",
+      "venueId": "meridian-stadium",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "d0f04e8399aef68d1fd6b8c91bcebc549c5fe871ec39dedde9fb6469545a865c",
+      "envelopeSHA256": "1966d7b3f5fca89eec76a566ec71458930302c5d2be5cf2677a6fdb9fe67aec2",
+      "responseSHA256": "0c9fa19523d06cb3993a53c135c7b180d4e1a92f82a009c726d31fa0316df2f8",
+      "grid": {
+        "latitude": 36,
+        "longitude": -78.75,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:42:07.598Z"
+    },
+    {
+      "file": "meridian-stadium-v1-2023.json.gz",
+      "venueId": "meridian-stadium",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "82e631425d7f1b291a7ea55bbef248449a535880e93f5f8a67c0904998465307",
+      "envelopeSHA256": "d232d8dcc41fd98dfa91716a4f9a987f4f9d1fead57883023fd9502a8a42abe2",
+      "responseSHA256": "5eba59c29ba9fb9c0f175e94cad2875d69380aa0eb8fc379692a57821addffa3",
+      "grid": {
+        "latitude": 36,
+        "longitude": -78.75,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:42:07.719Z"
+    },
+    {
+      "file": "meridian-stadium-v1-2024.json.gz",
+      "venueId": "meridian-stadium",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "2f907c04539c50ed1b60aaec973ee4417cbb37bc2a4a504e382310d70e529a2e",
+      "envelopeSHA256": "c33cbbc42a284669ce6ae8770f10d47645f0c0b97146b95e75d19eab733baae9",
+      "responseSHA256": "4adbf40c4086bd09313e47f69bb4498776c38dfe26a4e6fbe4f11ec4c9949ef6",
+      "grid": {
+        "latitude": 36,
+        "longitude": -78.75,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:42:07.832Z"
+    },
+    {
+      "file": "meridian-stadium-v1-2025.json.gz",
+      "venueId": "meridian-stadium",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "f274585f1b2580565f552ed732661fca6d6638c9ea2e2374d073423f40cfcfcc",
+      "envelopeSHA256": "df171796973ce974b41df9ce7ca09b28508090a3f7f4ab2ece261f616a0ec950",
+      "responseSHA256": "39fbbb8869a20597b5890bab76cba71725871b2bee002cbe3dcefad2372203f1",
+      "grid": {
+        "latitude": 36,
+        "longitude": -78.75,
+        "elevation": 108
+      },
+      "retrievedAt": "2026-11-26T21:42:07.941Z"
+    },
+    {
+      "file": "cape-fear-ground-v1-2021.json.gz",
+      "venueId": "cape-fear-ground",
+      "venueVersion": 1,
+      "year": 2021,
+      "hours": 8760,
+      "compressedSHA256": "77c46523b955f475f1eb804a409077787bfe83c3dd97353334158a2092d2262d",
+      "envelopeSHA256": "1b44c5e883d30aca0c683bb9faa2280b88ffd8a6436312e19a01f175961379a1",
+      "responseSHA256": "7c77d1c609922dd274399909f505503b60b262ee56c8b3386aa3a4b6098a9a75",
+      "grid": {
+        "latitude": 34.25,
+        "longitude": -78,
+        "elevation": 5
+      },
+      "retrievedAt": "2026-11-26T21:42:08.062Z"
+    },
+    {
+      "file": "cape-fear-ground-v1-2022.json.gz",
+      "venueId": "cape-fear-ground",
+      "venueVersion": 1,
+      "year": 2022,
+      "hours": 8760,
+      "compressedSHA256": "61d67517dcfdd759ba831f026dfc5d456fc6c294e27c92ee67e7bc3c2fe23d82",
+      "envelopeSHA256": "1c44c54a1f5160edcda84141cc14040399f158540595c9dde6d15b32dd22eb4a",
+      "responseSHA256": "a6e7e6f7b92adc83f097c8d97f1580e01e4364d3f89da361eb299fe92c4db3e5",
+      "grid": {
+        "latitude": 34.25,
+        "longitude": -78,
+        "elevation": 5
+      },
+      "retrievedAt": "2026-11-26T21:42:08.110Z"
+    },
+    {
+      "file": "cape-fear-ground-v1-2023.json.gz",
+      "venueId": "cape-fear-ground",
+      "venueVersion": 1,
+      "year": 2023,
+      "hours": 8760,
+      "compressedSHA256": "3984f8387c4a4ea8eba896b2449b236267c574ee9100bbea32d7094c60ff4554",
+      "envelopeSHA256": "9cd25b02dcf8b05d1715d72e98391bcaadee398231917b2bb4405ffee0f9a13a",
+      "responseSHA256": "439e94b6af9fe8431125ee0d417220d53f2bc9e5001f44250336545c005f959d",
+      "grid": {
+        "latitude": 34.25,
+        "longitude": -78,
+        "elevation": 5
+      },
+      "retrievedAt": "2026-11-26T21:42:08.207Z"
+    },
+    {
+      "file": "cape-fear-ground-v1-2024.json.gz",
+      "venueId": "cape-fear-ground",
+      "venueVersion": 1,
+      "year": 2024,
+      "hours": 8784,
+      "compressedSHA256": "9c5995610f876c34859071666c29076d8787d04c11c5af3cce0cf6f5d55e3a7d",
+      "envelopeSHA256": "c5c81b557e90f18d75883d7ba71bdba20fc28698c131bf841632c6b693075ea6",
+      "responseSHA256": "07a188c46dfabb98042ccce7675f959a38acdb69b7e82d33a6661f98f0c5b24a",
+      "grid": {
+        "latitude": 34.25,
+        "longitude": -78,
+        "elevation": 5
+      },
+      "retrievedAt": "2026-11-26T21:42:08.358Z"
+    },
+    {
+      "file": "cape-fear-ground-v1-2025.json.gz",
+      "venueId": "cape-fear-ground",
+      "venueVersion": 1,
+      "year": 2025,
+      "hours": 8760,
+      "compressedSHA256": "aec734801357079b83163fba96dded6611840fc017f15a140eb22ef5332d2410",
+      "envelopeSHA256": "529785d6a0c1fb82b29d5415a6b0e09918b9808b23b9d1ae54c160dd85736e4b",
+      "responseSHA256": "3c066a53a63f1dba56b1ae8d4f240cf88822c3abd73e73c07b218423fba8c75d",
+      "grid": {
+        "latitude": 34.25,
+        "longitude": -78,
+        "elevation": 5
+      },
+      "retrievedAt": "2026-11-26T21:42:08.418Z"
+    }
+  ]
+}

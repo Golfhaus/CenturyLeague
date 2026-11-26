@@ -12,7 +12,8 @@ const nonempty = x => typeof x==='string' && x.trim().length>0;
 const instant = x => {requireThat(typeof x==='string' && /(?:Z|[+-]\d\d:\d\d)$/.test(x) && Number.isFinite(Date.parse(x)),'Explicit timestamp with zone required');return Date.parse(x);};
 const degrees = x => ((x%360)+360)%360;
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-const civil = (timestamp,timeZone) => Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(timestamp)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+const civilFormatters=new Map();
+const civil = (timestamp,timeZone) => {if(!civilFormatters.has(timeZone))civilFormatters.set(timeZone,new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}));return Object.fromEntries(civilFormatters.get(timeZone).formatToParts(new Date(timestamp)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));};
 const localDate = (timestamp,timeZone) => {const d=civil(timestamp,timeZone);return `${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`;};
 
 export function validateFixture(f,base){
@@ -79,7 +80,7 @@ export function sampleHistory(f,rows,cutoff){
  requireThat(Array.isArray(rows),'Historical weather archive required');
  const target=civil(instant(f.kickoffAt),f.venue.timeZone),day=x=>Date.UTC(2000,x.month-1,x.day)/86400000;
  const seen=new Set();
- const eligible=rows.filter(r=>r.venueId===f.venue.id&&instant(r.validAt)<cutoff).filter(r=>{
+ const eligible=rows.filter(r=>r.venueId===f.venue.id&&(f.venue.version===undefined||r.venueVersion===f.venue.version)&&instant(r.validAt)<cutoff).filter(r=>{
   const d=civil(instant(r.validAt),f.venue.timeZone),days=Math.abs(day(d)-day(target));return Math.min(days,366-days)<=15&&Math.abs(d.hour*60+d.minute-target.hour*60-target.minute)<=30;
  }).map(r=>{requireThat(nonempty(r.source)&&nonempty(r.id)&&!seen.has(r.id),'Invalid or duplicate historical record identity');seen.add(r.id);return {...r,raw:validateRawWeather(r.raw)};}).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  requireThat(eligible.length>0,'No compatible historical weather observations');

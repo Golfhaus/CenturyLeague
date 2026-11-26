@@ -1,0 +1,1308 @@
+{
+  "status": "passed",
+  "venueCount": 18,
+  "files": 90,
+  "hours": 788832,
+  "actualWeather": "Open-Meteo ERA5 2021–2025",
+  "deterministicSelections": 54,
+  "reverseOrderChecks": 54,
+  "manifestSHA256": "74edaae4524c41be6cf75631493e5b82ef7abd824a98be8ecaee9a2439c711bd",
+  "results": [
+    {
+      "venueId": "good-hope-park",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-12-03T00:00:00.000Z",
+          "recordId": "0c01f7ced8a8140e15821ae4fba821e7540002fe12ee4aa7a7024af8d18147e1",
+          "raw": {
+            "temperatureC": -0.1,
+            "relativeHumidity": 55,
+            "rainMmPerHour": 0,
+            "windKmh": 9.8,
+            "gustKmh": 19.8,
+            "windFromDegrees": 302
+          },
+          "engineConditions": {
+            "temperatureC": -0.1,
+            "relativeHumidity": 55,
+            "windKmh": 9.8,
+            "gustKmh": 19.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 77
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-12-24T00:00:00.000Z",
+          "recordId": "cfd8bf73e34925e2d8d96b1f2664b0a61e2cf003f8b350aa35522262b0082def",
+          "raw": {
+            "temperatureC": -2,
+            "relativeHumidity": 65,
+            "rainMmPerHour": 0,
+            "windKmh": 9.1,
+            "gustKmh": 16.6,
+            "windFromDegrees": 141
+          },
+          "engineConditions": {
+            "temperatureC": -2,
+            "relativeHumidity": 65,
+            "windKmh": 9.1,
+            "gustKmh": 16.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 276
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-07-26T00:00:00.000Z",
+          "recordId": "e33a19cf8a60c2f4d4dca58f1e32c2a5ca8675f0a89f8d4830b84e543b33c60a",
+          "raw": {
+            "temperatureC": 28,
+            "relativeHumidity": 59,
+            "rainMmPerHour": 0.3,
+            "windKmh": 6,
+            "gustKmh": 9,
+            "windFromDegrees": 115
+          },
+          "engineConditions": {
+            "temperatureC": 28,
+            "relativeHumidity": 59,
+            "windKmh": 6,
+            "gustKmh": 9,
+            "rainMmPerHour": 0.3,
+            "windDirectionDegrees": 250
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "pisgah-field",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-12-13T00:00:00.000Z",
+          "recordId": "971b9fe975eac52e5d9a4fdd8b7ac75a2219f38f34fa89d055c313933c3262b5",
+          "raw": {
+            "temperatureC": 3.6,
+            "relativeHumidity": 76,
+            "rainMmPerHour": 0,
+            "windKmh": 5.4,
+            "gustKmh": 14.4,
+            "windFromDegrees": 159
+          },
+          "engineConditions": {
+            "temperatureC": 3.6,
+            "relativeHumidity": 76,
+            "windKmh": 5.4,
+            "gustKmh": 14.4,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 339
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-01-06T00:00:00.000Z",
+          "recordId": "4294767395dfec91a774c99d7e0e4cd16c83af4a57d452167c757dd2317a51ec",
+          "raw": {
+            "temperatureC": 2.4,
+            "relativeHumidity": 57,
+            "rainMmPerHour": 0,
+            "windKmh": 9.4,
+            "gustKmh": 25.9,
+            "windFromDegrees": 133
+          },
+          "engineConditions": {
+            "temperatureC": 2.4,
+            "relativeHumidity": 57,
+            "windKmh": 9.4,
+            "gustKmh": 25.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 313
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-07-16T00:00:00.000Z",
+          "recordId": "f4b56ca81073aff41d1395755b1dcefdf86af1fd3a2190086bc9683095f50f59",
+          "raw": {
+            "temperatureC": 28.1,
+            "relativeHumidity": 68,
+            "rainMmPerHour": 0,
+            "windKmh": 2.7,
+            "gustKmh": 10.1,
+            "windFromDegrees": 233
+          },
+          "engineConditions": {
+            "temperatureC": 28.1,
+            "relativeHumidity": 68,
+            "windKmh": 2.7,
+            "gustKmh": 10.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 53
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "silver-run-ground",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-12-21T00:00:00.000Z",
+          "recordId": "6d9e6b76736b4fe2f30b414c432b59e59841bec4d678ab349200c4ba4515dc27",
+          "raw": {
+            "temperatureC": 2.8,
+            "relativeHumidity": 54,
+            "rainMmPerHour": 0,
+            "windKmh": 15,
+            "gustKmh": 26.3,
+            "windFromDegrees": 173
+          },
+          "engineConditions": {
+            "temperatureC": 2.8,
+            "relativeHumidity": 54,
+            "windKmh": 15,
+            "gustKmh": 26.3,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 353
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-01-02T00:00:00.000Z",
+          "recordId": "90acd8e2649a5de99d13880a77230566dd686b63107ff95d7cc9ab2974d014be",
+          "raw": {
+            "temperatureC": 9.7,
+            "relativeHumidity": 72,
+            "rainMmPerHour": 0,
+            "windKmh": 7.6,
+            "gustKmh": 15.8,
+            "windFromDegrees": 225
+          },
+          "engineConditions": {
+            "temperatureC": 9.7,
+            "relativeHumidity": 72,
+            "windKmh": 7.6,
+            "gustKmh": 15.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 45
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-07-30T00:00:00.000Z",
+          "recordId": "ec6be7e94fd538343b03a4a4912ba8081fb7bbac62cb17093ebf54794a686b1b",
+          "raw": {
+            "temperatureC": 27.1,
+            "relativeHumidity": 78,
+            "rainMmPerHour": 0,
+            "windKmh": 8,
+            "gustKmh": 19.8,
+            "windFromDegrees": 166
+          },
+          "engineConditions": {
+            "temperatureC": 27.1,
+            "relativeHumidity": 78,
+            "windKmh": 8,
+            "gustKmh": 19.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 346
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "presque-isle-ground",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-12-21T00:00:00.000Z",
+          "recordId": "487b5561c71b409b0a6e3dbc77eb08f189e60b1d53876c2af3481fb634320689",
+          "raw": {
+            "temperatureC": 0.5,
+            "relativeHumidity": 74,
+            "rainMmPerHour": 0,
+            "windKmh": 7.5,
+            "gustKmh": 9.7,
+            "windFromDegrees": 228
+          },
+          "engineConditions": {
+            "temperatureC": 0.5,
+            "relativeHumidity": 74,
+            "windKmh": 7.5,
+            "gustKmh": 9.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 48
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-12-16T00:00:00.000Z",
+          "recordId": "0b1e6daa397b3da228bb2e2d608cf473cefc28be56a43e42d97a9114a328ed1c",
+          "raw": {
+            "temperatureC": -7.6,
+            "relativeHumidity": 70,
+            "rainMmPerHour": 0,
+            "windKmh": 20,
+            "gustKmh": 41,
+            "windFromDegrees": 203
+          },
+          "engineConditions": {
+            "temperatureC": -5,
+            "relativeHumidity": 70,
+            "windKmh": 20,
+            "gustKmh": 41,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 23
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-07-05T00:00:00.000Z",
+          "recordId": "ed0ab8f4b172dcb147bc2a072d98457a9ebd617dff6c0587e4663a03a030ad4a",
+          "raw": {
+            "temperatureC": 25.1,
+            "relativeHumidity": 75,
+            "rainMmPerHour": 0,
+            "windKmh": 7.6,
+            "gustKmh": 11.9,
+            "windFromDegrees": 301
+          },
+          "engineConditions": {
+            "temperatureC": 25.1,
+            "relativeHumidity": 75,
+            "windKmh": 7.6,
+            "gustKmh": 11.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 121
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "foundry-park",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-12-03T00:00:00.000Z",
+          "recordId": "f2e44398782b6d44962851c3f6dd7dba1d0f2a237daf54830e378c07e0d85d7e",
+          "raw": {
+            "temperatureC": 6.7,
+            "relativeHumidity": 49,
+            "rainMmPerHour": 0,
+            "windKmh": 14.3,
+            "gustKmh": 28.1,
+            "windFromDegrees": 146
+          },
+          "engineConditions": {
+            "temperatureC": 6.7,
+            "relativeHumidity": 49,
+            "windKmh": 14.3,
+            "gustKmh": 28.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 326
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-12-31T00:00:00.000Z",
+          "recordId": "73f13fbf604d4b3377dd2a1a3a2838979179eea8b222e5ad49778c97f9654fa6",
+          "raw": {
+            "temperatureC": 10.1,
+            "relativeHumidity": 46,
+            "rainMmPerHour": 0,
+            "windKmh": 9.8,
+            "gustKmh": 22.7,
+            "windFromDegrees": 252
+          },
+          "engineConditions": {
+            "temperatureC": 10.1,
+            "relativeHumidity": 46,
+            "windKmh": 9.8,
+            "gustKmh": 22.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 72
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-07-30T00:00:00.000Z",
+          "recordId": "53b234bea56556d700ba7e5beaa3761cfc14f24de8426237e11952a28119bf5b",
+          "raw": {
+            "temperatureC": 29.3,
+            "relativeHumidity": 52,
+            "rainMmPerHour": 0,
+            "windKmh": 16.1,
+            "gustKmh": 42.1,
+            "windFromDegrees": 310
+          },
+          "engineConditions": {
+            "temperatureC": 29.3,
+            "relativeHumidity": 52,
+            "windKmh": 16.1,
+            "gustKmh": 42.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 130
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "crescent-park",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-02T00:00:00.000Z",
+          "recordId": "389895947b14627633554b598d1dabd044f129c2f2390c4e5a990b40c3941bb6",
+          "raw": {
+            "temperatureC": 11.5,
+            "relativeHumidity": 91,
+            "rainMmPerHour": 0,
+            "windKmh": 2.7,
+            "gustKmh": 16.6,
+            "windFromDegrees": 293
+          },
+          "engineConditions": {
+            "temperatureC": 11.5,
+            "relativeHumidity": 91,
+            "windKmh": 2.7,
+            "gustKmh": 16.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 113
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-01-01T00:00:00.000Z",
+          "recordId": "80c42231a014caff3e2e6174215b2b861755b07b76b67a256287545076efed8a",
+          "raw": {
+            "temperatureC": 17.3,
+            "relativeHumidity": 77,
+            "rainMmPerHour": 0,
+            "windKmh": 11.6,
+            "gustKmh": 26.6,
+            "windFromDegrees": 199
+          },
+          "engineConditions": {
+            "temperatureC": 17.3,
+            "relativeHumidity": 77,
+            "windKmh": 11.6,
+            "gustKmh": 26.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 19
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-07-31T00:00:00.000Z",
+          "recordId": "4ac9d8337a5b8a5d53a30a73fa2c77c2f278dc8b31b2664fec32e3ecbc62d29b",
+          "raw": {
+            "temperatureC": 25.4,
+            "relativeHumidity": 76,
+            "rainMmPerHour": 0,
+            "windKmh": 2,
+            "gustKmh": 5.4,
+            "windFromDegrees": 135
+          },
+          "engineConditions": {
+            "temperatureC": 25.4,
+            "relativeHumidity": 76,
+            "windKmh": 2,
+            "gustKmh": 5.4,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 315
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "antietam-grounds",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-23T00:00:00.000Z",
+          "recordId": "e936ab8ce36c23b3036cf8c1f64a935d8313fc1e68dba930cfdd0d74c41d6e1c",
+          "raw": {
+            "temperatureC": 5.6,
+            "relativeHumidity": 62,
+            "rainMmPerHour": 0,
+            "windKmh": 5.1,
+            "gustKmh": 10.8,
+            "windFromDegrees": 94
+          },
+          "engineConditions": {
+            "temperatureC": 5.6,
+            "relativeHumidity": 62,
+            "windKmh": 5.1,
+            "gustKmh": 10.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 274
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-01-05T00:00:00.000Z",
+          "recordId": "18d6804287bc56459601327a3a6bde37e3997dcca948377086cc52aa386b4ec3",
+          "raw": {
+            "temperatureC": 1.2,
+            "relativeHumidity": 52,
+            "rainMmPerHour": 0,
+            "windKmh": 13.6,
+            "gustKmh": 27.4,
+            "windFromDegrees": 310
+          },
+          "engineConditions": {
+            "temperatureC": 1.2,
+            "relativeHumidity": 52,
+            "windKmh": 13.6,
+            "gustKmh": 27.4,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 130
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-07-08T00:00:00.000Z",
+          "recordId": "bc4a1c76e2254cf2df3cfb47104057525ceffcebc2a5195be5cbe8c185851564",
+          "raw": {
+            "temperatureC": 27.4,
+            "relativeHumidity": 65,
+            "rainMmPerHour": 0,
+            "windKmh": 2.7,
+            "gustKmh": 9.7,
+            "windFromDegrees": 184
+          },
+          "engineConditions": {
+            "temperatureC": 27.4,
+            "relativeHumidity": 65,
+            "windKmh": 2.7,
+            "gustKmh": 9.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 4
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "jones-falls-stadium",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-09T00:00:00.000Z",
+          "recordId": "bf59bd00f9872d24cb919bdf1afd6558e56bf3609104f1f38f14986bf11514ce",
+          "raw": {
+            "temperatureC": 2.8,
+            "relativeHumidity": 71,
+            "rainMmPerHour": 0,
+            "windKmh": 7.6,
+            "gustKmh": 14,
+            "windFromDegrees": 275
+          },
+          "engineConditions": {
+            "temperatureC": 2.8,
+            "relativeHumidity": 71,
+            "windKmh": 7.6,
+            "gustKmh": 14,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 95
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-01-01T00:00:00.000Z",
+          "recordId": "47e9996d37a82732b7f5ac1bc20b9f13b63c56be40b9e0a250794b8b6b05f62d",
+          "raw": {
+            "temperatureC": 12.1,
+            "relativeHumidity": 96,
+            "rainMmPerHour": 2.4,
+            "windKmh": 8.9,
+            "gustKmh": 18.7,
+            "windFromDegrees": 212
+          },
+          "engineConditions": {
+            "temperatureC": 12.1,
+            "relativeHumidity": 96,
+            "windKmh": 8.9,
+            "gustKmh": 18.7,
+            "rainMmPerHour": 2.4,
+            "windDirectionDegrees": 32
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-07-07T00:00:00.000Z",
+          "recordId": "a45e45e2f5d0d9a27b42a81f0336ed5203dd42b04481445d7ea88213a312d381",
+          "raw": {
+            "temperatureC": 27.8,
+            "relativeHumidity": 75,
+            "rainMmPerHour": 0,
+            "windKmh": 7.7,
+            "gustKmh": 20.9,
+            "windFromDegrees": 131
+          },
+          "engineConditions": {
+            "temperatureC": 27.8,
+            "relativeHumidity": 75,
+            "windKmh": 7.7,
+            "gustKmh": 20.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 311
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "rosebank-field",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-11-25T00:00:00.000Z",
+          "recordId": "e08b5fa52c6c40e6c390b281ecce5fdcd480bf8a54b0296981f8b6bdd8d05ac6",
+          "raw": {
+            "temperatureC": 3.6,
+            "relativeHumidity": 55,
+            "rainMmPerHour": 0,
+            "windKmh": 7.4,
+            "gustKmh": 11.2,
+            "windFromDegrees": 219
+          },
+          "engineConditions": {
+            "temperatureC": 3.6,
+            "relativeHumidity": 55,
+            "windKmh": 7.4,
+            "gustKmh": 11.2,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 39
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-12-22T00:00:00.000Z",
+          "recordId": "631271f38f29f5ae9d91ce620b713e53d31542d4ea24996ebd74f541214ccf73",
+          "raw": {
+            "temperatureC": -2.8,
+            "relativeHumidity": 43,
+            "rainMmPerHour": 0,
+            "windKmh": 16.9,
+            "gustKmh": 37.8,
+            "windFromDegrees": 331
+          },
+          "engineConditions": {
+            "temperatureC": -2.8,
+            "relativeHumidity": 43,
+            "windKmh": 16.9,
+            "gustKmh": 37.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 151
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-07-04T00:00:00.000Z",
+          "recordId": "45db254915396f9a8e022e8e553e96c7d56bac1b88e224c85738f82a7fefc797",
+          "raw": {
+            "temperatureC": 27,
+            "relativeHumidity": 53,
+            "rainMmPerHour": 0,
+            "windKmh": 9.2,
+            "gustKmh": 20.5,
+            "windFromDegrees": 320
+          },
+          "engineConditions": {
+            "temperatureC": 27,
+            "relativeHumidity": 53,
+            "windKmh": 9.2,
+            "gustKmh": 20.5,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 140
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "seven-hills-ground",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-12-01T00:00:00.000Z",
+          "recordId": "e256bf3c794bfb8ca79d8c0758aa1be0aa65a74a1bd85e2fa1c54484c092f6f4",
+          "raw": {
+            "temperatureC": 9.1,
+            "relativeHumidity": 37,
+            "rainMmPerHour": 0,
+            "windKmh": 16.7,
+            "gustKmh": 45.4,
+            "windFromDegrees": 281
+          },
+          "engineConditions": {
+            "temperatureC": 9.1,
+            "relativeHumidity": 37,
+            "windKmh": 16.7,
+            "gustKmh": 45.4,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 101
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-12-25T00:00:00.000Z",
+          "recordId": "84b7c99797c615a059601662f030ab30cee87146b17e4f2180011ce0d789edb1",
+          "raw": {
+            "temperatureC": -6.5,
+            "relativeHumidity": 50,
+            "rainMmPerHour": 0,
+            "windKmh": 15.9,
+            "gustKmh": 38.2,
+            "windFromDegrees": 267
+          },
+          "engineConditions": {
+            "temperatureC": -5,
+            "relativeHumidity": 50,
+            "windKmh": 15.9,
+            "gustKmh": 38.2,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 87
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-07-14T00:00:00.000Z",
+          "recordId": "6b9531ef90cb0d37bb6af6264711c4ea59ddd3d14ecae5ed652c833d5b3d2dcc",
+          "raw": {
+            "temperatureC": 29.4,
+            "relativeHumidity": 52,
+            "rainMmPerHour": 0,
+            "windKmh": 11.4,
+            "gustKmh": 34.6,
+            "windFromDegrees": 193
+          },
+          "engineConditions": {
+            "temperatureC": 29.4,
+            "relativeHumidity": 52,
+            "windKmh": 11.4,
+            "gustKmh": 34.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 13
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "southbank-park",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-16T00:00:00.000Z",
+          "recordId": "11184f62a6616d0d40db285c3cfc3910ddf1ae2a0f3e0adba39b784cb8243695",
+          "raw": {
+            "temperatureC": 5.5,
+            "relativeHumidity": 67,
+            "rainMmPerHour": 0,
+            "windKmh": 5.9,
+            "gustKmh": 9,
+            "windFromDegrees": 256
+          },
+          "engineConditions": {
+            "temperatureC": 5.5,
+            "relativeHumidity": 67,
+            "windKmh": 5.9,
+            "gustKmh": 9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 31
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-12-31T00:00:00.000Z",
+          "recordId": "5dc11a0c9cc344cf55ab345f31f9ceddbbf1d2e04db9e1f2ef450aeb6958f270",
+          "raw": {
+            "temperatureC": 14.6,
+            "relativeHumidity": 75,
+            "rainMmPerHour": 0,
+            "windKmh": 11.6,
+            "gustKmh": 19.1,
+            "windFromDegrees": 161
+          },
+          "engineConditions": {
+            "temperatureC": 14.6,
+            "relativeHumidity": 75,
+            "windKmh": 11.6,
+            "gustKmh": 19.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 296
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-07-31T00:00:00.000Z",
+          "recordId": "7a7f2c646a31cbe1a6438c4c5fcc6f1607f52e71cd94aa7219497ce0dae98e72",
+          "raw": {
+            "temperatureC": 27,
+            "relativeHumidity": 51,
+            "rainMmPerHour": 0,
+            "windKmh": 7.9,
+            "gustKmh": 20.9,
+            "windFromDegrees": 137
+          },
+          "engineConditions": {
+            "temperatureC": 27,
+            "relativeHumidity": 51,
+            "windKmh": 7.9,
+            "gustKmh": 20.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 272
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "tidemark-stadium",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-08T00:00:00.000Z",
+          "recordId": "38b2a78fc0c5974506e66e8464b97a0f0fd509799ccf5953ee33047284d98ecc",
+          "raw": {
+            "temperatureC": 4.1,
+            "relativeHumidity": 54,
+            "rainMmPerHour": 0,
+            "windKmh": 8.7,
+            "gustKmh": 18.7,
+            "windFromDegrees": 60
+          },
+          "engineConditions": {
+            "temperatureC": 4.1,
+            "relativeHumidity": 54,
+            "windKmh": 8.7,
+            "gustKmh": 18.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 150
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-18T00:00:00.000Z",
+          "recordId": "d6bee8fc38fc074bb194287d99362d3ead917bde2ac6d91fa805a3cd183d08c7",
+          "raw": {
+            "temperatureC": 15.6,
+            "relativeHumidity": 85,
+            "rainMmPerHour": 0,
+            "windKmh": 5.2,
+            "gustKmh": 10.1,
+            "windFromDegrees": 155
+          },
+          "engineConditions": {
+            "temperatureC": 15.6,
+            "relativeHumidity": 85,
+            "windKmh": 5.2,
+            "gustKmh": 10.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 245
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-07-14T00:00:00.000Z",
+          "recordId": "8af32a361fab5946aac791375f9de67c34813d0b779df2210b354105b1a0d5ce",
+          "raw": {
+            "temperatureC": 25.9,
+            "relativeHumidity": 87,
+            "rainMmPerHour": 0,
+            "windKmh": 11.7,
+            "gustKmh": 23.4,
+            "windFromDegrees": 212
+          },
+          "engineConditions": {
+            "temperatureC": 25.9,
+            "relativeHumidity": 87,
+            "windKmh": 11.7,
+            "gustKmh": 23.4,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 302
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "canal-end",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-07T00:00:00.000Z",
+          "recordId": "10d6b5faafd1ed0142cd2bb5935d84dcda91c16ce2e9b6ca760937d4ab9d500a",
+          "raw": {
+            "temperatureC": 15.9,
+            "relativeHumidity": 76,
+            "rainMmPerHour": 0.8,
+            "windKmh": 19.6,
+            "gustKmh": 40.3,
+            "windFromDegrees": 238
+          },
+          "engineConditions": {
+            "temperatureC": 15.9,
+            "relativeHumidity": 76,
+            "windKmh": 19.6,
+            "gustKmh": 40.3,
+            "rainMmPerHour": 0.8,
+            "windDirectionDegrees": 58
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-01-03T00:00:00.000Z",
+          "recordId": "11a0a6bb98c2a1aba55ab1de83312037e90b614003bb11a4a46af89820486650",
+          "raw": {
+            "temperatureC": 1,
+            "relativeHumidity": 48,
+            "rainMmPerHour": 0,
+            "windKmh": 21.7,
+            "gustKmh": 34.9,
+            "windFromDegrees": 276
+          },
+          "engineConditions": {
+            "temperatureC": 1,
+            "relativeHumidity": 48,
+            "windKmh": 21.7,
+            "gustKmh": 34.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 96
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-07-21T00:00:00.000Z",
+          "recordId": "8b05e7cec807a3abcbfb0c0468dfd1f7486a43709ac8d4b07d5392bfd3022816",
+          "raw": {
+            "temperatureC": 25.1,
+            "relativeHumidity": 68,
+            "rainMmPerHour": 0,
+            "windKmh": 9.4,
+            "gustKmh": 24.1,
+            "windFromDegrees": 178
+          },
+          "engineConditions": {
+            "temperatureC": 25.1,
+            "relativeHumidity": 68,
+            "windKmh": 9.4,
+            "gustKmh": 24.1,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 358
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "blue-ridge-stadium",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-11-26T00:00:00.000Z",
+          "recordId": "6600b6f24f3ffd91f9aa08fc621ff186101d0a15586ff82f25ab9a00b8f113ff",
+          "raw": {
+            "temperatureC": 12.4,
+            "relativeHumidity": 91,
+            "rainMmPerHour": 0,
+            "windKmh": 5.7,
+            "gustKmh": 25.9,
+            "windFromDegrees": 208
+          },
+          "engineConditions": {
+            "temperatureC": 12.4,
+            "relativeHumidity": 91,
+            "windKmh": 5.7,
+            "gustKmh": 25.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 298
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-26T00:00:00.000Z",
+          "recordId": "99ccce3bac7e4e1f5109ec747ef219d25394fc166595897130418d94f22c3c31",
+          "raw": {
+            "temperatureC": 11.3,
+            "relativeHumidity": 68,
+            "rainMmPerHour": 0.1,
+            "windKmh": 10.4,
+            "gustKmh": 29.5,
+            "windFromDegrees": 76
+          },
+          "engineConditions": {
+            "temperatureC": 11.3,
+            "relativeHumidity": 68,
+            "windKmh": 10.4,
+            "gustKmh": 29.5,
+            "rainMmPerHour": 0.1,
+            "windDirectionDegrees": 166
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-07-14T00:00:00.000Z",
+          "recordId": "c462bc0b19fd998611ebbf8a9be0c6be7347c4cb6489d9ecd46cbc59057efd43",
+          "raw": {
+            "temperatureC": 31.2,
+            "relativeHumidity": 53,
+            "rainMmPerHour": 0,
+            "windKmh": 6.4,
+            "gustKmh": 9.7,
+            "windFromDegrees": 169
+          },
+          "engineConditions": {
+            "temperatureC": 31.2,
+            "relativeHumidity": 53,
+            "windKmh": 6.4,
+            "gustKmh": 9.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 259
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "monroe-grounds",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-12-19T00:00:00.000Z",
+          "recordId": "b9a654c87a283760ffb0cce9197ac18d54ac37775852599592140fc1cca26259",
+          "raw": {
+            "temperatureC": 9.5,
+            "relativeHumidity": 63,
+            "rainMmPerHour": 0,
+            "windKmh": 9.3,
+            "gustKmh": 18.7,
+            "windFromDegrees": 130
+          },
+          "engineConditions": {
+            "temperatureC": 9.5,
+            "relativeHumidity": 63,
+            "windKmh": 9.3,
+            "gustKmh": 18.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 310
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-16T00:00:00.000Z",
+          "recordId": "3651edab5544dbc26bceadc6bda97370c179e6c3835c5b2db6fb619790659dfc",
+          "raw": {
+            "temperatureC": 5.8,
+            "relativeHumidity": 58,
+            "rainMmPerHour": 0,
+            "windKmh": 9.4,
+            "gustKmh": 16.2,
+            "windFromDegrees": 288
+          },
+          "engineConditions": {
+            "temperatureC": 5.8,
+            "relativeHumidity": 58,
+            "windKmh": 9.4,
+            "gustKmh": 16.2,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 108
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-07-24T00:00:00.000Z",
+          "recordId": "3ff0f476104bb45daf09d7b5a21b2615ac8f20247dd70e9cc6861d76f8fc1518",
+          "raw": {
+            "temperatureC": 30.3,
+            "relativeHumidity": 51,
+            "rainMmPerHour": 0,
+            "windKmh": 15.9,
+            "gustKmh": 17.6,
+            "windFromDegrees": 292
+          },
+          "engineConditions": {
+            "temperatureC": 30.3,
+            "relativeHumidity": 51,
+            "windKmh": 15.9,
+            "gustKmh": 17.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 112
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "rivergate-stadium",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-12-20T00:00:00.000Z",
+          "recordId": "fcc6b5b701352298a51f37f0756b11ef2f5052fda2cbb3a6112c2454d0f6ad18",
+          "raw": {
+            "temperatureC": 2.4,
+            "relativeHumidity": 54,
+            "rainMmPerHour": 0,
+            "windKmh": 13,
+            "gustKmh": 25.9,
+            "windFromDegrees": 316
+          },
+          "engineConditions": {
+            "temperatureC": 2.4,
+            "relativeHumidity": 54,
+            "windKmh": 13,
+            "gustKmh": 25.9,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 136
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2023-01-07T00:00:00.000Z",
+          "recordId": "d1dca0e91474e9861a09e265be2817cb2a3403ad375226586f0da90a7791e047",
+          "raw": {
+            "temperatureC": 7.1,
+            "relativeHumidity": 54,
+            "rainMmPerHour": 0,
+            "windKmh": 13.1,
+            "gustKmh": 26.6,
+            "windFromDegrees": 291
+          },
+          "engineConditions": {
+            "temperatureC": 7.1,
+            "relativeHumidity": 54,
+            "windKmh": 13.1,
+            "gustKmh": 26.6,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 111
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-07-14T00:00:00.000Z",
+          "recordId": "413b82a5651831c6aa159b5f8cb88e10a2d6d24af3230221733c868e8c050424",
+          "raw": {
+            "temperatureC": 28.1,
+            "relativeHumidity": 82,
+            "rainMmPerHour": 0,
+            "windKmh": 5.9,
+            "gustKmh": 13.3,
+            "windFromDegrees": 128
+          },
+          "engineConditions": {
+            "temperatureC": 28.1,
+            "relativeHumidity": 82,
+            "windKmh": 5.9,
+            "gustKmh": 13.3,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 308
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "meridian-stadium",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-18T00:00:00.000Z",
+          "recordId": "213e1c985838d0b2c0472c62bad35b8a0d65985b22857ee0530c50453595cd27",
+          "raw": {
+            "temperatureC": 15.9,
+            "relativeHumidity": 83,
+            "rainMmPerHour": 0,
+            "windKmh": 6.5,
+            "gustKmh": 10.8,
+            "windFromDegrees": 177
+          },
+          "engineConditions": {
+            "temperatureC": 15.9,
+            "relativeHumidity": 83,
+            "windKmh": 6.5,
+            "gustKmh": 10.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 357
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2025-01-05T00:00:00.000Z",
+          "recordId": "ce46582fbf827e26385cde0b16d28aea86f44aedc389a72b336a3bdef6972e41",
+          "raw": {
+            "temperatureC": 0.4,
+            "relativeHumidity": 43,
+            "rainMmPerHour": 0,
+            "windKmh": 10.9,
+            "gustKmh": 14.8,
+            "windFromDegrees": 277
+          },
+          "engineConditions": {
+            "temperatureC": 0.4,
+            "relativeHumidity": 43,
+            "windKmh": 10.9,
+            "gustKmh": 14.8,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 97
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-07-18T00:00:00.000Z",
+          "recordId": "2edefa002a0e220b546362ccf6a0500a319f410c544af9ef700d6a138799179a",
+          "raw": {
+            "temperatureC": 25.4,
+            "relativeHumidity": 85,
+            "rainMmPerHour": 0,
+            "windKmh": 12,
+            "gustKmh": 26.3,
+            "windFromDegrees": 189
+          },
+          "engineConditions": {
+            "temperatureC": 25.4,
+            "relativeHumidity": 85,
+            "windKmh": 12,
+            "gustKmh": 26.3,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 9
+          }
+        }
+      ]
+    },
+    {
+      "venueId": "cape-fear-ground",
+      "hours": 43824,
+      "samples": [
+        {
+          "kickoff": "2026-12-09T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2024-11-29T00:00:00.000Z",
+          "recordId": "f1879cc60984598e706458abdb4217b56de9195715bc19820e510130cca9c539",
+          "raw": {
+            "temperatureC": 18.9,
+            "relativeHumidity": 84,
+            "rainMmPerHour": 0.1,
+            "windKmh": 12.4,
+            "gustKmh": 30.2,
+            "windFromDegrees": 289
+          },
+          "engineConditions": {
+            "temperatureC": 18.9,
+            "relativeHumidity": 84,
+            "windKmh": 12.4,
+            "gustKmh": 30.2,
+            "rainMmPerHour": 0.1,
+            "windDirectionDegrees": 109
+          }
+        },
+        {
+          "kickoff": "2026-12-28T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2021-12-27T00:00:00.000Z",
+          "recordId": "708100da64a69f6cf3c8a6d6627df7a82183bc3c8d6b2596d96909f3425f5098",
+          "raw": {
+            "temperatureC": 15.7,
+            "relativeHumidity": 89,
+            "rainMmPerHour": 0,
+            "windKmh": 5.2,
+            "gustKmh": 9.7,
+            "windFromDegrees": 196
+          },
+          "engineConditions": {
+            "temperatureC": 15.7,
+            "relativeHumidity": 89,
+            "windKmh": 5.2,
+            "gustKmh": 9.7,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 16
+          }
+        },
+        {
+          "kickoff": "2027-07-16T00:00:00Z",
+          "eligibleCount": 155,
+          "selectedAt": "2022-07-22T00:00:00.000Z",
+          "recordId": "f7c18be2f7977322cbf33cd699e695cc811192edf80236af5a4412cf8d739536",
+          "raw": {
+            "temperatureC": 28.9,
+            "relativeHumidity": 82,
+            "rainMmPerHour": 0,
+            "windKmh": 19.2,
+            "gustKmh": 29.2,
+            "windFromDegrees": 225
+          },
+          "engineConditions": {
+            "temperatureC": 28.9,
+            "relativeHumidity": 82,
+            "windKmh": 19.2,
+            "gustKmh": 29.2,
+            "rainMmPerHour": 0,
+            "windDirectionDegrees": 45
+          }
+        }
+      ]
+    }
+  ]
+}

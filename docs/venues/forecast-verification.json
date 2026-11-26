@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "venue": "good-hope-park",
+  "source": "Open-Meteo hourly forecast",
+  "requestedAt": "2026-11-26T21:43:13.388Z",
+  "validAt": "2026-11-26T21:00:00.000Z",
+  "raw": {
+    "temperatureC": 11.3,
+    "relativeHumidity": 94,
+    "rainMmPerHour": 6.8,
+    "windKmh": 28.8,
+    "gustKmh": 68,
+    "windFromDegrees": 60
+  },
+  "responseSHA256": "a273f2706bc1fe23ba71dc77b8f9193c23a2de6125714f4efd9ed8e0fca080c6"
+}

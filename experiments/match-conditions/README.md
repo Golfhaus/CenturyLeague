@@ -25,3 +25,19 @@ node experiments/match-conditions/cli.mjs pin request.json /private/pinned-condi
 Request JSON uses the input contract above: archive-day requires `fixture` and `day` (UTC YYYY-MM-DD); weather requires `fixture`, optional `historicalRows` and `manualWeather` (`source`, `raw`); pin requires `fixture`, `base`, `history` and `historyAsOf`. Optional explicit `initialAttackEnd` pins an already assigned end (0 or 1) rather than the default deterministic draw. Both stages must use the same canonical fixture record. Never put actual private rosters or history in the public repository.
 
 The CLI prints only weather provenance or pin identity and doesn't simulate or accept results. The returned pin's `payload.input` is the candidate's exact simulation input. A production scheduler must call weather preparation and pinning at the appropriate boundaries, then persist the whole immutable record. No production weather connectivity or venue archive coverage is asserted by the mocked validation. The actual venue data, full-season fixture program, official history snapshot, Registry integration and competition-scoped release review are pending.
+
+## Founding venue catalog and actual weather archive (November 26)
+
+The catalog `docs/venues/founding-venues-v1.json` contains the 18 commissioner-approved provisional weather anchors, stable venue IDs, pitches and provenance. Do not treat the real reference addresses as existing Century stadiums. The 150 × 95 m standard remains unchanged. Small alignment corrections should be inserted as a new venue version and a new dated assignment, never by rewriting the previous one. Location-bearing uncertainty is explicit; the draft does not claim surveyed geometry. The additive database migration creates versioned catalog rows and dated links to the canonical men's club UUIDs, and `Venues.tsx` displays them read-only. Fresh installations that import clubs later can run `link_founding_venues_v1()` as a backend service. The Dec 8 assignment date is prospective and does not register or activate a competition. No inaugural fixture data is altered.
+
+An actual five-complete-calendar-year weather archive (2021–2025, 90 venue-years, 788,832 hourly vectors) uses Open-Meteo ERA5 reanalysis, with explicit units, UTC, model, requested coordinates, returned grid location/elevation, and raw provider-response hashes. These are gridded estimates, not measurements at the fictional pitch. Acquisition from the live archive API was resumed after provider rate limits, retaining the original complete years unchanged. No synthetic or incomplete years are accepted. The raw response is stored once per venue-year in a checksummed envelope; packaged into `*.json.gz` with a manifest. A later venue revision needs an archive with matching version and coordinates (or an explicitly verified rebase for an orientation-only revision); a pinned earlier fixture keeps its old venue version.
+
+Fetch and verify commands (the bulk acquisition will stop on a rate limit; respect the provider Retry-After before resuming):
+
+```sh
+node experiments/match-conditions/collect-archives.mjs docs/venues/founding-venues-v1.json /private/raw /private/archive
+node experiments/match-conditions/verify-archive-bundle.mjs docs/venues/founding-venues-v1.json /private/archive
+node experiments/match-conditions/validate-venues.mjs
+```
+
+The saved archive is a separate durable data bundle, not part of the public repository's source tree. Extract it, then pass `historicalArchiveDirectory` in the `weather` CLI request; the selected venue's five gzip files are verified and unpacked to the existing deterministic joint historical sampling inputs. Production storage and scheduled-runner integration remain separate release work. Neither this archive nor the catalog changes existing results. See the compact archive manifest and verification evidence under `docs/venues/`.

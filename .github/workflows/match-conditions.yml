@@ -5,10 +5,16 @@ on:
       - 'engine/v2-match-conditions-*'
     paths:
       - 'experiments/match-conditions/**'
+      - 'docs/venues/**'
+      - 'supabase/migrations/20261126160000_founding_venues_v1.sql'
+      - 'apps/player-registry/src/Venues.tsx'
       - '.github/workflows/match-conditions.yml'
   pull_request:
     paths:
       - 'experiments/match-conditions/**'
+      - 'docs/venues/**'
+      - 'supabase/migrations/20261126160000_founding_venues_v1.sql'
+      - 'apps/player-registry/src/Venues.tsx'
       - '.github/workflows/match-conditions.yml'
 permissions:
   contents: read
@@ -21,4 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
+      - run: npm ci --ignore-scripts
       - run: node --no-maglev experiments/match-conditions/validate.mjs
+      - run: node experiments/match-conditions/validate-venues.mjs
+      - run: npm run build:registry

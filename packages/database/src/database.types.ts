@@ -6,6 +6,16 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type VenueVersionRow = {
+  venue_id: string; version: number; name: string; founding_club_name: string | null;
+  founding_category: string | null; city: string; district: string; latitude: number; longitude: number;
+  time_zone: string; pitch_bearing_degrees: number; pitch_length_m: number; pitch_width_m: number;
+  metadata: Json; created_at: string;
+}
+type ClubVenueAssignmentRow = {
+  team_id: string; effective_from: string; venue_id: string; venue_version: number; created_at: string;
+}
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -14,6 +24,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      venue_versions: {
+        Row: VenueVersionRow
+        Insert: Omit<VenueVersionRow, 'created_at' | 'founding_club_name' | 'founding_category'> & {created_at?: string; founding_club_name?: string | null; founding_category?: string | null}
+        Update: Partial<VenueVersionRow>
+        Relationships: []
+      }
+      club_venue_assignments: {
+        Row: ClubVenueAssignmentRow
+        Insert: Omit<ClubVenueAssignmentRow, 'created_at'> & {created_at?: string}
+        Update: Partial<ClubVenueAssignmentRow>
+        Relationships: [
+          { foreignKeyName: 'club_venue_assignments_team_id_fkey'; columns: ['team_id']; isOneToOne: false; referencedRelation: 'teams'; referencedColumns: ['id'] },
+          { foreignKeyName: 'club_venue_assignments_venue_id_venue_version_fkey'; columns: ['venue_id','venue_version']; isOneToOne: false; referencedRelation: 'venue_versions'; referencedColumns: ['venue_id','version'] }
+        ]
+      }
       app_users: {
         Row: {
           created_at: string

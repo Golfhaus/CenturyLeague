@@ -22,6 +22,9 @@ export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:stri
  }
  if(body.action==='official-readiness')return matchRPC(db,'official_readiness_v1',{p_actor:actor.id});
  if(body.action==='official-list')return matchRPC(db,'list_official_competitions_v1',{p_actor:actor.id});
+ if(body.action==='official-regular-runner-status')return matchRPC(db,'regular_v2_status_v1',{p_actor:actor.id});
+ if(body.action==='official-regular-runner-control')return matchRPC(db,'control_regular_v2_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_paused:body.paused,p_reason:body.reason});
+ if(body.action==='official-regular-runner-retry')return matchRPC(db,'retry_regular_v2_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_job:uuid(body.jobId),p_reason:body.reason});
  if(body.action==='official-runner-status')return matchRPC(db,'scheduled_official_status_v1',{p_actor:actor.id});
  if(body.action==='official-runner-control')return matchRPC(db,'control_scheduled_official_v1',{p_actor:actor.id,p_paused:body.paused,p_reason:body.reason});
  if(body.action==='official-runner-retry')return matchRPC(db,'retry_scheduled_official_v1',{p_actor:actor.id,p_job:uuid(body.jobId),p_reason:body.reason});

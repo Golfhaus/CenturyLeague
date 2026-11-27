@@ -7,3 +7,6 @@ verify_jwt = true
 # The queue worker authenticates a dedicated Vault-held bearer token itself.
 [functions.run-official-fixture]
 verify_jwt = false
+
+[functions.run-regular-season]
+verify_jwt = false

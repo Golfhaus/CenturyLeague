@@ -1,0 +1,47 @@
+{
+  "regularV2Runner": {
+    "status": "passed",
+    "checks": 75,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "weatherPins": 4,
+    "accepted": 4,
+    "conditional": "sweep and split",
+    "lostAcceptanceRecovered": true,
+    "lostWeatherRecovered": true,
+    "lostProposalRecovered": true,
+    "leaseFence": true,
+    "dispatchThrottle": true,
+    "liveWrites": 0
+  },
+  "officialV2Regression": {
+    "status": "passed",
+    "checks": 54,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "runtime": "passed",
+    "slots": 50,
+    "conditional": "sweep",
+    "v2Result": [
+      82,
+      100
+    ],
+    "replayExact": true,
+    "liveWrites": 0
+  },
+  "legacyRunnerRegression": {
+    "status": "passed",
+    "checks": 55,
+    "database": "isolated PostgreSQL/WASM",
+    "liveWrites": 0,
+    "concurrentClaims": false,
+    "lostAcceptanceReplyRecovered": true,
+    "officialMatchesInDisposableDatabase": 1
+  },
+  "registryTypecheck": "passed",
+  "registryBuild": "passed",
+  "handlerTypecheck": "passed",
+  "candidateMirrorAndBaselineLock": "passed",
+  "independentPostgreSQLConcurrentSessions": "not tested",
+  "hostedRuntimeAndClock": "pending",
+  "configuredProductionJobs": 0,
+  "liveWrites": 0
+}

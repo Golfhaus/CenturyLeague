@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {runRegularSeason} from '../../supabase/functions/manage-matches/regular-v2-worker.ts';
+import {createRunnerHandler} from '../../supabase/functions/run-regular-season/handler.ts';
+import {handleOfficialAction} from '../../supabase/functions/manage-matches/official-service.ts';
+import {prepareOfficialWeather} from '../../supabase/functions/manage-matches/v2/official.ts';
+import {simulateVersioned,V2_SOURCE} from '../../supabase/functions/manage-matches/v2/dispatch.ts';
+import {COMPETITIVE_SOURCE_SHA256,APPROVED_RECOVERY_POLICY} from '../../supabase/functions/manage-matches/simulation/competitive/index.ts';
+import {generatePlayerBatch} from '../../supabase/functions/generate-players/simulation/batch.ts';
+import {buildPlan} from '../../supabase/functions/manage-matches/season-format.ts';
+import {identity,load} from '../halftime-boundary/tools.mjs';
+import {qualifyStudyRuntime} from '../v2/runtime.mjs';
+assert.equal(identity().sourceSHA256,V2_SOURCE);const runtime=qualifyStudyRuntime();const engine=await load();
+let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-4000-8000-'+String(++seq).padStart(12,'0')),actor={id:id(),role:'commissioner'},viewer={id:id(),role:'viewer'},planId=id(),old=id(),stream=id(),season=id(),hash='a'.repeat(64);let checks=0;
+const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')).sort();
+ for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
+ await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
+ await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
+ // Past-dated synthetic December to exercise the actual kickoff clock. Predecessor evidence is controlled, not real tournament data.
+ await db.query("insert into seasons(id,season_number,season_year,season_month,starts_on,ends_on,label,status,competition_category) values($1,99,2025,12,'2025-12-01','2025-12-31','Isolated December','setup','men')",[season]);
+ const catalog=JSON.parse(await fs.readFile('docs/venues/founding-venues-v1.json','utf8')),policy=JSON.parse(await fs.readFile('docs/season-management/century-league-v1.json','utf8'));
+ const batch=generatePlayerBatch({seed:'official-v2-qualification',count:630,competitionCategory:'men',seasonStart:'2025-12-01',entryType:'founding_pool',entryClassLabel:'Synthetic rehearsal'});
+ const teams=[],tactics=Object.fromEntries(['tempo','physicality','defensive_posture','pressure','transition_emphasis','width','aerial_emphasis','ball_risk','running_movement_emphasis','defensive_aggression'].map(k=>[k,3]));
+ for(let i=0;i<18;i++){const teamId=id(),coachId=id(),name=catalog.venues[i].club,coachName='Coach '+i;
+ await db.query("insert into teams(id,name,competition_category) values($1,$2,'men')",[teamId,name]);await db.query('insert into coaches(id,team_id,source_coach_id,name,tactical_sliders,profile) values($1,$2,$3,$4,$5,$6)',[coachId,teamId,coachId,coachName,JSON.stringify(tactics),JSON.stringify({name:coachName,coach_id:coachId,tactical_sliders:tactics})]);
+ teams.push({id:teamId,name,coachId,coach:{name:coachName,tactics},players:batch.players.slice(i*35,(i+1)*35).map(p=>({id:id(),name:p.firstName+' '+p.lastName,ratings:p.ratings}))});}
+ let offset=0;const membership=Object.fromEntries(policy.stages.map(s=>[s.id,teams.slice(offset,offset+=s.size).map(t=>t.id)]));
+ const partial=await buildPlan({id:planId,leagueKey:'century-league-men',playerPoolKey:'century-men',category:'men',month:'2025-12',timeZone:'America/New_York',policy,membership,openingTuesday:'2025-12-09'});
+ const plan={...partial,engineTarget:{sourceSHA256:V2_SOURCE},slots:partial.slots.map(s=>{const v=catalog.venues[teams.findIndex(t=>t.id===s.homeTeamId)];return {...s,venue:{id:v.id,version:v.version,name:v.name,latitude:v.latitude,longitude:v.longitude,timeZone:v.timeZone,pitchBearingDegrees:v.pitchBearingDegrees}};})};
+ const source={kind:'inaugural',id:old,category:'men',complete:true};
+ await db.exec("create or replace function public.season_opening_source_v1(p_actor uuid,p_kind text,p_source uuid) returns jsonb language sql as $$ select jsonb_build_object('kind','inaugural','id',p_source,'category','men','complete',true) $$");
+ await db.query("insert into private.season_management_plans(id,league_key,player_pool_key,category,season_month,policy_id,policy_version,plan,opening_source,created_by) values($1,'century-league-men','century-men','men','2025-12','century-league-divisional',1,$2,$3,$4)",[planId,JSON.stringify(plan),JSON.stringify(source),actor.id]);
+ await db.query("insert into private.season_transition_rehearsals values($1,'{}','{}',$2,now())",[planId,actor.id]);await db.query("insert into private.season_transition_registrations values($1,$2,'{}',$3,now())",[planId,season,actor.id]);
+ for(const t of teams)await db.query('insert into team_season_rosters(season_id,team_id,coach_id,transition_plan_id,match_team) values($1,$2,$3,$4,$5)',[season,t.id,t.coachId,planId,JSON.stringify({id:t.id,name:t.name,coach:t.coach,players:t.players})]);
+ await db.query("insert into private.competition_operation_streams_candidate(id,purpose,category,policy,created_by) values($1,'official','men',$2,$3)",[stream,JSON.stringify(APPROVED_RECOVERY_POLICY),actor.id]);
+ await db.query("update private.official_release_gates set policy_approved=true,format_approved=true,activation_enabled=true,policy=$1,stream_id=$2 where category='men'",[JSON.stringify(APPROVED_RECOVERY_POLICY),stream]);
+ const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
+ const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more});
+ await db.exec('set role service_role');await fail(()=>act('official-v2-register',{planId}),/not enabled/);await db.exec("reset role;update private.official_v2_release set enabled=true where pool_key='century-men';set role service_role");
+ eq((await act('official-v2-register',{planId})).added,true);eq((await act('official-v2-register',{planId})).added,false);
+ let detail=await act('official-detail');eq(detail.fixtures.length,50);eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
+ const token='a'.repeat(64),vaultId=id(),firstTime=plan.slots.map(s=>s.startsAt).sort()[0],first=plan.slots.filter(s=>s.startsAt===firstTime).sort((a,b)=>a.id.localeCompare(b.id));
+ const at=(offset)=>new Date(Date.parse(firstTime)+offset*60000).toISOString();
+ const rpc=async(name,args)=>{const r=await adapter.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data;};
+ const clock=async time=>{await db.exec('reset role');await db.exec("create or replace function private.regular_v2_now_v1() returns timestamptz language sql stable security invoker set search_path='' as $$ select '"+time+"'::timestamptz $$");await db.exec('set role service_role');};
+ const claim=()=>rpc('claim_regular_v2_v1',{p_token:token});
+ const fenced=(c,name,args)=>rpc('regular_v2_rpc_v1',{p_token:token,p_job:c.jobId,p_lease:c.leaseId,p_rpc:name,p_args:{p_actor:actor.id,...args}});
+ const finish=(c,outcome,code='test')=>rpc('finish_regular_v2_v1',{p_token:token,p_job:c.jobId,p_lease:c.leaseId,p_outcome:outcome,p_code:code});
+ const status=()=>act('official-regular-runner-status');
+ eq(await status(),[]);await fail(()=>claim(),/Runner authentication/);
+ await db.exec('reset role');
+ await db.query("insert into private.regular_v2_control(plan_id,pool_key,actor_id,stream_id,token_sha256,vault_secret_id,endpoint_url) values($1,'century-men',$2,$3,encode(sha256(convert_to($4,'UTF8')),'hex'),$5,'https://test.supabase.co/functions/v1/run-regular-season')",[planId,actor.id,stream,token,vaultId]);
+ // Fixed real fixtures and controlled historical vectors; no live network calls.
+ const raw={temperatureC:5,relativeHumidity:78,rainMmPerHour:1.2,windKmh:20,gustKmh:31,windFromDegrees:180};
+ const archiveSeen=new Set();
+ for(const slot of plan.slots){const validAt=new Date(Date.parse(slot.startsAt)-365*86400000).toISOString(),key=slot.venue.id+validAt;if(archiveSeen.has(key))continue;archiveSeen.add(key);
+ const record={id:'test:'+key,venueId:slot.venue.id,venueVersion:slot.venue.version,source:'Controlled historical weather',validAt,raw};await db.query('insert into private.official_v2_weather_archive values($1,$2,$3,$4)',[record.venueId,record.venueVersion,validAt,JSON.stringify(record)]);}
+ await db.exec('set role service_role');eq((await claim()).status,'paused');
+ await db.exec('reset role;update private.regular_v2_control set enabled=true where plan_id=(select plan_id from private.regular_v2_control);set role service_role');
+ await clock(at(-31));eq((await claim()).status,'idle');eq((await status())[0].jobs.length,100);eq((await status())[0].jobs.filter(j=>j.phase==='weather').length,50);
+ await clock(at(-30));const abandoned=await claim();eq(abandoned.phase,'weather');eq(abandoned.fixtureId,first[0].id);eq((await claim()).status,'busy');
+ await fail(()=>fenced(abandoned,'v2_fixture_context_v1',{p_fixture:first[1].id}),/fixture scope/);
+ await fail(()=>fenced(abandoned,'read_official_competition_v1',{p_id:planId}),/Weather job cannot/);
+ await fail(()=>fenced(abandoned,'append_operation_candidate_v1',{p_stream_id:stream,p_event:{operation:{type:'discipline'}}}),/Weather job cannot/);
+ await fail(()=>finish(abandoned,'prepared'),/No retained source/);
+ // Stale worker is fenced after expiry; the same weather job is recovered without new identities.
+ await clock(at(-26));const recovered=await claim();eq(recovered.jobId,abandoned.jobId);assert.notEqual(recovered.leaseId,abandoned.leaseId);checks++;
+ await fail(()=>fenced(abandoned,'v2_fixture_context_v1',{p_fixture:abandoned.fixtureId}),/lease expired/);
+ await finish(recovered,'retry');await clock(at(-24));
+ // Forecast mock includes the exact UTC kickoff hour; simulated request remains in acquisition window.
+ let calls=0;
+ const weatherFetch=async()=>{calls++;return new Response(JSON.stringify({utc_offset_seconds:0,hourly_units:{temperature_2m:'°C',relative_humidity_2m:'%',rain:'mm',wind_speed_10m:'km/h',wind_gusts_10m:'km/h',wind_direction_10m:'°'},hourly:{time:[firstTime.slice(0,13)+':00'],temperature_2m:[5],relative_humidity_2m:[78],rain:[1.2],wind_speed_10m:[20],wind_gusts_10m:[31],wind_direction_10m:[180]}}));};
+ let lostWeather=false;
+ const weatherLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostWeather&&name==='regular_v2_rpc_v1'&&args.p_rpc==='v2_save_weather_v1'&&!r.error){lostWeather=true;throw Error('Controlled lost weather acknowledgement');}return r;}};
+ for(let i=0;i<first.length;i++){const r=await runRegularSeason(i===0?weatherLostAdapter:adapter,token,{clock:()=>at(-24),fetcher:i===first.length-1?async()=>{throw Error('Controlled provider outage');}:weatherFetch});eq(r.status,'prepared');eq(r.phase,'weather');}
+ eq(lostWeather,true);eq(calls,first.length-1);eq((await claim()).status,'idle');
+ eq((await db.query('select count(*)::int n from private.official_v2_weather_pins')).rows[0].n,first.length);
+ eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,0);
+ const condition=await act('official-v2-conditions',{fixtureId:first[0].id});eq(condition.weather.method,'forecast');
+ await clock(at(0));const kickoffClaim=await claim();eq(kickoffClaim.phase,'match');eq(kickoffClaim.fixtureId,first[0].id);
+ await fail(()=>fenced(kickoffClaim,'append_operation_candidate_v1',{p_stream_id:stream,p_event:{operation:{type:'discipline'}}}),/cannot make commissioner decisions/);
+ await fail(()=>fenced(kickoffClaim,'read_official_competition_v1',{p_id:old}),/competition scope/);
+ await finish(kickoffClaim,'retry');await clock(at(2));
+ // Simulate loss of the successful acceptance reply. The completed journal is authoritative.
+ let lost=false;
+ const lostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lost&&name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){lost=true;throw Error('Controlled transport failure after acceptance');}return r;}};
+ const accepted=await runRegularSeason(lostAdapter,token);eq(accepted.status,'accepted');eq(lost,true);
+ eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
+ let lostProposal=false;
+ const proposalLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostProposal&&name==='regular_v2_rpc_v1'&&args.p_rpc==='stage_operations_proposal_candidate_v1'&&!r.error){lostProposal=true;throw Error('Controlled lost proposal acknowledgement');}return r;}};
+ eq((await runRegularSeason(proposalLostAdapter,token)).status,'retry');eq(lostProposal,true);
+ eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,2);
+ eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
+ for(let i=2;i<first.length;i++)eq((await runRegularSeason(adapter,token)).status,'accepted');
+ await clock(at(4));eq((await runRegularSeason(adapter,token)).status,'accepted');
+ eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,first.length);
+ eq((await claim()).status,'idle');eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,first.length);
+ // Test next matchday with late preparation: fallback must use archive and no forecast.
+ const nextTime=plan.slots.map(s=>s.startsAt).filter(s=>s>firstTime).sort()[0],next=new Date(Date.parse(nextTime)+60000).toISOString();
+ await clock(next);const late=await runRegularSeason(adapter,token,{clock:()=>next,fetcher:()=>{throw Error('Late forecast must not be called');}});eq(late.status,'prepared');
+ const lateJob=(await status())[0].jobs.find(j=>j.id===late.jobId);eq((await act('official-v2-conditions',{fixtureId:lateJob.fixtureId})).weather.method,'historical');
+ // Pause blocks lease operations, and explicit retry is required for blocked/failed work.
+ const pausedClaim=await claim();eq(pausedClaim.status,'claimed');
+ await act('official-regular-runner-control',{planId,paused:true,reason:'Isolated pause test'});
+ await fail(()=>fenced(pausedClaim,'v2_fixture_context_v1',{p_fixture:pausedClaim.fixtureId}),/paused/);eq((await claim()).status,'paused');
+ await act('official-regular-runner-control',{planId,paused:false,reason:'Isolated resume test'});
+ await finish(pausedClaim,'blocked','commissioner_review');
+ await act('official-regular-runner-retry',{planId,jobId:pausedClaim.jobId,reason:'Isolated retry test'});
+ eq((await status())[0].jobs.find(j=>j.id===pausedClaim.jobId).status,'queued');
+ // Dispatcher uses only fixed endpoint and stored credential, under its owner.
+ await db.exec('reset role;create schema vault;create schema net;create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);create table net.test_dispatch(url text,body jsonb);create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language plpgsql as $$ begin insert into net.test_dispatch values(url,body);return 1;end $$;');
+ await db.query('insert into vault.decrypted_secrets values($1,$2)',[vaultId,token]);
+ await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
+ await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
+ await db.exec('set role service_role');
+ // Both championship branches verified with rollback-only controlled acceptance metadata.
+ await db.exec('reset role;begin;set session_replication_role=replica');
+ const champ=plan.slots.filter(s=>s.stageId==='Championship').sort((a,b)=>a.round-b.round),fakeResultIds=[];
+ for(let i=0;i<2;i++){const s=champ[i],pid=id(),eventId=id();fakeResultIds.push(pid);
+ const result={input:{teams:[{id:s.homeTeamId},{id:s.awayTeamId}]},winner:i===0?0:1};
+ await db.query('insert into match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5)',[pid,s.id,JSON.stringify(result),hash,actor.id]);
+ await db.query('insert into match_results(fixture_id,proposal_id,accepted_by) values($1,$2,$3)',[s.id,pid,actor.id]);
+ await db.query('insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)',[s.id,stream,eventId]);}
+ await db.exec('set session_replication_role=origin');
+ await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);eq((await db.query('select count(*)::int n from private.regular_v2_jobs')).rows[0].n,100);
+ // Controlled remaining result metadata qualifies completion without simulating another season or changing real outcomes.
+ await db.exec('set session_replication_role=replica');
+ const done=new Set((await db.query('select fixture_id from public.official_result_dispositions where voided_by is null')).rows.map(x=>x.fixture_id));
+ for(const s of plan.slots.filter(s=>!s.conditional&&!done.has(s.id))){const pid=id(),eid=id(),result={input:{teams:[{id:s.homeTeamId},{id:s.awayTeamId}]},winner:0};
+ await db.query('insert into match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5)',[pid,s.id,JSON.stringify(result),hash,actor.id]);await db.query('insert into match_results(fixture_id,proposal_id,accepted_by) values($1,$2,$3)',[s.id,pid,actor.id]);await db.query('insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)',[s.id,stream,eid]);}
+ await db.exec('set session_replication_role=origin');await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);
+ assert((await db.query('select completed_at from private.regular_v2_control where plan_id=$1',[planId])).rows[0].completed_at);checks++;
+ eq((await claim()).status,'complete');
+ await db.exec('set session_replication_role=replica');await db.query("update match_proposals set result=jsonb_set(result,'{winner}','0') where id=$1",[fakeResultIds[1]]);await db.exec('set session_replication_role=origin');
+ await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);eq((await db.query('select count(*)::int n from private.regular_v2_jobs')).rows[0].n,102);eq((await db.query('select completed_at from private.regular_v2_control where plan_id=$1',[planId])).rows[0].completed_at,null);
+ eq((await db.query('select count(*)::int n from private.regular_v2_jobs where fixture_id=$1',[champ[2].id])).rows[0].n,2);
+ await db.exec('set session_replication_role=replica');await db.query("update match_proposals set result=jsonb_set(result,'{winner}','1') where id=$1",[fakeResultIds[1]]);await db.exec('set session_replication_role=origin');
+ await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);
+ eq((await db.query("select count(*)::int n from private.regular_v2_jobs where fixture_id=$1 and status='blocked' and last_code='series_review'",[champ[2].id])).rows[0].n,2);
+ await db.exec('rollback;set role service_role');
+ // Audited same-team correction preserves the old job identity but queues separate replacement jobs.
+ const original=(await act('official-detail')).fixtures.find(f=>f.id===first[0].id);
+ detail=await act('official-detail');await act('official-command',{commandId:id(),expectedRevision:detail.revision,operation:{type:'correct',resultId:original.acceptedId,kind:'technical',reason:'Isolated queue correction qualification'}});
+ detail=await act('official-detail');const replacementId=id();
+ await act('official-replace',{fixtureId:original.id,newFixtureId:replacementId,expectedRevision:detail.revision,reason:'Isolated replacement queue qualification'});
+ await db.exec('reset role');await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);await db.exec('set role service_role');
+ const repaired=(await status())[0].jobs;eq(repaired.filter(j=>j.fixtureId===original.id&&j.status==='superseded').length,2);eq(repaired.filter(j=>j.fixtureId===replacementId&&j.status==='queued').length,2);
+ await db.exec("reset role;update private.official_v2_release set enabled=false where pool_key='century-men';set role service_role");
+ await fail(()=>claim(),/not enabled/);
+ await db.exec("reset role;update private.official_v2_release set enabled=true where pool_key='century-men';set role service_role");
+ // New endpoint rejects anonymous requests, and cannot leak backend diagnostics.
+ const handler=createRunnerHandler(()=>adapter,()=>{});eq((await handler(new Request('https://runner.test',{method:'POST'}))).status,401);
+ eq((await handler(new Request('https://runner.test',{method:'POST',headers:{Authorization:'Bearer '+'b'.repeat(64)}}))).status,401);
+ await db.exec('reset role;set role authenticated');await fail(()=>db.query('select public.claim_regular_v2_v1($1)',[token]),/permission denied/);
+ console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,weatherPins:first.length,accepted:first.length,conditional:'sweep and split',lostAcceptanceRecovered:true,lostWeatherRecovered:true,lostProposalRecovered:true,leaseFence:true,dispatchThrottle:true,liveWrites:0}));
+}finally{await db.close();}

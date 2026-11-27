@@ -1,0 +1,284 @@
+{
+  "status": "passed",
+  "daily": [
+    {
+      "day": "2026-12-28",
+      "claims": 129,
+      "contested": 16,
+      "uncontested": 1,
+      "signings": 17,
+      "releases": 17,
+      "exchanges": 75,
+      "supplementary": 0
+    },
+    {
+      "day": "2026-12-29",
+      "claims": 64,
+      "contested": 7,
+      "uncontested": 4,
+      "signings": 11,
+      "releases": 11,
+      "exchanges": 0,
+      "supplementary": 0
+    },
+    {
+      "day": "2026-12-30",
+      "claims": 36,
+      "contested": 7,
+      "uncontested": 7,
+      "signings": 14,
+      "releases": 14,
+      "exchanges": 0,
+      "supplementary": 0
+    },
+    {
+      "day": "2026-12-31",
+      "claims": 18,
+      "contested": 5,
+      "uncontested": 1,
+      "signings": 6,
+      "releases": 6,
+      "exchanges": 0,
+      "supplementary": 0
+    }
+  ],
+  "initialPriority": [
+    "Manchester Borough CC",
+    "Wilmington Cape CC",
+    "Greensboro Crescent CC",
+    "Lancaster Red Rose CC",
+    "Dover Town CC",
+    "Silver Spring Athletic",
+    "Lynchburg Union",
+    "Roanoke Athletic",
+    "Anacostia United",
+    "Philadelphia Northwest",
+    "Norfolk Maritime",
+    "Hagerstown Albion",
+    "Asheville Highland",
+    "Sporting Brandywine",
+    "Frederick Forge",
+    "Sporting Durham",
+    "Hampden Works CC",
+    "Erie City Rovers"
+  ],
+  "finalPriority": [
+    "Lynchburg Union",
+    "Anacostia United",
+    "Erie City Rovers",
+    "Dover Town CC",
+    "Roanoke Athletic",
+    "Asheville Highland",
+    "Sporting Brandywine",
+    "Wilmington Cape CC",
+    "Greensboro Crescent CC",
+    "Hagerstown Albion",
+    "Sporting Durham",
+    "Manchester Borough CC",
+    "Philadelphia Northwest",
+    "Hampden Works CC",
+    "Frederick Forge",
+    "Lancaster Red Rose CC",
+    "Silver Spring Athletic",
+    "Norfolk Maritime"
+  ],
+  "retained": 444,
+  "changedRosterPlaces": 186,
+  "retentionPercent": 70.47619047619048,
+  "mostUsed15Retained": 218,
+  "mostUsed15Departed": 52,
+  "playersWithMultipleAcquisitions": 2,
+  "newEntrantsRostered": 3,
+  "minEligible": 35,
+  "priorityAwardsChecked": 35,
+  "totalClaims": 247,
+  "tradeGainReview": {
+    "trades": 75,
+    "medianWeakerApproval": 0.2429986268000004,
+    "underPointFourWeakerApproval": 73,
+    "maximumWeakerApproval": 0.4276154184000003,
+    "meanCombined": 0.5924765999999998
+  },
+  "allRosterAndTransactionChecks": true,
+  "liveWrites": 0,
+  "clubRows": [
+    {
+      "club": "Roanoke Athletic",
+      "retained": 18,
+      "departures": 17,
+      "mostUsed15Retained": 8,
+      "signings": 1,
+      "exchangeArrivals": 16,
+      "overallRosterChange": 0.114
+    },
+    {
+      "club": "Lynchburg Union",
+      "retained": 14,
+      "departures": 21,
+      "mostUsed15Retained": 7,
+      "signings": 2,
+      "exchangeArrivals": 20,
+      "overallRosterChange": -0.0122
+    },
+    {
+      "club": "Hampden Works CC",
+      "retained": 13,
+      "departures": 22,
+      "mostUsed15Retained": 5,
+      "signings": 2,
+      "exchangeArrivals": 21,
+      "overallRosterChange": -0.0499
+    },
+    {
+      "club": "Frederick Forge",
+      "retained": 27,
+      "departures": 8,
+      "mostUsed15Retained": 14,
+      "signings": 2,
+      "exchangeArrivals": 6,
+      "overallRosterChange": -0.019
+    },
+    {
+      "club": "Lancaster Red Rose CC",
+      "retained": 17,
+      "departures": 18,
+      "mostUsed15Retained": 7,
+      "signings": 3,
+      "exchangeArrivals": 16,
+      "overallRosterChange": -0.0672
+    },
+    {
+      "club": "Anacostia United",
+      "retained": 24,
+      "departures": 11,
+      "mostUsed15Retained": 12,
+      "signings": 1,
+      "exchangeArrivals": 10,
+      "overallRosterChange": 0.0309
+    },
+    {
+      "club": "Hagerstown Albion",
+      "retained": 30,
+      "departures": 5,
+      "mostUsed15Retained": 15,
+      "signings": 2,
+      "exchangeArrivals": 3,
+      "overallRosterChange": -0.052
+    },
+    {
+      "club": "Asheville Highland",
+      "retained": 32,
+      "departures": 3,
+      "mostUsed15Retained": 14,
+      "signings": 1,
+      "exchangeArrivals": 2,
+      "overallRosterChange": 0.0167
+    },
+    {
+      "club": "Wilmington Cape CC",
+      "retained": 23,
+      "departures": 12,
+      "mostUsed15Retained": 13,
+      "signings": 4,
+      "exchangeArrivals": 9,
+      "overallRosterChange": 0.1134
+    },
+    {
+      "club": "Sporting Brandywine",
+      "retained": 32,
+      "departures": 3,
+      "mostUsed15Retained": 15,
+      "signings": 1,
+      "exchangeArrivals": 2,
+      "overallRosterChange": 0.0091
+    },
+    {
+      "club": "Greensboro Crescent CC",
+      "retained": 31,
+      "departures": 4,
+      "mostUsed15Retained": 15,
+      "signings": 2,
+      "exchangeArrivals": 3,
+      "overallRosterChange": 0.0127
+    },
+    {
+      "club": "Norfolk Maritime",
+      "retained": 23,
+      "departures": 12,
+      "mostUsed15Retained": 13,
+      "signings": 4,
+      "exchangeArrivals": 10,
+      "overallRosterChange": -0.0912
+    },
+    {
+      "club": "Sporting Durham",
+      "retained": 22,
+      "departures": 13,
+      "mostUsed15Retained": 12,
+      "signings": 2,
+      "exchangeArrivals": 12,
+      "overallRosterChange": -0.0251
+    },
+    {
+      "club": "Manchester Borough CC",
+      "retained": 27,
+      "departures": 8,
+      "mostUsed15Retained": 13,
+      "signings": 3,
+      "exchangeArrivals": 6,
+      "overallRosterChange": -0.0367
+    },
+    {
+      "club": "Silver Spring Athletic",
+      "retained": 31,
+      "departures": 4,
+      "mostUsed15Retained": 15,
+      "signings": 4,
+      "exchangeArrivals": 0,
+      "overallRosterChange": -0.0403
+    },
+    {
+      "club": "Dover Town CC",
+      "retained": 26,
+      "departures": 9,
+      "mostUsed15Retained": 12,
+      "signings": 5,
+      "exchangeArrivals": 5,
+      "overallRosterChange": -0.0269
+    },
+    {
+      "club": "Philadelphia Northwest",
+      "retained": 29,
+      "departures": 6,
+      "mostUsed15Retained": 15,
+      "signings": 6,
+      "exchangeArrivals": 0,
+      "overallRosterChange": -0.0529
+    },
+    {
+      "club": "Erie City Rovers",
+      "retained": 25,
+      "departures": 10,
+      "mostUsed15Retained": 13,
+      "signings": 3,
+      "exchangeArrivals": 9,
+      "overallRosterChange": -0.0667
+    }
+  ],
+  "transitionSummary": {
+    "players": 905,
+    "active": 900,
+    "freeAgents": 270,
+    "retired": 0,
+    "exited": 5,
+    "developed": 900,
+    "clubs": 18,
+    "rostered": 630,
+    "signings": 48,
+    "exchanges": 75
+  },
+  "entryCount": 5,
+  "canonicalReplay": "passed",
+  "sourceArchiveBytesVerified": true,
+  "genericRegression": "passed"
+}

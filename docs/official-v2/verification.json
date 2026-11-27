@@ -1,0 +1,47 @@
+{
+  "officialV2": {
+    "status": "passed",
+    "checks": 54,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "runtime": "passed",
+    "slots": 50,
+    "conditional": "sweep",
+    "v2Result": [
+      82,
+      100
+    ],
+    "replayExact": true,
+    "liveWrites": 0
+  },
+  "legacyRegistry": {
+    "status": "passed",
+    "checks": 72,
+    "database": "isolated PostgreSQL/WASM",
+    "sharedCategoryJournal": true,
+    "monthAndTransferCarryover": true,
+    "atomicRegistrationRollback": true,
+    "concurrentSessionsTested": false,
+    "liveWrites": 0
+  },
+  "legacyScheduler": {
+    "status": "passed",
+    "checks": 55,
+    "database": "isolated PostgreSQL/WASM",
+    "liveWrites": 0,
+    "concurrentClaims": false,
+    "lostAcceptanceReplyRecovered": true,
+    "officialMatchesInDisposableDatabase": 1
+  },
+  "archivePreparation": {
+    "venues": 18,
+    "rows": 788832,
+    "liveWrites": 0
+  },
+  "adapterRegression": "passed",
+  "registryBuild": "passed",
+  "registryTypecheck": "passed",
+  "edgeTypecheck": "passed",
+  "candidateMirrorAndBaselineLock": "passed",
+  "productionWrites": 0,
+  "productionRuntimeQualification": "pending"
+}

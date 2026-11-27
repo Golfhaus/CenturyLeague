@@ -33,5 +33,6 @@ export default function SeasonCenter(){
  {detail.projection.moves.length>0&&<ul>{detail.projection.moves.map(m=><li key={m.teamId}>{short(m.teamId,names)}: {m.from} → {m.to}</li>)}</ul>}
  </>}
  {selected&&<TransitionCenter key={selected} planId={selected}/>}
+ {selected&&<button disabled={busy} onClick={()=>run(async()=>{const r=await request<{id:string;added:boolean}>({action:'official-v2-register',planId:selected});setMessage(r.added?'Official v2 competition registered as draft; activate separately.':'Official competition already registered.');})}>Register official v2 competition (release gated)</button>}
  </section>;
 }

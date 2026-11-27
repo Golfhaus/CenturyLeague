@@ -7,7 +7,7 @@ import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 const db=new PGlite({extensions:{pgcrypto}});
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role; grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')).sort();
  for(const name of migrations){try{await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));}catch(e){throw Error(name+': '+e.message);}}
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role; grant select on private.player_generation_metadata to service_role;');
  assert.equal((await db.query("select private.transition_camel_v1('{\"vertical_leap\":12,\"career_persistence\":9}'::jsonb) data")).rows[0].data.verticalLeap,12);

@@ -5,6 +5,9 @@ import { compareMatchReplay, COORDINATE_REPLAY_POLICY } from './simulation/compe
 import { APPROVED_RECOVERY_POLICY, COMPETITIVE_SOURCE_SHA256, availabilityFor, prepareCompetitiveInput,
   simulateCompetitiveMatch, executeOperation, operationsView, operationsTeamRecords, calendarDate } from './simulation/competitive/index.ts';
 import type { OperationsState, OperationCommand, CompetitiveMatchInput } from './simulation/competitive/index.ts';
+import { simulateVersioned,engineVersionFor,V2_SOURCE } from './v2/dispatch.ts';
+import { executeOperation as executeVersionedOperation } from './v2/operations.ts';
+import { pinOfficialV2 } from './v2/official.ts';
 import { matchBriefing } from './simulation/match/report.ts';
 import type { MatchInput, MatchResult } from './simulation/match/types.ts';
 
@@ -53,7 +56,7 @@ async function append(db: MatchDB, actor: {id:string;role:string}, saved: Saved,
   }
   if(expected!==state.revision)throw new RequestError('The rehearsal changed. Refresh before retrying.',409);
   let event;
-  try { event=executeOperation(state,{id:commandId,expectedRevision:expected,at:new Date().toISOString(),operation},actor,context).event; }
+  try { event=(context.result?.input.provenance?.engineSourceSHA256===V2_SOURCE?executeVersionedOperation:executeOperation)(state,{id:commandId,expectedRevision:expected,at:new Date().toISOString(),operation},actor,context).event; }
   catch(error){throw new RequestError(error instanceof Error?error.message:'Invalid rehearsal operation',409);}
   return matchRPC(db,'append_operation_candidate_v1',{p_actor:actor.id,p_stream_id:saved.id,p_expected_revision:state.revision,p_expected_head:saved.operations.headSHA256,p_event:event});
 }
@@ -69,6 +72,7 @@ function detail(saved: Saved) {
       const availability=accepted&&f.pinned_input?f.pinned_input.availability:current;
       const changed=!accepted&&f.pinned_input&&competitionJSON(f.pinned_input.availability)!==competitionJSON(current),pending=pendingFor(saved,f);
       return {id:f.id,seasonId:f.season_id,roundId:f.round_id,matchDate:f.match_date,teams:f.match_input.teams.map(t=>({id:t.id,name:t.name})),
+        engineSourceSHA256:f.match_input.provenance?.engineSourceSHA256,conditionInputs:f.pinned_input&&f.match_input.provenance?.engineSourceSHA256===V2_SOURCE?{lab:(f.pinned_input as any).lab,weather:(f.pinned_input as any).weather?.conditions,halftime:(f.pinned_input as any).halftime}:null,
         proposalId:f.proposal_id,acceptedId:accepted?.id??null,scores:accepted?.scores??null,sourceFixtureId:f.source_fixture_id,
         status:!leaf(saved,f)?'superseded':accepted?.voidedBy?'voided':accepted?'accepted':f.proposal_id?'proposed':f.pinned_input?'pinned':'scheduled',
         eligibilityChanged:Boolean(changed),blocked:!accepted&&Boolean(pending.incidents.length||pending.reviews.length),
@@ -102,8 +106,9 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
   if(body.action==='rehearsal-detail')return detail(saved);
   if(body.action==='rehearsal-replace'){
     const f=saved.fixtures.find(f=>f.id===id(body.fixtureId));if(!f)throw new RequestError('Unknown source fixture');
+    if(f.match_input.provenance?.engineSourceSHA256===V2_SOURCE&&body.teamIds&&competitionJSON(body.teamIds)!==competitionJSON(f.match_input.teams.map(t=>t.id)))throw new RequestError('V2 replacement must preserve scheduled home and away clubs; format changes require a separately approved correction.',409);
     const raw=fixtureDefinition({id:body.newFixtureId,seasonId:body.seasonId??f.season_id,roundId:f.round_id,matchDate:f.match_date,teamIds:body.teamIds??f.match_input.teams.map(t=>t.id)});
-    return matchRPC(db,workflow.replaceRPC,{p_actor:actor.id,p_stream:stream,p_source:f.id,p_fixture:raw,p_expected_revision:revision(body.expectedRevision),p_reason:text(body.reason),p_source_sha:COMPETITIVE_SOURCE_SHA256});
+    return matchRPC(db,workflow.replaceRPC,{p_actor:actor.id,p_stream:stream,p_source:f.id,p_fixture:raw,p_expected_revision:revision(body.expectedRevision),p_reason:text(body.reason),p_source_sha:f.match_input.provenance?.engineSourceSHA256===V2_SOURCE?V2_SOURCE:COMPETITIVE_SOURCE_SHA256});
   }
   if(body.action==='rehearsal-command'){
     const raw=body.operation??{};let operation: OperationCommand['operation'];
@@ -134,18 +139,23 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
     const f=saved.fixtures.find(f=>f.id===id(body.fixtureId));if(!f)throw new RequestError('Unknown rehearsal fixture');
     if(f.proposal_id)return {id:f.proposal_id,added:false}; // Recover first, including after a lost successful reply.
     requireReady(saved,f);
-    if(f.match_input.provenance?.engineSourceSHA256!==COMPETITIVE_SOURCE_SHA256)throw new RequestError('This pinned engine source requires its original adapter.',409);
+    if(!([COMPETITIVE_SOURCE_SHA256,...(saved.competitionId?[V2_SOURCE]:[])].includes(f.match_input.provenance?.engineSourceSHA256??'')))throw new RequestError('This pinned engine source requires its original adapter.',409);
     let pinned=f.pinned_input,sha=f.input_sha256;
     if(!pinned){
       let input;try{input=prepareCompetitiveInput(state,f.match_input,f.match_date,f.replaces_result_id??undefined);}catch(e){throw new RequestError(e instanceof Error?e.message:'Unavailable roster',409);}
-      const pin=await matchRPC(db,workflow.pinRPC,{p_actor:actor.id,p_stream:stream,p_fixture:f.id,p_revision:state.revision,p_head:saved.operations.headSHA256,p_input:input});
+      const pin=f.match_input.provenance?.engineSourceSHA256===V2_SOURCE?await pinOfficialV2(db,actor,f.id,input,state.revision,saved.operations.headSHA256):await matchRPC(db,workflow.pinRPC,{p_actor:actor.id,p_stream:stream,p_fixture:f.id,p_revision:state.revision,p_head:saved.operations.headSHA256,p_input:input});
       pinned=pin.input;sha=pin.sha256;
     }
     if(competitionJSON(pinned!.availability)!==competitionJSON(availabilityFor(state,f.match_input,f.match_date,f.replaces_result_id??undefined)))throw new RequestError('Eligibility changed. Preserve this attempt and prepare a replacement fixture.',409);
+    if(f.match_input.provenance?.engineSourceSHA256===V2_SOURCE&&f.pinned_input){
+      const base=prepareCompetitiveInput(state,f.match_input,f.match_date,f.replaces_result_id??undefined);
+      const receipt=await pinOfficialV2(db,actor,f.id,base,state.revision,saved.operations.headSHA256);
+      if(competitionJSON(receipt.input)!==competitionJSON(pinned)||receipt.sha256!==sha)throw new RequestError('Retained condition evidence differs from pinned input',409);
+    }
     let result;
-    try{result=simulateCompetitiveMatch(pinned!);}catch(e){
+    try{result=simulateVersioned(pinned!);}catch(e){
       const fresh=await workflow.read(db,actor,saved.competitionId??stream);
-      await append(db,actor,fresh,crypto.randomUUID(),fresh.operations.state.revision,{type:'attempt',evidence:{fixtureId:f.id,inputSHA256:sha!,seed:pinned!.seed,engineVersion:'0.2.0-availability-candidate',outcome:'aborted',code:'safety_limit'}});
+      await append(db,actor,fresh,crypto.randomUUID(),fresh.operations.state.revision,{type:'attempt',evidence:{fixtureId:f.id,inputSHA256:sha!,seed:pinned!.seed,engineVersion:engineVersionFor(pinned!),outcome:'aborted',code:'safety_limit'}});
       throw new RequestError(e instanceof Error?e.message:'Simulation aborted; pinned input is preserved.',409);
     }
     return matchRPC(db,'stage_operations_proposal_candidate_v1',{p_actor:actor.id,p_stream_id:stream,p_proposal_id:crypto.randomUUID(),p_result:result});
@@ -159,7 +169,7 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
     return append(db,actor,saved,id(body.commandId),revision(body.expectedRevision),{type:'accept',proposalId:p.id,resultSHA256:p.sha256,competitionId:competition,matchDate:f.match_date,...(f.replaces_result_id?{replaces:f.replaces_result_id}:{})},{result:p.result});
   }
   if(body.action==='rehearsal-verify'){
-    const replay=compareMatchReplay(p.result,simulateCompetitiveMatch(p.result.input as CompetitiveMatchInput),COORDINATE_REPLAY_POLICY);
+    const replay=compareMatchReplay(p.result,simulateVersioned(p.result.input as CompetitiveMatchInput),COORDINATE_REPLAY_POLICY);
     if(!replay.equivalent)throw new RequestError(`Replay mismatch at ${replay.firstMismatch}`);
     return {id:p.id,sha256:p.sha256,replay};
   }

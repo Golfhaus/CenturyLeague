@@ -1,5 +1,7 @@
 import {RequestError,matchRPC} from './shared.ts';
 import type {MatchDB} from './shared.ts';
+import {psychologyContribution,resolveStreakSettings} from './v2/streaks.ts';
+import {prepareOfficialWeather} from './v2/official.ts';
 import {handleCompetitiveWorkflow} from './rehearsal-service.ts';
 import type {Workflow} from './rehearsal-service.ts';
 
@@ -11,6 +13,13 @@ const workflow:Workflow={
 const delegated=['detail','simulate','proposal','verify','accept','command','replace','briefing'];
 export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:string},body:any):Promise<any>{
  if(actor.role!=='commissioner')throw new RequestError('Commissioner access required',403);
+ if(body.action==='official-v2-register')return matchRPC(db,'register_official_v2_season_v1',{p_actor:actor.id,p_plan:uuid(body.planId)});
+ if(body.action==='official-v2-advance')return matchRPC(db,'advance_official_v2_series_v1',{p_actor:actor.id,p_plan:uuid(body.competitionId)});
+ if(body.action==='official-v2-weather')return prepareOfficialWeather(db,actor,uuid(body.fixtureId));
+ if(body.action==='official-v2-conditions'){
+  const r=await matchRPC(db,'read_v2_conditions_v1',{p_actor:actor.id,p_fixture:uuid(body.fixtureId)});
+  return {...r,contributions:r.psychology?[0,1].map(side=>psychologyContribution(resolveStreakSettings(r.psychology),side as 0|1)):null};
+ }
  if(body.action==='official-readiness')return matchRPC(db,'official_readiness_v1',{p_actor:actor.id});
  if(body.action==='official-list')return matchRPC(db,'list_official_competitions_v1',{p_actor:actor.id});
  if(body.action==='official-runner-status')return matchRPC(db,'scheduled_official_status_v1',{p_actor:actor.id});

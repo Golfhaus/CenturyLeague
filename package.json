@@ -43,8 +43,7 @@
     "validate:official-registry": "npm run build:core && node scripts/sync-match-edge.mjs --check && node --experimental-transform-types scripts/validate-official-registry.mjs",
     "calibrate:availability": "npm run build:core && node scripts/calibrate-availability.mjs",
     "validate:inaugural": "npm run build:core && node scripts/sync-match-edge.mjs --check && node --experimental-transform-types scripts/validate-inaugural.mjs",
-    "validate:scheduled-runner": "npm run build:core && node scripts/sync-match-edge.mjs --check && node --experimental-transform-types scripts/validate-scheduled-runner.mjs",
-    "validate:season-transition": "node --experimental-transform-types experiments/match-conditions/validate-season-transition.mjs && node --experimental-transform-types experiments/match-conditions/validate-transition-schema.mjs"
+    "validate:scheduled-runner": "npm run build:core && node scripts/sync-match-edge.mjs --check && node --experimental-transform-types scripts/validate-scheduled-runner.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.14",

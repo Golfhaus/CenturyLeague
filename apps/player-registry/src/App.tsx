@@ -1,3 +1,4 @@
+import MovementHistory from './MovementHistory';
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from './lib/supabase';
@@ -29,10 +30,10 @@ const NAV_ITEMS: { id: View; label: string; description: string }[] = [
 ];
 
 const PLANNED_CARDS = [
-  ['Generate One Player', 'Create one permanent player and inspect the complete generated profile.'],
-  ['Generate Population', 'Create a large entry pool using the active universe model.'],
-  ['Advance Season', 'Apply one month of development, aging and retirement as one recorded transaction.'],
-  ['Export Population', 'Download current player data for spreadsheet analysis.']
+  ['Generate One Player', 'Create one permanent player and inspect the complete generated profile.', 'Available'],
+  ['Generate Population', 'Create a large entry pool using the active universe model.', 'Available'],
+  ['Advance Season', 'Apply one month of development, aging and retirement as one recorded transaction.', 'Registration gated'],
+  ['Export Population', 'Download current player data for spreadsheet analysis.', 'Available']
 ];
 
 function LoginPanel() {
@@ -293,11 +294,11 @@ function App() {
                 </div>
               </div>
               <div className="action-grid">
-                {PLANNED_CARDS.map(([title, description]) => (
+                {PLANNED_CARDS.map(([title, description, status]) => (
                   <article className="action-card" key={title}>
                     <h4>{title}</h4>
                     <p>{description}</p>
-                    <span className="status-tag">Backend next</span>
+                    <span className="status-tag">{status}</span>
                   </article>
                 ))}
               </div>
@@ -309,8 +310,12 @@ function App() {
           <Venues />
         ) : view === 'generate' ? (
           <GeneratePlayers />
+        ) : view === 'development' ? (
+          <MovementHistory />
+        ) : view === 'retirements' ? (
+          <PlayerDatabase key="retired" initialStatus="retired" />
         ) : view === 'database' ? (
-          <PlayerDatabase />
+          <PlayerDatabase key="database" />
         ) : (
           <section className="placeholder-panel">
             <span className="status-tag">Planned surface</span>

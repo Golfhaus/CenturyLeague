@@ -30,13 +30,13 @@ function csvCell(value: unknown): string {
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
-export default function PlayerDatabase() {
+export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:string}={}) {
   const [rows, setRows] = useState<PlayerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('men');
-  const [status, setStatus] = useState('active');
+  const [status, setStatus] = useState(initialStatus);
   const [minOverall, setMinOverall] = useState('');
 
   useEffect(() => {

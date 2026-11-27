@@ -1,0 +1,153 @@
+// Isolated deterministic season transition calculation. Never writes live competition data.
+import {advanceRatingsOneSeason, retirementProbability, shouldRetire} from '../generate-players/simulation/development.ts';
+import type {DevelopmentProfile} from '../generate-players/simulation/development.ts';
+import {ageYearsOnDate, isEntryWindowTriggerMonth} from '../generate-players/simulation/calendar.ts';
+import {evaluateUnsignedPoolExit, marketPercentiles} from '../generate-players/simulation/poolLifecycle.ts';
+import {generatePlayerBatch} from '../generate-players/simulation/batch.ts';
+import {calculateRoleRatings} from '../generate-players/simulation/roleRatings.ts';
+import {normalizeFullName} from '../generate-players/simulation/identity.ts';
+import {createRandom} from '../generate-players/simulation/random.ts';
+import {ATTRIBUTE_KEYS} from '../generate-players/simulation/types.ts';
+import type {Ratings,CompetitionCategory} from '../generate-players/simulation/types.ts';
+export const TRANSITION_VERSION='century-season-transition-v1';
+export const ROSTER_SIZE=35;
+export type Player={id:string;firstName:string;lastName:string;dateOfBirth:string;ratings:Ratings;profile:DevelopmentProfile;teamId:string|null;status:'active'|'retired'|'exited_pool';peakOverall:number;unsignedMonths:number;previouslyRostered:boolean;monthsSinceRelease:number|null;twelveMonthOverallTrend:number;recentPerformance?:number;entryClass?:string;availableOn?:string;generated?:unknown};
+export type Club={id:string;name:string;coachId:string;coachName:string;tactics:Record<string,number>};
+export type Input={poolKey:string;leagueKey:string;category:CompetitionCategory;outgoingMonth:string;nextStart:string;lastMatch:string;founding:boolean;seed:string;clubs:Club[];placements:string[][];players:Player[];reservedNames:string[];targetFreeAgents:number};
+export type Claim={clubId:string;playerId:string;releaseId?:string;rank:number};
+export type Transaction={day:string;kind:'signing'|'release'|'exchange'|'retirement'|'pool-exit';playerId:string;from:string|null;to:string|null;counterpartyPlayerId?:string;contested?:boolean;conditional?:boolean;supplementary?:boolean;reason?:string};
+const check=(value:unknown,message:string)=>{if(!value)throw Error(message);};
+const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
+const date=(d:string)=>{check(/^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d,'Invalid calendar date');return d;};
+const dayAfter=(d:string)=>new Date(Date.parse(date(d)+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+const byId=<T extends {id:string}>(a:T,b:T)=>order(a.id,b.id);
+const active=(p:Player)=>p.status==='active';
+const roster=(players:Player[],id:string)=>players.filter(p=>active(p)&&p.teamId===id);
+const eligible=(p:Player,day:string)=>active(p)&&p.teamId===null&&(!p.availableOn||p.availableOn<=day);
+const mean=(a:number[])=>a.reduce((s,x)=>s+x,0)/a.length;
+function seededGroup(group:string[],seed:string){const a=[...group].sort(order),rng=createRandom(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng.next()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+export function initialPriority(placements:string[][],seed:string){return placements.flatMap((g,i)=>seededGroup(g,seed+':tie:'+i));}
+function release(p:Player,day:string){p.teamId=null;p.previouslyRostered=true;p.monthsSinceRelease=0;p.unsignedMonths=0;p.availableOn=dayAfter(day);}
+function sign(p:Player,club:string){p.teamId=club;p.previouslyRostered=true;p.monthsSinceRelease=null;p.unsignedMonths=0;delete p.availableOn;}
+/** Simultaneous submission; consume priority only for a still-contested successful award. */
+export function resolveClaims(players:Player[],priority:string[],claims:Claim[],day:string){
+ const transactions:Transaction[]=[],decisions:{claim:Claim;outcome:string}[]=[];
+ const pending=[...claims].sort((a,b)=>a.rank-b.rank||order(a.clubId,b.clubId)||order(a.playerId,b.playerId));
+ const ids=new Map(players.map(p=>[p.id,p]));
+ const seen=new Set<string>(),releaseSeen=new Set<string>(),vacancyCount=new Map<string,number>();
+ // Validate submissions against opening inventory. Distinct release targets and vacant positions.
+ for(let i=0;i<pending.length;){const c=pending[i],p=ids.get(c.playerId),r=c.releaseId?ids.get(c.releaseId):undefined;
+  const key=c.clubId+'|'+c.playerId,releaseKey=c.clubId+'|'+c.releaseId;
+  if(!priority.includes(c.clubId)||!Number.isSafeInteger(c.rank)||c.rank<1||!p||!eligible(p,day)||seen.has(key)||(c.releaseId&&(!r||!active(r)||r.teamId!==c.clubId||releaseSeen.has(releaseKey)))){decisions.push({claim:c,outcome:'invalid'});pending.splice(i,1);continue;}
+  if(!c.releaseId){const n=(vacancyCount.get(c.clubId)??0)+1;if(n>ROSTER_SIZE-roster(players,c.clubId).length){decisions.push({claim:c,outcome:'invalid capacity'});pending.splice(i,1);continue;}vacancyCount.set(c.clubId,n);}
+  seen.add(key);if(c.releaseId)releaseSeen.add(releaseKey);i++;
+ }
+ const valid=(c:Claim)=>{const p=ids.get(c.playerId),r=c.releaseId?ids.get(c.releaseId):null;return !!p&&eligible(p,day)&&(c.releaseId?!!r&&active(r)&&r.teamId===c.clubId:roster(players,c.clubId).length<ROSTER_SIZE);};
+ while(pending.length){
+  for(let i=pending.length-1;i>=0;i--)if(!valid(pending[i])){decisions.push({claim:pending[i],outcome:'unavailable or invalidated'});pending.splice(i,1);}
+  if(!pending.length)break;
+  const counts=new Map<string,number>();for(const c of pending)counts.set(c.playerId,(counts.get(c.playerId)??0)+1);
+  const c=pending.find(c=>counts.get(c.playerId)===1)??pending.find(c=>c.clubId===priority.find(id=>pending.some(q=>q.clubId===id)))!;
+  const contested=counts.get(c.playerId)!>1;
+  if(c.releaseId){release(ids.get(c.releaseId)!,day);transactions.push({day,kind:'release',playerId:c.releaseId,from:c.clubId,to:null,conditional:true});}
+  sign(ids.get(c.playerId)!,c.clubId);transactions.push({day,kind:'signing',playerId:c.playerId,from:null,to:c.clubId,contested,conditional:!!c.releaseId});
+  decisions.push({claim:c,outcome:contested?'contested award':'uncontested award'});
+  if(contested){priority.splice(priority.indexOf(c.clubId),1);priority.push(c.clubId);}
+  pending.splice(pending.indexOf(c),1);
+ }
+ return {transactions,decisions};
+}
+const roleCache=new WeakMap<Ratings,ReturnType<typeof calculateRoleRatings>>();
+function roleOf(p:Player){let r=roleCache.get(p.ratings);if(!r){r=calculateRoleRatings(p.ratings);roleCache.set(p.ratings,r);}return r;}
+function valuation(p:Player,club:Club,team:Player[]){
+ const r=p.ratings,t=club.tactics,f=(key:string)=>(t[key]??3)/5;
+ const role=roleOf(p),roles=[role.defensiveRating,role.centralRating,role.attackingRating];
+ const fit=mean([r.aerialMarking*f('aerial_emphasis')+r.groundBallSkill*(1-f('aerial_emphasis')),r.strength*f('physicality')+r.agility*(1-f('physicality')),r.tackling*f('defensive_posture')+r.kickingAccuracy*(1-f('defensive_posture')),r.speed*f('tempo')+r.awareness*(1-f('tempo')),r.stamina*f('running_movement_emphasis')+r.decisionMaking*(1-f('running_movement_emphasis'))]);
+ const same=team.reduce((n,q)=>n+Number(roleOf(q).bestRole===role.bestRole),0);
+ const depth=Math.max(-2,Math.min(2,(11-same)/4)),versatility=mean(roles)-role.overallRating;
+ // Founding quality / fit / need / upside weighting; performance evidence optional (not invented).
+ return .55*role.overallRating+.25*fit+.12*(role.overallRating+depth+versatility*.25)+.08*p.profile.developmentPotential+(p.recentPerformance??0)*.035;
+}
+function proposeClaims(players:Player[],clubs:Club[],day:string){
+ const pool=players.filter(p=>eligible(p,day)),claims:Claim[]=[];
+ for(const c of clubs){const team=roster(players,c.id),ranked=pool.map(p=>({p,score:valuation(p,c,team)})).sort((a,b)=>b.score-a.score||byId(a.p,b.p)),weak=team.map(p=>({p,score:valuation(p,c,team.filter(q=>q.id!==p.id))})).sort((a,b)=>a.score-b.score||byId(a.p,b.p));
+  const vacancies=ROSTER_SIZE-team.length;let i=0;
+  for(;i<Math.min(vacancies,ranked.length);i++)claims.push({clubId:c.id,playerId:ranked[i].p.id,rank:i+1});
+  // Modest improvement margin, not an artificial transaction count cap.
+  for(let j=0;i<ranked.length&&j<weak.length;i++,j++){if(ranked[i].score<=weak[j].score+.20)break;claims.push({clubId:c.id,playerId:ranked[i].p.id,releaseId:weak[j].p.id,rank:i+1});}
+ }
+ return claims;
+}
+function exchanges(players:Player[],clubs:Club[],day:string){
+ const transactions:Transaction[]=[],moved=new Set<string>();
+ // Each pair may agree multiple independent exchanges; no player moves twice in this phase.
+ for(let i=0;i<clubs.length;i++)for(let j=i+1;j<clubs.length;j++){
+  const a=clubs[i],b=clubs[j],ra=roster(players,a.id),rb=roster(players,b.id);
+  const candidates: {p:Player;q:Player;gain:number}[]=[];
+  const cache=new Map<string,number>();const score=(p:Player,c:Club,team:Player[],removed:Player)=>{const key=c.id+'|'+p.id+'|'+roleOf(removed).bestRole;let v=cache.get(key);if(v===undefined){v=valuation(p,c,team.filter(x=>x.id!==removed.id));cache.set(key,v);}return v;};
+  for(const p of ra.filter(p=>!moved.has(p.id)))for(const q of rb.filter(q=>!moved.has(q.id))){
+   const ga=score(q,a,ra,p)-score(p,a,ra,p),gb=score(p,b,rb,q)-score(q,b,rb,q);
+   if(ga>.20&&gb>.20)candidates.push({p,q,gain:ga+gb});
+  }
+  candidates.sort((x,y)=>y.gain-x.gain||byId(x.p,y.p)||byId(x.q,y.q));
+  for(const {p,q} of candidates){if(moved.has(p.id)||moved.has(q.id))continue;
+   const av=roster(players,a.id).filter(x=>x.id!==p.id),bv=roster(players,b.id).filter(x=>x.id!==q.id);
+   if(valuation(q,a,av)-valuation(p,a,av)<=.20||valuation(p,b,bv)-valuation(q,b,bv)<=.20)continue;
+   sign(p,b.id);sign(q,a.id);moved.add(p.id);moved.add(q.id);transactions.push({day,kind:'exchange',playerId:p.id,from:a.id,to:b.id,counterpartyPlayerId:q.id},{day,kind:'exchange',playerId:q.id,from:b.id,to:a.id,counterpartyPlayerId:p.id});
+  }
+ }
+ return transactions;
+}
+async function uuid(seed:string){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(seed))).slice(0,16);b[6]=(b[6]&15)|128;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
+export async function calculateTransition(input:Input){
+ const {poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,seed,targetFreeAgents}=input;
+ check(poolKey&&leagueKey&&seed&&['men','women'].includes(category),'Invalid transition scope');
+ date(outgoingMonth+'-01');date(nextStart);date(lastMatch);
+ const expectedNext=new Date(outgoingMonth+'-01T00:00:00Z');expectedNext.setUTCMonth(expectedNext.getUTCMonth()+1);
+ check(nextStart===expectedNext.toISOString().slice(0,10),'Next season must be the next calendar month');
+ check(founding?outgoingMonth==='2026-11'&&poolKey==='century-men'&&category==='men':lastMatch.startsWith(outgoingMonth)&&dayAfter(lastMatch)<nextStart,'Invalid transition dates');
+ check(Number.isSafeInteger(targetFreeAgents)&&targetFreeAgents>0&&targetFreeAgents<=2000,'Invalid pool target');
+ const clubs=structuredClone(input.clubs).sort(byId),players=structuredClone(input.players).sort(byId),clubIds=clubs.map(c=>c.id);
+ check(clubs.length>0&&new Set(clubIds).size===clubs.length&&new Set(clubs.map(c=>c.coachId)).size===clubs.length,'Invalid club/coach set');
+ check(new Set(players.map(p=>p.id)).size===players.length&&players.every(p=>active(p)&&(!p.teamId||clubIds.includes(p.teamId))&&ATTRIBUTE_KEYS.every(k=>Number.isFinite(p.ratings[k])&&p.ratings[k]>=1&&p.ratings[k]<=20)),'Invalid active player population');
+ check(clubIds.every(id=>roster(players,id).length===ROSTER_SIZE),'Outgoing roster must contain 35 players');
+ const placed=input.placements.flat();
+ check(founding||placed.length===clubs.length&&new Set(placed).size===clubs.length&&placed.every(id=>clubIds.includes(id)),'Final placements required for every club');
+ const priority=founding?[]:initialPriority(input.placements,seed),initial=[...priority],transactions:Transaction[]=[],development=[],attrition=[],rounds=[];
+ const start=founding?null:dayAfter(lastMatch),effective=start??nextStart;
+ for(const p of players){const age=ageYearsOnDate(p.dateOfBirth,outgoingMonth+'-01'),before=calculateRoleRatings(p.ratings).overallRating;
+  const result=advanceRatingsOneSeason(p.ratings,age,p.profile,seed+':development:'+p.id);
+  p.ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(result.ratings[k]*10000)/10000])) as Ratings;const nextAge=ageYearsOnDate(p.dateOfBirth,nextStart);
+  p.peakOverall=Math.max(p.peakOverall,before,result.overallRating);
+  const probability=founding?0:retirementProbability({ageYears:nextAge,peakOverall:p.peakOverall,currentOverall:result.overallRating,longevity:p.profile.longevity,recovery:p.ratings.recovery,retirementTendency:p.profile.retirementTendency});
+  const retired=!founding&&shouldRetire(probability,seed+':retirement:'+p.id);
+  development.push({playerId:p.id,ageYears:nextAge,probability,retired,overallBefore:before,overallAfter:result.overallRating,breakoutAttributes:result.breakoutAttributes});
+  if(retired){transactions.push({day:effective,kind:'retirement',playerId:p.id,from:p.teamId,to:null});p.status='retired';p.teamId=null;}
+  else if(!p.teamId){p.unsignedMonths++;if(p.monthsSinceRelease!==null)p.monthsSinceRelease++;}
+ }
+ const month=Number(outgoingMonth.slice(5)),quarterly=!founding&&isEntryWindowTriggerMonth(month);
+ let entryClass:string|null=null,entryCount=0;
+ if(quarterly){
+  const unsigned=players.filter(p=>active(p)&&!p.teamId),percentiles=marketPercentiles(unsigned.map(p=>({id:p.id,overallRating:calculateRoleRatings(p.ratings).overallRating})));
+  for(const p of unsigned){const args={ageYears:ageYearsOnDate(p.dateOfBirth,nextStart),unsignedMonths:p.unsignedMonths,marketPercentile:percentiles.get(p.id)!,twelveMonthOverallTrend:p.twelveMonthOverallTrend,previouslyRostered:p.previouslyRostered,monthsSinceRelease:p.monthsSinceRelease,careerPersistence:p.profile.careerPersistence,freeAgentCount:unsigned.length,targetFreeAgentCount:targetFreeAgents};
+   const result=evaluateUnsignedPoolExit(args,seed+':attrition:'+p.id);attrition.push({playerId:p.id,...args,...result});if(result.exited){p.status='exited_pool';transactions.push({day:effective,kind:'pool-exit',playerId:p.id,from:null,to:null});}
+  }
+  const monthName=(d:string)=>new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+  entryClass=monthName(outgoingMonth+'-01')+'–'+monthName(nextStart)+' '+nextStart.slice(0,4)+' Entry Class';
+  entryCount=Math.max(0,clubs.length*ROSTER_SIZE+targetFreeAgents-players.filter(active).length);
+  if(entryCount){const names=new Set([...input.reservedNames,...players.filter(active).map(p=>normalizeFullName(p.firstName,p.lastName))]);const batch=generatePlayerBatch({seed:seed+':entry',competitionCategory:category,count:entryCount,seasonStart:nextStart,entryType:'entry_window',entryClassLabel:entryClass,reservedFullNames:[...names]});
+   for(let i=0;i<batch.players.length;i++){const p=batch.players[i];p.ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(p.ratings[k]*10000)/10000])) as Ratings;const role=calculateRoleRatings(p.ratings);p.roleRatings={defensive:role.defensiveRating,central:role.centralRating,attacking:role.attackingRating,overall:role.overallRating,bestRole:role.bestRole};players.push({id:await uuid(seed+':entry-id:'+i),firstName:p.firstName,lastName:p.lastName,dateOfBirth:p.dateOfBirth,ratings:p.ratings,profile:p.metadata,teamId:null,status:'active',peakOverall:p.roleRatings.overall,unsignedMonths:0,previouslyRostered:false,monthsSinceRelease:null,twelveMonthOverallTrend:0,entryClass,availableOn:effective,generated:p});}
+  }
+ }
+ if(start){for(let day=start;day<nextStart;day=dayAfter(day)){
+   const before=[...priority],claims=proposeClaims(players,clubs,day),result=resolveClaims(players,priority,claims,day);
+   transactions.push(...result.transactions);const trades=exchanges(players,clubs,day);transactions.push(...trades);
+   if(dayAfter(day)===nextStart){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).sort((a,b)=>valuation(b,c,team)-valuation(a,c,team)||byId(a,b))[0];check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
+   rounds.push({day,priorityBefore:before,priorityAfter:[...priority],claims,decisions:result.decisions,tradeCount:trades.length/2});
+  }}
+ check(clubIds.every(id=>roster(players,id).length===ROSTER_SIZE),'Incomplete starting roster');
+ check(new Set(players.map(p=>p.id)).size===players.length,'Duplicate player ID');
+ const rosters=clubs.map(c=>({teamId:c.id,coachId:c.coachId,matchTeam:{id:c.id,name:c.name,coach:{name:c.coachName,tactics:c.tactics},players:roster(players,c.id).sort(byId).map(p=>({id:p.id,name:p.firstName+' '+p.lastName,ratings:p.ratings}))}}));
+ const registrationPlayers=players.map(p=>({...p,roleRatings:calculateRoleRatings(p.ratings),ageYears:ageYearsOnDate(p.dateOfBirth,nextStart)}));
+ return {version:TRANSITION_VERSION,poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,windowStart:start,entryClass,entryCount,initialPriority:initial,finalPriority:priority,development,attrition,rounds,transactions,players:registrationPlayers,rosters,coachMoratorium:nextStart<'2027-05-01',summary:{players:players.length,active:players.filter(active).length,freeAgents:players.filter(p=>active(p)&&!p.teamId).length,retired:development.filter(p=>p.retired).length,exited:attrition.filter(p=>p.exited).length,developed:development.length,clubs:clubs.length,rostered:rosters.length*ROSTER_SIZE,signings:transactions.filter(t=>t.kind==='signing').length,exchanges:transactions.filter(t=>t.kind==='exchange').length/2}};
+}

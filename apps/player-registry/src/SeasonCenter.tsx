@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {request} from './lib/match-api';
+import TransitionCenter from './TransitionCenter';
 type Format={id:string;version:number;label:string;standings?:{unit:string;loss:number};stages:{id:string;kind:string;size:number;legs?:number;hosting?:number[]}[]};
 type Summary={id:string;month:string;leagueKey:string;finalized:boolean};
 type Source={id:string;name:string;status:string};
@@ -31,5 +32,6 @@ export default function SeasonCenter(){
  {Boolean(detail.finalization?.public_draws.length)&&<div><h4>Recorded public draws</h4>{detail.finalization!.public_draws.map(d=><p key={d.stageId+d.teamIds.join()}>{d.stageId}: {d.order.map(t=>short(t,names)).join(" → ")} · {d.evidence}</p>)}</div>}
  {detail.projection.moves.length>0&&<ul>{detail.projection.moves.map(m=><li key={m.teamId}>{short(m.teamId,names)}: {m.from} → {m.to}</li>)}</ul>}
  </>}
+ {selected&&<TransitionCenter key={selected} planId={selected}/>}
  </section>;
 }

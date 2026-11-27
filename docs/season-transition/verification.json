@@ -1,0 +1,67 @@
+{
+  "core": {
+    "status": "passed",
+    "founding": {
+      "players": 900,
+      "active": 900,
+      "freeAgents": 270,
+      "retired": 0,
+      "exited": 0,
+      "developed": 900,
+      "clubs": 18,
+      "rostered": 630,
+      "signings": 0,
+      "exchanges": 0
+    },
+    "ordinary": {
+      "players": 900,
+      "active": 900,
+      "freeAgents": 270,
+      "retired": 0,
+      "exited": 0,
+      "developed": 900,
+      "clubs": 18,
+      "rostered": 630,
+      "signings": 143,
+      "exchanges": 24
+    },
+    "quarterly": {
+      "players": 913,
+      "active": 900,
+      "freeAgents": 270,
+      "retired": 1,
+      "exited": 12,
+      "developed": 900,
+      "clubs": 18,
+      "rostered": 630,
+      "signings": 147,
+      "exchanges": 24
+    },
+    "entryCount": 13,
+    "sourceUnchanged": true,
+    "replayExact": true
+  },
+  "database": {
+    "status": "passed",
+    "actualMigrations": 25,
+    "privateAccessDenied": true,
+    "canonicalWrites": "isolated gated founding and quarterly registration"
+  },
+  "seasonRegression": {
+    "status": "passed",
+    "checks": 30,
+    "registration": "immutable, source-verified",
+    "acceptedResults": 50,
+    "voidedReplacement": "passed",
+    "finalMovement": 8,
+    "staleCorrection": "preserved and flagged",
+    "database": "isolated PGlite controlled official-schema fixture",
+    "liveWrites": 0
+  },
+  "registryTypecheck": "passed",
+  "registryBuild": "passed",
+  "edgeTypecheck": "passed",
+  "frozenBaseline": "passed",
+  "edgeMirror": "passed",
+  "liveWrites": 0
+}

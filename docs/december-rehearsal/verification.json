@@ -1,0 +1,255 @@
+{
+  "status": "completed",
+  "sourceSHA256": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+  "matchedFixtures": 50,
+  "engineResults": 50,
+  "plannedSlots": 51,
+  "openingRevision": 47,
+  "openingAccepted": 36,
+  "finalRevision": 111,
+  "checks": {
+    "replayed": 50,
+    "fullAudit": 50,
+    "availability": 50,
+    "history": 50,
+    "duplicateAccept": 50
+  },
+  "totals": {
+    "homeWins": 25,
+    "injuries": 1,
+    "discipline": 13,
+    "suspensionServices": 3,
+    "unavailablePlayerMatches": 3,
+    "halftimeChanges": 20,
+    "temperatureRange": [
+      -10.7,
+      19.9
+    ],
+    "wetMatches": 10,
+    "clampedWeatherMatches": 2
+  },
+  "runtime": {
+    "node": "v24.22.3",
+    "numericIsolationProbe": "passed"
+  },
+  "liveWrites": 0,
+  "provisional": true,
+  "champion": "Erie City Rovers",
+  "skippedSlots": 1,
+  "divisionTables": {
+    "Division One": [
+      {
+        "rank": 1,
+        "wins": 5,
+        "losses": 1,
+        "pointsFor": 580,
+        "pointsAgainst": 551,
+        "pointDifference": 29,
+        "credits": 12,
+        "club": "Sporting Durham"
+      },
+      {
+        "rank": 2,
+        "wins": 3,
+        "losses": 3,
+        "pointsFor": 549,
+        "pointsAgainst": 521,
+        "pointDifference": 28,
+        "credits": 7,
+        "club": "Frederick Forge"
+      },
+      {
+        "rank": 3,
+        "wins": 2,
+        "losses": 4,
+        "pointsFor": 532,
+        "pointsAgainst": 587,
+        "pointDifference": -55,
+        "credits": 5,
+        "club": "Sporting Brandywine"
+      },
+      {
+        "rank": 4,
+        "wins": 2,
+        "losses": 4,
+        "pointsFor": 550,
+        "pointsAgainst": 552,
+        "pointDifference": -2,
+        "credits": 4,
+        "club": "Asheville Highland"
+      }
+    ],
+    "Division Two": [
+      {
+        "rank": 1,
+        "wins": 5,
+        "losses": 1,
+        "pointsFor": 595,
+        "pointsAgainst": 448,
+        "pointDifference": 147,
+        "credits": 13,
+        "club": "Hagerstown Albion"
+      },
+      {
+        "rank": 2,
+        "wins": 4,
+        "losses": 2,
+        "pointsFor": 575,
+        "pointsAgainst": 553,
+        "pointDifference": 22,
+        "credits": 9,
+        "club": "Norfolk Maritime"
+      },
+      {
+        "rank": 3,
+        "wins": 2,
+        "losses": 4,
+        "pointsFor": 495,
+        "pointsAgainst": 578,
+        "pointDifference": -83,
+        "credits": 4,
+        "club": "Philadelphia Northwest"
+      },
+      {
+        "rank": 4,
+        "wins": 1,
+        "losses": 5,
+        "pointsFor": 483,
+        "pointsAgainst": 569,
+        "pointDifference": -86,
+        "credits": 2,
+        "club": "Anacostia United"
+      }
+    ],
+    "Division Three": [
+      {
+        "rank": 1,
+        "wins": 5,
+        "losses": 1,
+        "pointsFor": 586,
+        "pointsAgainst": 516,
+        "pointDifference": 70,
+        "credits": 12,
+        "club": "Roanoke Athletic"
+      },
+      {
+        "rank": 2,
+        "wins": 4,
+        "losses": 2,
+        "pointsFor": 556,
+        "pointsAgainst": 517,
+        "pointDifference": 39,
+        "credits": 11,
+        "club": "Lynchburg Union"
+      },
+      {
+        "rank": 3,
+        "wins": 2,
+        "losses": 4,
+        "pointsFor": 518,
+        "pointsAgainst": 576,
+        "pointDifference": -58,
+        "credits": 4,
+        "club": "Silver Spring Athletic"
+      },
+      {
+        "rank": 4,
+        "wins": 1,
+        "losses": 5,
+        "pointsFor": 542,
+        "pointsAgainst": 593,
+        "pointDifference": -51,
+        "credits": 2,
+        "club": "Dover Town CC"
+      }
+    ],
+    "Division Four": [
+      {
+        "rank": 1,
+        "wins": 5,
+        "losses": 1,
+        "pointsFor": 595,
+        "pointsAgainst": 516,
+        "pointDifference": 79,
+        "credits": 12,
+        "club": "Lancaster Red Rose CC"
+      },
+      {
+        "rank": 2,
+        "wins": 3,
+        "losses": 3,
+        "pointsFor": 545,
+        "pointsAgainst": 483,
+        "pointDifference": 62,
+        "credits": 8,
+        "club": "Greensboro Crescent CC"
+      },
+      {
+        "rank": 3,
+        "wins": 3,
+        "losses": 3,
+        "pointsFor": 526,
+        "pointsAgainst": 559,
+        "pointDifference": -33,
+        "credits": 6,
+        "club": "Wilmington Cape CC"
+      },
+      {
+        "rank": 4,
+        "wins": 1,
+        "losses": 5,
+        "pointsFor": 479,
+        "pointsAgainst": 587,
+        "pointDifference": -108,
+        "credits": 2,
+        "club": "Manchester Borough CC"
+      }
+    ]
+  },
+  "moves": [
+    {
+      "club": "Hampden Works CC",
+      "from": "Championship",
+      "to": "Division One"
+    },
+    {
+      "club": "Sporting Durham",
+      "from": "Division One",
+      "to": "Championship"
+    },
+    {
+      "club": "Asheville Highland",
+      "from": "Division One",
+      "to": "Division Two"
+    },
+    {
+      "club": "Hagerstown Albion",
+      "from": "Division Two",
+      "to": "Division One"
+    },
+    {
+      "club": "Anacostia United",
+      "from": "Division Two",
+      "to": "Division Three"
+    },
+    {
+      "club": "Roanoke Athletic",
+      "from": "Division Three",
+      "to": "Division Two"
+    },
+    {
+      "club": "Dover Town CC",
+      "from": "Division Three",
+      "to": "Division Four"
+    },
+    {
+      "club": "Lancaster Red Rose CC",
+      "from": "Division Four",
+      "to": "Division Three"
+    }
+  ],
+  "independentVerification": "passed",
+  "retainedSlotReplay": "passed",
+  "productionHeadUnchanged": true,
+  "sourceSnapshotRevision": 47
+}

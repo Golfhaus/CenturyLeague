@@ -14,11 +14,15 @@ def checkpoint(study):
  saved=sum(p.is_file()for p in files);summary=read(study/'summary.json')if(study/'summary.json').exists()else None
  expected=len(fixtures);arms=len(m.get('arms',[]))if m else 0
  source=m.get('sourceSHA256','')if m else''
+ conditional=bool(m and m.get('completionMode')=='conditional-season-slots-v1')
+ skipped=summary.get('skippedSlotIds',[]) if summary and conditional else []
+ valid_skips=bool(isinstance(skipped,list) and len(skipped)==len(set(skipped)) and set(skipped)<=set(f['id'] for f in fixtures if f.get('conditional') is True))
+ actual=expected-len(skipped) if valid_skips else expected
  complete=bool(expected and arms and len({f['id']for f in fixtures})==expected and len(source)==64 and all(c in '0123456789abcdef'for c in source)
   and saved==expected and summary and summary.get('status')=='completed'
-  and summary.get('sourceSHA256')==m.get('sourceSHA256')and summary.get('matchedFixtures')==expected
-  and summary.get('engineResults')==expected*arms)
- return {'completedFixtures':saved,'expectedFixtures':expected,'outcomesRetained':saved*arms,'recordedStudyComplete':complete}
+  and summary.get('sourceSHA256')==m.get('sourceSHA256')and summary.get('matchedFixtures')==actual and valid_skips
+  and summary.get('engineResults')==actual*arms)
+ return {'completedFixtures':saved,'expectedFixtures':expected,'outcomesRetained':(saved-len(skipped) if complete else saved)*arms,'recordedStudyComplete':complete}
 def main(argv=None):
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--study-dir',type=Path,required=True);p.add_argument('--stage',choices=['simulation','analysis','archive','delivery'],required=True)
  p.add_argument('--status-file',type=Path);p.add_argument('--log-file',type=Path);p.add_argument('--heartbeat-seconds',type=float,default=15)

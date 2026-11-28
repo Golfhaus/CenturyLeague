@@ -5,6 +5,7 @@ import type { CompetitionDefinition } from './simulation/competition/types.ts';
 import type { MatchInput, MatchResult, MatchTeam } from './simulation/match/types.ts';
 import { RequestError } from './shared.ts';
 import { handleRehearsalAction } from './rehearsal-service.ts';
+import type {V2Execution} from './v2/execution.ts';
 import { handleOfficialAction } from './official-service.ts';
 import { handleTransitionAction } from './season-transition-service.ts';
 import { handleSeasonAction } from './season-service.ts';
@@ -15,12 +16,12 @@ const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{
 function id(value:unknown):string{if(!uuid(value))throw new RequestError('Valid record ID required');return value as string;}
 function revision(value:unknown):number{if(!Number.isSafeInteger(value)||Number(value)<0)throw new RequestError('Current competition revision required');return Number(value);}
 async function value(p:PromiseLike<{data:any;error:any}>){const {data,error}=await p;if(error)throw new RequestError(error.code==='40001'?'The competition changed. Refresh before accepting another result.':error.message,error.code==='40001'?409:400);return data;}
-export async function handleMatchAction(db:DB,actor:{id:string;role:string},body:any):Promise<any>{
+export async function handleMatchAction(db:DB,actor:{id:string;role:string},body:any,compute?:V2Execution):Promise<any>{
  if(!body||typeof body!=='object'||Array.isArray(body))throw new RequestError('Action required');
  if(typeof body.action==='string'&&body.action.startsWith('season-transition-'))return handleTransitionAction(db,actor,body);
  if(typeof body.action==='string'&&body.action.startsWith('season-'))return handleSeasonAction(db,actor,body);
  if(typeof body.action==='string'&&body.action.startsWith('rehearsal-'))return handleRehearsalAction(db,actor,body);
- if(typeof body.action==='string'&&body.action.startsWith('official-'))return handleOfficialAction(db,actor,body);
+ if(typeof body.action==='string'&&body.action.startsWith('official-'))return handleOfficialAction(db,actor,body,compute);
  const read=['list','detail','proposal','briefing','verify'];
  const write=['create-exhibition','activate','simulate','accept'];
  if(![...read,...write].includes(body.action))throw new RequestError('Unknown match action');

@@ -1,9 +1,10 @@
+import type {V2Execution} from '../manage-matches/v2/execution.ts';
 import {runRegularSeason} from '../manage-matches/regular-v2-worker.ts';
 import type {MatchDB} from '../manage-matches/shared.ts';
 
 type Failure = {event:'regular_season_runner_failure';stage:'backend'|'claim'|'workflow'|'finish';code:string};
 /** Only fixed stage names and validated error codes leave this boundary. */
-export function createRunnerHandler(createBackend:()=>MatchDB, report:(failure:Failure)=>void=console.error){
+export function createRunnerHandler(createBackend:()=>MatchDB, report:(failure:Failure)=>void=console.error,compute?:V2Execution){
  return async(req:Request):Promise<Response>=>{
   if(req.method!=='POST')return Response.json({error:'POST required'},{status:405});
   const header=req.headers.get('Authorization')??'';
@@ -23,7 +24,7 @@ export function createRunnerHandler(createBackend:()=>MatchDB, report:(failure:F
     }
     return reply;
    }};
-   return Response.json(await runRegularSeason(db,header.slice(7)));
+   return Response.json(await runRegularSeason(db,header.slice(7),{compute}));
   }catch{
    if(authenticationFailure)return Response.json({error:'Runner authentication required'},{status:401});
    const failure:Failure={event:'regular_season_runner_failure',stage,code};

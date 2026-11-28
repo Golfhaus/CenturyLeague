@@ -3,6 +3,7 @@ import type {MatchDB} from './shared.ts';
 import {psychologyContribution,resolveStreakSettings} from './v2/streaks.ts';
 import {prepareOfficialWeather} from './v2/official.ts';
 import {handleCompetitiveWorkflow} from './rehearsal-service.ts';
+import type {V2Execution} from './v2/execution.ts';
 import type {Workflow} from './rehearsal-service.ts';
 
 const uuid=(v:unknown):string=>{if(typeof v!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v))throw new RequestError('Valid record ID required');return v;};
@@ -11,7 +12,7 @@ const workflow:Workflow={
  pinRPC:'pin_official_input_v1',replaceRPC:'replace_official_fixture_v1'
 };
 const delegated=['detail','simulate','proposal','verify','accept','command','replace','briefing'];
-export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:string},body:any):Promise<any>{
+export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:string},body:any,compute?:V2Execution):Promise<any>{
  if(actor.role!=='commissioner')throw new RequestError('Commissioner access required',403);
  if(body.action==='official-v2-register')return matchRPC(db,'register_official_v2_season_v1',{p_actor:actor.id,p_plan:uuid(body.planId)});
  if(body.action==='official-v2-advance')return matchRPC(db,'advance_official_v2_series_v1',{p_actor:actor.id,p_plan:uuid(body.competitionId)});
@@ -48,7 +49,7 @@ export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:stri
  if(!delegated.includes(action))throw new RequestError('Unknown official action');
  if(action==='simulate')await matchRPC(db,'check_official_tournament_fixture_v1',{p_actor:actor.id,p_fixture:uuid(body.fixtureId)});
  if(action==='detail'){
-  const detail=await handleCompetitiveWorkflow(db,actor,{...body,action:'rehearsal-detail',rehearsalId:uuid(body.competitionId)},workflow);
+  const detail=await handleCompetitiveWorkflow(db,actor,{...body,action:'rehearsal-detail',rehearsalId:uuid(body.competitionId)},{...workflow,compute});
   const tournament=await matchRPC(db,'read_official_tournament_v1',{p_actor:actor.id,p_competition:body.competitionId});
   if(tournament){
    const records=tournament.seeds.map((team:{teamId:string;name:string})=>detail.records.find((r:{teamId:string})=>r.teamId===team.teamId)??{teamId:team.teamId,name:team.name,played:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0});
@@ -56,5 +57,5 @@ export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:stri
   }
   return {...detail,tournament};
  }
- return handleCompetitiveWorkflow(db,actor,{...body,action:`rehearsal-${action}`,rehearsalId:uuid(body.competitionId)},workflow);
+ return handleCompetitiveWorkflow(db,actor,{...body,action:`rehearsal-${action}`,rehearsalId:uuid(body.competitionId)},{...workflow,compute});
 }

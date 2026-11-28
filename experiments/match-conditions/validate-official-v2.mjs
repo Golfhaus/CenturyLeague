@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {remoteV2Execution} from '../../supabase/functions/manage-matches/v2/execution.ts';
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
 import {competitionJSON} from '../../supabase/functions/manage-matches/simulation/competition/index.ts';
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
@@ -17,7 +20,7 @@ let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-40
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -40,12 +43,23 @@ try{
  await db.query("insert into private.competition_operation_streams_candidate(id,purpose,category,policy,created_by) values($1,'official','men',$2,$3)",[stream,JSON.stringify(APPROVED_RECOVERY_POLICY),actor.id]);
  await db.query("update private.official_release_gates set policy_approved=true,format_approved=true,activation_enabled=true,policy=$1,stream_id=$2 where category='men'",[JSON.stringify(APPROVED_RECOVERY_POLICY),stream]);
  const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
- const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more});
+ let compute,remoteCalls=0,transportFault=false,metrics=[];
+ if(process.env.CENTURY_NODE_WORKER_BUNDLE){const endpoint='https://qualification.compute.test.us-east-2.aws.neon.tech/',token='a'.repeat(64);process.env.CENTURY_COMPUTE_TOKEN_SHA256=createHash('sha256').update('Bearer '+token).digest('hex');const handler=(await import(pathToFileURL(path.resolve(process.env.CENTURY_NODE_WORKER_BUNDLE,'index.mjs')).href)).default;compute=remoteV2Execution(endpoint,token,async(url,options)=>{remoteCalls++;if(transportFault)throw Error('Injected transport loss');return handler.fetch(new Request(url,options));},m=>metrics.push(m));eq((await handler.fetch(new Request(endpoint,{method:'POST'}))).status,401);}
+ if(process.env.CENTURY_HOSTED_COMPUTE_URL){const endpoint=process.env.CENTURY_HOSTED_COMPUTE_URL,secret=(await fs.readFile(process.env.CENTURY_HOSTED_COMPUTE_TOKEN_FILE,'utf8')).trim();compute=remoteV2Execution(endpoint,secret,async(url,options)=>{remoteCalls++;if(transportFault)throw Error('Injected transport loss');const start=performance.now(),response=await fetch(url,options);console.log(JSON.stringify({computeInvocation:remoteCalls,status:response.status,requestBytes:Buffer.byteLength(options.body),responseBytes:Buffer.byteLength(await response.clone().text()),elapsedMs:Math.round(performance.now()-start)}));return response;});}
+ const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more},compute);
  await db.exec('set role service_role');await fail(()=>act('official-v2-register',{planId}),/not enabled/);await db.exec("reset role;update private.official_v2_release set enabled=true where pool_key='century-men';set role service_role");
  eq((await act('official-v2-register',{planId})).added,true);eq((await act('official-v2-register',{planId})).added,false);
  let detail=await act('official-detail');eq(detail.disciplinePolicy,null);eq(detail.disciplineTariffs,[]);eq(detail.fixtures.length,50);eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
  const slot=plan.slots.find(s=>s.stageId==='Championship'&&s.round===1),fixtureId=slot.id;
  const kickoff=slot.startsAt,archiveRecord={id:'controlled-test-weather',venueId:slot.venue.id,venueVersion:slot.venue.version,source:'Synthetic test only',validAt:new Date(Date.parse(kickoff)-365*86400000).toISOString(),raw:{temperatureC:4,relativeHumidity:76,rainMmPerHour:1.5,windKmh:17,gustKmh:29,windFromDegrees:210}};
+ // Prove compact SQL reconstruction and actual historical pin lookup with a rollback-only row.
+ await db.exec('reset role;begin');const compact={...archiveRecord,id:'b'.repeat(64),responseSHA256:'c'.repeat(64)};
+ await db.query('insert into private.v2_weather_sources_v1 values(1,$1,$2)',[compact.source,compact.responseSHA256]);
+ await db.query("insert into private.v2_weather_hours_v1 values($1,1,$2,decode($3,'hex'),1,4,76,1.5,17,29,210)",[compact.venueId,compact.validAt,compact.id]);
+ await db.exec('set role service_role');eq((await db.query('select record from private.official_v2_weather_archive_read_v1')).rows[0].record,compact);
+ const compactWeather=await prepareOfficialWeather(adapter,actor,fixtureId,{fetcher:()=>{throw Error('Late dispatch must not fetch forecast');}});eq(compactWeather.recordId,compact.id);eq(compactWeather.raw,compact.raw);
+ await fail(()=>db.query('update private.v2_weather_hours_v1 set temperature=7'),/permission denied|immutable/);
+ await db.exec('rollback;reset role');
  await db.exec('reset role');await db.query('insert into private.official_v2_weather_archive values($1,$2,$3,$4)',[archiveRecord.venueId,1,archiveRecord.validAt,JSON.stringify(archiveRecord)]);await db.exec('set role service_role');
  await fail(()=>handleOfficialAction(adapter,viewer,{action:'official-v2-weather',fixtureId}),/Commissioner/);
  const weather=await prepareOfficialWeather(adapter,actor,fixtureId,{fetcher:()=>{throw Error('Late dispatch must not fetch forecast');}});eq(weather.method,'historical');eq(weather.recordId,archiveRecord.id);
@@ -67,8 +81,11 @@ try{
  eq((await db.query("select private.v2_history_v1($1,'2026-11-07T00:00:00Z') data",[fixtureId])).rows[0].data,[]);
  eq((await db.query("select private.v2_history_v1($1,'2026-11-03T23:00:00Z') data",[fixtureId])).rows[0].data,[]);
  await db.exec('rollback;set role service_role');
+ if(compute){transportFault=true;await fail(()=>act('official-simulate',{fixtureId}),/compute unavailable/);eq((await db.query('select count(*)::int n from match_results')).rows[0].n,0);transportFault=false;}
  const proposed=await act('official-simulate',{fixtureId});assert(proposed.id);const reread=await act('official-simulate',{fixtureId});eq(reread.id,proposed.id);
- const proposal=await act('official-proposal',{proposalId:proposed.id});eq(proposal.result.engineVersion,'2.0.0-lab');eq(proposal.result.input.provenance.engineSourceSHA256,V2_SOURCE);
+ const proposal=await act('official-proposal',{proposalId:proposed.id});
+ if(compute){const input=proposal.result.input;await fail(()=>remoteV2Execution(undefined,undefined,async()=>{throw Error('Unexpected network request')}).simulate(input),/compute unavailable/);await fail(()=>remoteV2Execution('https://qualification.compute.test.us-east-2.aws.neon.tech/','a'.repeat(64),async()=>Response.json({version:1,source:V2_SOURCE,requestSHA256:'wrong',value:proposal.result})).simulate(input),/compute unavailable/);}
+eq(proposal.result.engineVersion,'2.0.0-lab');eq(proposal.result.input.provenance.engineSourceSHA256,V2_SOURCE);
  eq(proposal.result.input.halftime.sides,['policy','policy']);eq(Object.keys(proposal.result.input.weather.traits).length,70);eq(proposal.result.input.lab.psychology.homeSide,0);eq(proposal.result.input.lab.streaks,[0,0]);
  // Replay the same persisted input through the independent qualified laboratory source.
  const replay=await act('official-verify',{proposalId:proposed.id});eq(replay.replay.equivalent,true);
@@ -124,5 +141,6 @@ try{
   const cases=[['v2-opening',proposal.result],['v2-second',secondResult],['v1-legacy',lr.result]].map(([name,result])=>({name,input:result.input,expectedSHA256:createHash('sha256').update(competitionJSON(result)).digest('hex'),scores:result.scores,eventCount:result.events.length}));
   await fs.writeFile(process.env.CENTURY_HOSTED_FIXTURE_EXPORT,JSON.stringify({source:V2_SOURCE,runtime,cases}),{flag:'wx'});
  }
- console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,runtime:runtime.numericIsolationProbe,slots:50,conditional:series.status,v2Result:proposal.result.scores,replayExact:replay.replay.exact,liveWrites:0}));
+ if(compute){assert(remoteCalls>=7);checks++;}if(process.env.CENTURY_NODE_WORKER_BUNDLE){assert.equal(metrics.length,remoteCalls);assert(metrics.some(m=>!m.ok));assert(metrics.some(m=>m.kind==='accept'&&m.ok&&m.requestBytes>0&&m.responseBytes>0));checks+=3;}
+ console.log(JSON.stringify({remoteCalls,status:'passed',checks,source:V2_SOURCE,runtime:runtime.numericIsolationProbe,slots:50,conditional:series.status,v2Result:proposal.result.scores,replayExact:replay.replay.exact,liveWrites:0}));
 }finally{await db.close();}

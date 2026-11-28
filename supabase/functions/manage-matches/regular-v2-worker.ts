@@ -1,13 +1,14 @@
+import type {V2Execution} from './v2/execution.ts';
 import {handleOfficialAction} from './official-service.ts';
 import {prepareOfficialWeather} from './v2/official.ts';
 import {matchRPC,RequestError} from './shared.ts';
 import type {MatchDB} from './shared.ts';
 type Claim={status:string;jobId:string;leaseId:string;competitionId:string;fixtureId:string;actorId:string;commandId:string;phase:'weather'|'match';kickoffAt:string};
-export async function runRegularSeason(db:MatchDB,token:string,options:{clock?:()=>string;fetcher?:typeof fetch}={}){
+export async function runRegularSeason(db:MatchDB,token:string,options:{clock?:()=>string;fetcher?:typeof fetch;compute?:V2Execution}={}){
  const claim:Claim=await matchRPC(db,'claim_regular_v2_v1',{p_token:token});
  if(claim.status!=='claimed')return {status:claim.status};
  const scoped:MatchDB={rpc:(name,args)=>db.rpc('regular_v2_rpc_v1',{p_token:token,p_job:claim.jobId,p_lease:claim.leaseId,p_rpc:name,p_args:args})};
- const actor={id:claim.actorId,role:'commissioner'},act=(body:Record<string,unknown>)=>handleOfficialAction(scoped,actor,{competitionId:claim.competitionId,...body});
+ const actor={id:claim.actorId,role:'commissioner'},act=(body:Record<string,unknown>)=>handleOfficialAction(scoped,actor,{competitionId:claim.competitionId,...body},options.compute);
  let outcome=claim.phase==='weather'?'prepared':'accepted',code='completed';
  try{
   if(claim.phase==='weather'){await prepareOfficialWeather(scoped,actor,claim.fixtureId,options);}

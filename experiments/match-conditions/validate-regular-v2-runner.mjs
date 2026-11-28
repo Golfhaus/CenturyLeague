@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {remoteV2Execution} from '../../supabase/functions/manage-matches/v2/execution.ts';
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {calculateDisciplineTariff,WARNING_REASON} from '../../supabase/functions/manage-matches/discipline-tariff.ts';
@@ -19,7 +23,7 @@ let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-40
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -42,7 +46,11 @@ try{
  await db.query("insert into private.competition_operation_streams_candidate(id,purpose,category,policy,created_by) values($1,'official','men',$2,$3)",[stream,JSON.stringify(APPROVED_RECOVERY_POLICY),actor.id]);
  await db.query("update private.official_release_gates set policy_approved=true,format_approved=true,activation_enabled=true,policy=$1,stream_id=$2 where category='men'",[JSON.stringify(APPROVED_RECOVERY_POLICY),stream]);
  const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
- const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more});
+ let compute,remoteCalls=0;
+ if(process.env.CENTURY_NODE_WORKER_BUNDLE){const endpoint='https://qualification.compute.test.us-east-2.aws.neon.tech/',secret='b'.repeat(64);process.env.CENTURY_COMPUTE_TOKEN_SHA256=createHash('sha256').update('Bearer '+secret).digest('hex');const handler=(await import(pathToFileURL(path.resolve(process.env.CENTURY_NODE_WORKER_BUNDLE,'index.mjs')).href)).default;compute=remoteV2Execution(endpoint,secret,async(url,options)=>{remoteCalls++;return handler.fetch(new Request(url,options));});}
+ const runScheduled=(db,token,opts={})=>runRegularSeason(db,token,{...opts,compute});
+ if(process.env.CENTURY_HOSTED_COMPUTE_URL){const endpoint=process.env.CENTURY_HOSTED_COMPUTE_URL,secret=(await fs.readFile(process.env.CENTURY_HOSTED_COMPUTE_TOKEN_FILE,'utf8')).trim();compute=remoteV2Execution(endpoint,secret,async(url,options)=>{remoteCalls++;const start=performance.now(),response=await fetch(url,options);console.log(JSON.stringify({computeInvocation:remoteCalls,status:response.status,requestBytes:Buffer.byteLength(options.body),responseBytes:Buffer.byteLength(await response.clone().text()),elapsedMs:Math.round(performance.now()-start)}));return response;});}
+ const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more},compute);
  // Independent TS/SQL tariff parity on controlled cases (not fabricated official results).
  const f=(i,flags=[],eligible=true,voided=false)=>{const id='synthetic-'+i,events=flags.map((serious,j)=>({id:j+1,type:'foul',playerId:'p1',data:{serious,shortHanded:serious||j===1}}));return {source:{id,sequence:i*10,matchDate:'2025-12-'+String(i).padStart(2,'0'),voidedBy:voided?'void':null,availability:{players:[{playerId:'p1',eligible}]},discipline:flags.some(Boolean)||flags.length>=3?[{id:id+':case',playerId:'p1',eventIds:events.map(x=>x.id),reason:flags.some(Boolean)?'serious_foul_review':'repeated_fouls_review'}]:[]},events};};
  const hist=(x,matches,reason)=>({caseId:x.source.discipline[0].id,sourceResultId:x.source.id,playerId:'p1',matches,sequence:x.source.sequence+1,reason});
@@ -90,7 +98,7 @@ try{
  const weatherFetch=async()=>{calls++;return new Response(JSON.stringify({utc_offset_seconds:0,hourly_units:{temperature_2m:'°C',relative_humidity_2m:'%',rain:'mm',wind_speed_10m:'km/h',wind_gusts_10m:'km/h',wind_direction_10m:'°'},hourly:{time:[firstTime.slice(0,13)+':00'],temperature_2m:[5],relative_humidity_2m:[78],rain:[1.2],wind_speed_10m:[20],wind_gusts_10m:[31],wind_direction_10m:[180]}}));};
  let lostWeather=false;
  const weatherLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostWeather&&name==='regular_v2_rpc_v1'&&args.p_rpc==='v2_save_weather_v1'&&!r.error){lostWeather=true;throw Error('Controlled lost weather acknowledgement');}return r;}};
- for(let i=0;i<first.length;i++){const r=await runRegularSeason(i===0?weatherLostAdapter:adapter,token,{clock:()=>at(-24),fetcher:i===first.length-1?async()=>{throw Error('Controlled provider outage');}:weatherFetch});eq(r.status,'prepared');eq(r.phase,'weather');}
+ for(let i=0;i<first.length;i++){const r=await runScheduled(i===0?weatherLostAdapter:adapter,token,{clock:()=>at(-24),fetcher:i===first.length-1?async()=>{throw Error('Controlled provider outage');}:weatherFetch});eq(r.status,'prepared');eq(r.phase,'weather');}
  eq(lostWeather,true);eq(calls,first.length-1);eq((await claim()).status,'idle');
  eq((await db.query('select count(*)::int n from private.official_v2_weather_pins')).rows[0].n,first.length);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,0);
@@ -102,15 +110,15 @@ try{
  // Simulate loss of the successful acceptance reply. The completed journal is authoritative.
  let lost=false;
  const lostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if((!lost||disciplineStress)&&name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){lost=true;throw Error('Controlled transport failure after acceptance');}return r;}};
- const accepted=await runRegularSeason(lostAdapter,token);eq(accepted.status,'accepted');eq(lost,true);
+ const accepted=await runScheduled(lostAdapter,token);eq(accepted.status,'accepted');eq(lost,true);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
  let lostProposal=false;
  const proposalLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostProposal&&name==='regular_v2_rpc_v1'&&args.p_rpc==='stage_operations_proposal_candidate_v1'&&!r.error){lostProposal=true;throw Error('Controlled lost proposal acknowledgement');}return r;}};
- eq((await runRegularSeason(proposalLostAdapter,token)).status,'retry');eq(lostProposal,true);
+ eq((await runScheduled(proposalLostAdapter,token)).status,'retry');eq(lostProposal,true);
  eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,2);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
- for(let i=2;i<first.length;i++)eq((await runRegularSeason(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
- await clock(at(4));eq((await runRegularSeason(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
+ for(let i=2;i<first.length;i++)eq((await runScheduled(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
+ await clock(at(4));eq((await runScheduled(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
  eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,first.length);
  eq((await claim()).status,'idle');eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,first.length);
  const afterTariff=await act('official-detail');const tariffs=afterTariff.disciplineTariffs;
@@ -121,7 +129,7 @@ try{
 
  // Test next matchday with late preparation: fallback must use archive and no forecast.
  const nextTime=plan.slots.map(s=>s.startsAt).filter(s=>s>firstTime).sort()[0],next=new Date(Date.parse(nextTime)+60000).toISOString();
- await clock(next);const late=await runRegularSeason(adapter,token,{clock:()=>next,fetcher:()=>{throw Error('Late forecast must not be called');}});eq(late.status,'prepared');
+ await clock(next);const late=await runScheduled(adapter,token,{clock:()=>next,fetcher:()=>{throw Error('Late forecast must not be called');}});eq(late.status,'prepared');
  const lateJob=(await status())[0].jobs.find(j=>j.id===late.jobId);eq((await act('official-v2-conditions',{fixtureId:lateJob.fixtureId})).weather.method,'historical');
  // Pause blocks lease operations, and explicit retry is required for blocked/failed work.
  const pausedClaim=await claim();eq(pausedClaim.status,'claimed');
@@ -142,7 +150,7 @@ try{
   if(autoCase)break;
   await clock(new Date(Date.parse(kickoff)+60000).toISOString());
   for(let attempts=0;attempts<30;attempts++){
-   const result=await runRegularSeason(autoLost,token,{clock:()=>new Date(Date.parse(kickoff)+60000).toISOString(),fetcher:async()=>{throw Error('Use retained historical weather');}});
+   const result=await runScheduled(autoLost,token,{clock:()=>new Date(Date.parse(kickoff)+60000).toISOString(),fetcher:async()=>{throw Error('Use retained historical weather');}});
    if(result.status==='idle'||result.status==='complete')break;
    console.log(JSON.stringify({testKickoff:kickoff,status:result.status,phase:result.phase,code:(await status())[0].jobs.find(j=>j.id===result.jobId)?.code}));
    if(result.status==='accepted'){
@@ -242,5 +250,6 @@ try{
  const handler=createRunnerHandler(()=>adapter,()=>{});eq((await handler(new Request('https://runner.test',{method:'POST'}))).status,401);
  eq((await handler(new Request('https://runner.test',{method:'POST',headers:{Authorization:'Bearer '+'b'.repeat(64)}}))).status,401);
  await db.exec('reset role;set role authenticated');await fail(()=>db.query('select public.claim_regular_v2_v1($1)',[token]),/permission denied/);
- console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,weatherPins:first.length,accepted:first.length,conditional:'sweep and split',lostAcceptanceRecovered:true,lostWeatherRecovered:true,lostProposalRecovered:true,leaseFence:true,dispatchThrottle:true,soleExpiredLeaseClockRecovery:true,liveWrites:0}));
+ if(compute){assert(remoteCalls>=8);checks++;}
+ console.log(JSON.stringify({remoteCalls,status:'passed',checks,source:V2_SOURCE,weatherPins:first.length,accepted:first.length,conditional:'sweep and split',lostAcceptanceRecovered:true,lostWeatherRecovered:true,lostProposalRecovered:true,leaseFence:true,dispatchThrottle:true,soleExpiredLeaseClockRecovery:true,liveWrites:0}));
 }finally{await db.close();}

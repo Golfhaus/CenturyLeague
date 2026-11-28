@@ -1,0 +1,235 @@
+{
+  "hosted-official.log": {
+    "measurements": [
+      {
+        "computeInvocation": 2,
+        "status": 200,
+        "requestBytes": 78462,
+        "responseBytes": 1435725,
+        "elapsedMs": 9247
+      },
+      {
+        "computeInvocation": 3,
+        "status": 200,
+        "requestBytes": 78462,
+        "responseBytes": 1435725,
+        "elapsedMs": 4017
+      },
+      {
+        "computeInvocation": 4,
+        "status": 200,
+        "requestBytes": 1436178,
+        "responseBytes": 11714,
+        "elapsedMs": 4005
+      },
+      {
+        "computeInvocation": 5,
+        "status": 200,
+        "requestBytes": 78520,
+        "responseBytes": 1435783,
+        "elapsedMs": 4223
+      },
+      {
+        "computeInvocation": 6,
+        "status": 200,
+        "requestBytes": 78520,
+        "responseBytes": 1435783,
+        "elapsedMs": 4432
+      },
+      {
+        "computeInvocation": 7,
+        "status": 200,
+        "requestBytes": 1448106,
+        "responseBytes": 11910,
+        "elapsedMs": 4045
+      },
+      {
+        "computeInvocation": 8,
+        "status": 200,
+        "requestBytes": 78461,
+        "responseBytes": 1806236,
+        "elapsedMs": 4860
+      },
+      {
+        "computeInvocation": 9,
+        "status": 200,
+        "requestBytes": 1830026,
+        "responseBytes": 11906,
+        "elapsedMs": 4660
+      }
+    ],
+    "result": {
+      "remoteCalls": 9,
+      "status": "passed",
+      "checks": 63,
+      "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+      "runtime": "passed",
+      "slots": 50,
+      "conditional": "sweep",
+      "v2Result": [
+        82,
+        100
+      ],
+      "replayExact": true,
+      "liveWrites": 0
+    }
+  },
+  "hosted-runner.log": {
+    "measurements": [
+      {
+        "computeInvocation": 1,
+        "status": 200,
+        "requestBytes": 77271,
+        "responseBytes": 1550545,
+        "elapsedMs": 7736
+      },
+      {
+        "computeInvocation": 2,
+        "status": 200,
+        "requestBytes": 1550998,
+        "responseBytes": 11714,
+        "elapsedMs": 4300
+      },
+      {
+        "computeInvocation": 3,
+        "status": 200,
+        "requestBytes": 77243,
+        "responseBytes": 1489690,
+        "elapsedMs": 4346
+      },
+      {
+        "computeInvocation": 4,
+        "status": 200,
+        "requestBytes": 77275,
+        "responseBytes": 1314158,
+        "elapsedMs": 4643
+      },
+      {
+        "computeInvocation": 5,
+        "status": 200,
+        "requestBytes": 1325931,
+        "responseBytes": 11910,
+        "elapsedMs": 4106
+      },
+      {
+        "computeInvocation": 6,
+        "status": 200,
+        "requestBytes": 77187,
+        "responseBytes": 1381364,
+        "elapsedMs": 4218
+      },
+      {
+        "computeInvocation": 7,
+        "status": 200,
+        "requestBytes": 1405454,
+        "responseBytes": 12120,
+        "elapsedMs": 4137
+      },
+      {
+        "computeInvocation": 8,
+        "status": 200,
+        "requestBytes": 1526307,
+        "responseBytes": 11928,
+        "elapsedMs": 4216
+      },
+      {
+        "computeInvocation": 9,
+        "status": 200,
+        "requestBytes": 77333,
+        "responseBytes": 1314216,
+        "elapsedMs": 4145
+      },
+      {
+        "computeInvocation": 10,
+        "status": 200,
+        "requestBytes": 1362928,
+        "responseBytes": 12106,
+        "elapsedMs": 4114
+      },
+      {
+        "computeInvocation": 11,
+        "status": 200,
+        "requestBytes": 1362928,
+        "responseBytes": 12106,
+        "elapsedMs": 4047
+      }
+    ],
+    "result": {
+      "remoteCalls": 11,
+      "status": "passed",
+      "checks": 124,
+      "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+      "weatherPins": 4,
+      "accepted": 4,
+      "conditional": "sweep and split",
+      "lostAcceptanceRecovered": true,
+      "lostWeatherRecovered": true,
+      "lostProposalRecovered": true,
+      "leaseFence": true,
+      "dispatchThrottle": true,
+      "soleExpiredLeaseClockRecovery": true,
+      "liveWrites": 0
+    }
+  },
+  "compactPreparation": {
+    "status": "passed",
+    "rows": 788832,
+    "sources": 90,
+    "venueYears": 90,
+    "selections": 54,
+    "reconstructedSHA256": "21555996e4aaf1f822b71388a1f9c94a44e552f0e49d886cec7cd168cc78e132",
+    "liveWrites": 0
+  },
+  "compactSQL": {
+    "status": "passed",
+    "rows": 788832,
+    "selections": 54,
+    "actualMigrations": 27,
+    "weather_bytes": 167256064,
+    "sources_bytes": 188416,
+    "liveWrites": 0
+  },
+  "latestLocalOfficial": {
+    "remoteCalls": 9,
+    "status": "passed",
+    "checks": 69,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "runtime": "passed",
+    "slots": 50,
+    "conditional": "sweep",
+    "v2Result": [
+      82,
+      100
+    ],
+    "replayExact": true,
+    "liveWrites": 0
+  },
+  "localScheduled": {
+    "remoteCalls": 8,
+    "status": "passed",
+    "checks": 104,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "weatherPins": 4,
+    "accepted": 4,
+    "conditional": "sweep and split",
+    "lostAcceptanceRecovered": true,
+    "lostWeatherRecovered": true,
+    "lostProposalRecovered": true,
+    "leaseFence": true,
+    "dispatchThrottle": true,
+    "soleExpiredLeaseClockRecovery": true,
+    "liveWrites": 0
+  },
+  "hostedDisableHTTP": 410,
+  "productionWrites": 0,
+  "files": {
+    "hours.csv": {
+      "bytes": 124398447,
+      "sha256": "13b33eefabf93b49a590ab8ce8562d02a04587266b3bd451ac03a8dab5f83370"
+    },
+    "sources.csv": {
+      "bytes": 38144,
+      "sha256": "c7c64cb75b48a72fe6772d79a7cdb14c2f23f91e9235fae397bb266dc7549c8c"
+    }
+  }
+}

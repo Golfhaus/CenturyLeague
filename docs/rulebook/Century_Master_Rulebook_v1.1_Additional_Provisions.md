@@ -50,6 +50,10 @@ If a tie remains at a boundary affecting promotion or relegation after every cri
 
 All applicable divisional moves shall take effect together after the outgoing competition is closed, the official standings are finalized and any required boundary draws are recorded. Provisional standings do not effect movement. Clubs preserve their identities, rosters and coaches when changing divisions, subject to the separate player and coaching movement rules.
 
+### 6.7 Founding-season fixture seeding
+
+The inaugural tournament determines membership of the December 2026 divisions under its original approved allocation. Within Divisions I–IV, assign fixture slots in descending order of farthest upper-bracket progression, farthest lower-bracket progression, head-to-head results where available, average match-point differential, and average points scored per match. Only accepted, non-voided matches count; placement matches contribute to match averages but do not advance either bracket. Head-to-head comparisons apply to clubs still tied after the first two criteria. Refer any unresolved order to the commissioner; do not create an additional match or choose an arbitrary order. The inaugural champion is the defending champion for December, and the other finalist is the challenger.
+
 ## Section 7 — Season Calendar and Transition
 
 ### 7.1 Regular calendar
@@ -68,7 +72,7 @@ The approved recurring schedule is as follows, in Eastern local time (with dayli
 | Sunday | 2:00 p.m. | 1 lower-division |
 | Sunday | 6:00 p.m. | 1 championship |
 
-The three-week program therefore reserves 51 times: 48 lower-division matches, two guaranteed championship matches and one championship decider if required. The dated calendar shall be approved before the season opens. The first scheduled matchday and the start of the calendar-month season are distinct.
+The three-week program therefore reserves 51 times: 48 lower-division matches, two guaranteed championship matches and one championship decider if required. The dated calendar shall be approved before the season opens. The first scheduled matchday and the start of the calendar-month season are distinct. The administrative season begins on the first calendar day of the month, even if the first playing date falls later. Holidays are normal playing dates unless a holiday exception has been approved before finalizing the schedule. Christmas Day 2026 retains its Friday marquee match.
 
 ### 7.2 Rest and fixture sequencing
 
@@ -86,7 +90,7 @@ The outgoing competition must finish and official results be finalized before it
 
 The movement window begins on the calendar day after the last match of the entire outgoing season and ends on the day before the start of the incoming season, inclusive. It does not open early for a club that finishes its matches earlier.
 
-Development and quarterly preparation shall be available when the movement window opens. The effective incoming-season state shall be recorded once; no second development checkpoint shall be applied at the calendar boundary. If finalization is delayed, retain the actual closing and registration dates and refer conflicts for administrative resolution. Monthly development, player identities and historical records are governed by Section 9.
+For December 2026, the first administrative season start precedes the inaugural tournament conclusion; the founding transition is the express exception to the ordinary registration timing, and must complete before the December 8 opening matchday. Development and quarterly preparation shall be available when the movement window opens. The effective incoming-season state shall be recorded once; no second development checkpoint shall be applied at the calendar boundary. If finalization is delayed, retain the actual closing and registration dates and refer conflicts for administrative resolution. Monthly development, player identities and historical records are governed by Section 9.
 
 ### 7.4 Special inaugural transition (November–December 2026)
 
@@ -247,7 +251,7 @@ Retain temperature, relative humidity, rainfall rate, sustained wind, gusts and 
 | Rainfall | 0–10 mm/h |
 | Relative humidity | 0–100% |
 
-These are simulation limits, not playing-weather safety standards. Snow, ice, lightning, frozen pitches and weather-induced postponements require separate administrative policies. Convert the meteorological wind-from direction using the permanent pitch bearing into attack-relative wind. Alternate ends under Book I Section 14. Wind shall not automatically favor the home club or either engine side.
+These are simulation limits, not playing-weather safety standards. The administrative suspension trigger is the official emergency declaration described in Section 12.7, not these simulation limits. Convert the meteorological wind-from direction using the permanent pitch bearing into attack-relative wind. Alternate ends under Book I Section 14. Wind shall not automatically favor the home club or either engine side.
 
 ### 12.4 Form and crowd support
 
@@ -262,6 +266,10 @@ Assign independent permanent hidden heat and cold tolerances using the tested pl
 ### 12.6 Halftime decisions
 
 Enable the tested automatic halftime policy for both coaches. Each decision shall derive from permitted first-half observations and the coach's own personnel and workload, and shall be made independently before changes are applied. Holding the original approach remains a valid decision. Record the actual decisions and diagnostics. There is no automatic comeback, victory or championship-retention bonus.
+
+### 12.7 Declared emergencies
+
+An official declaration of a state of emergency by a competent authority covering the location of a scheduled Century League match triggers an administrative suspension of that match while the emergency applies. Record the issuing authority, geographical scope, effective period, source of the declaration and affected fixture. Adverse weather alone is not the trigger for this policy. No match result, forfeit or player statistics shall be generated solely because of a declaration. An affected match remains suspended pending a commissioner decision on a make-up date or other approved disposition; expiration of the declaration does not alone authorize belated execution. Preserve the original calendar and any pinned inputs as historical evidence. Any approved make-up must observe applicable rest and competition sequencing rules, and use conditions appropriate to the authorized new kickoff. Unaffected fixtures may continue where permitted by the competition's sequencing and eligibility requirements.
 
 ## Section 13 — Official Administration and Record Integrity
 
@@ -293,13 +301,17 @@ Enforce exclusive player membership within applicable competition scope, eligibi
 
 Provide a fixture Match Conditions view showing venue and home status, weather and source, streaks and crowd enthusiasm, confidence and frustration, halftime policy and engine identity. Store the approved competition-specific policy and keep future competition formats and player pools configurable, without silently combining unrelated populations.
 
+### 13.6 Commissioner notifications
+
+Routine accepted matches and automatic suspension or warning decisions shall appear in matchday summaries. Discretionary disciplinary referrals, persistent simulation failures, emergency-related match suspensions, insufficient eligible players and season completion shall be flagged for prompt commissioner attention. Player-movement activity shall be summarized daily during an open movement window. Notifications shall distinguish pending decisions from routine information, preserve the corresponding record identifiers and avoid duplicate delivery on technical retry. A notification does not by itself constitute a decision, sanction, acceptance or season closure.
+
 # Consolidation Notes — Non-Normative
 
 ## A. Status and deferred policy
 
 This edition assembles the original v1.0 game and league rules verbatim with the additions expressly approved for the regular-season transition. It is not authority to deploy software, register a season, change an accepted result or activate an engine. The inaugural tournament remains pinned to its original rules and engine; v2 activation requires the separate release review.
 
-The December–January recruitment evaluator remains under development. The 2–3.5% monthly turnover benchmark is a research reference, not a required roster-change rate, quota or cap. The contextual candidate and its coefficients are not adopted rules; official ordinary registration remains separately gated pending qualification. Coaching experimentation, long-run strategy evolution, promotion/relegation history modulation, detailed misconduct classification, complete coach hiring/dismissal rules, expanded economics and player preferences, venue construction/certification criteria and adverse-weather postponement procedures remain future work. Independent same-category pools and merger support require additional Registry qualification; the approved rules require separation without claiming that backend work is already complete.
+The December–January recruitment evaluator remains under development. The 2–3.5% monthly turnover benchmark is a research reference, not a required roster-change rate, quota or cap. The contextual candidate and its coefficients are not adopted rules; official ordinary registration remains separately gated pending qualification. Coaching experimentation, long-run strategy evolution, promotion/relegation history modulation, detailed misconduct classification, complete coach hiring/dismissal rules, expanded economics and player preferences, venue construction/certification criteria and detailed make-up/abandonment procedures remain future work. The declared-emergency suspension trigger and notification policy are approved; automated declaration detection, fixture-specific hold/rescheduling and outbound delivery still require operational qualification. Independent same-category pools and merger support require additional Registry qualification; the approved rules require separation without claiming that backend work is already complete.
 
 ## B. Editorial precedence and sources
 

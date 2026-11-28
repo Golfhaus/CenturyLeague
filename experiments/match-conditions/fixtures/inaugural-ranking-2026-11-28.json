@@ -1,0 +1,537 @@
+{
+  "matches": [
+    {
+      "code": "M01",
+      "stage": "Upper preliminary",
+      "teamIds": [
+        "Dover Town CC",
+        "Wilmington Cape CC"
+      ],
+      "scores": [
+        100,
+        84
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M02",
+      "stage": "Upper preliminary",
+      "teamIds": [
+        "Silver Spring Athletic",
+        "Manchester Borough CC"
+      ],
+      "scores": [
+        100,
+        82
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M03",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Hagerstown Albion",
+        "Anacostia United"
+      ],
+      "scores": [
+        100,
+        89
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M04",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Sporting Brandywine",
+        "Greensboro Crescent CC"
+      ],
+      "scores": [
+        100,
+        83
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M05",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Hampden Works CC",
+        "Philadelphia Northwest"
+      ],
+      "scores": [
+        100,
+        79
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M06",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Frederick Forge",
+        "Lancaster Red Rose CC"
+      ],
+      "scores": [
+        100,
+        83
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M07",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Asheville Highland",
+        "Lynchburg Union"
+      ],
+      "scores": [
+        100,
+        58
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M08",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Roanoke Athletic",
+        "Norfolk Maritime"
+      ],
+      "scores": [
+        85,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M09",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Erie City Rovers",
+        "Silver Spring Athletic"
+      ],
+      "scores": [
+        100,
+        81
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M10",
+      "stage": "Upper round of 16",
+      "teamIds": [
+        "Sporting Durham",
+        "Dover Town CC"
+      ],
+      "scores": [
+        100,
+        32
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M11",
+      "stage": "Lower entry",
+      "teamIds": [
+        "Wilmington Cape CC",
+        "Anacostia United"
+      ],
+      "scores": [
+        57,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M12",
+      "stage": "Lower entry",
+      "teamIds": [
+        "Manchester Borough CC",
+        "Roanoke Athletic"
+      ],
+      "scores": [
+        60,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M13",
+      "stage": "Lower round 1",
+      "teamIds": [
+        "Greensboro Crescent CC",
+        "Philadelphia Northwest"
+      ],
+      "scores": [
+        98,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M14",
+      "stage": "Lower round 1",
+      "teamIds": [
+        "Lancaster Red Rose CC",
+        "Lynchburg Union"
+      ],
+      "scores": [
+        99,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M15",
+      "stage": "Upper quarterfinals",
+      "teamIds": [
+        "Erie City Rovers",
+        "Hagerstown Albion"
+      ],
+      "scores": [
+        100,
+        44
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M16",
+      "stage": "Upper quarterfinals",
+      "teamIds": [
+        "Sporting Brandywine",
+        "Hampden Works CC"
+      ],
+      "scores": [
+        86,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M17",
+      "stage": "Upper quarterfinals",
+      "teamIds": [
+        "Frederick Forge",
+        "Asheville Highland"
+      ],
+      "scores": [
+        100,
+        62
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M18",
+      "stage": "Upper quarterfinals",
+      "teamIds": [
+        "Norfolk Maritime",
+        "Sporting Durham"
+      ],
+      "scores": [
+        48,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M19",
+      "stage": "Lower round 1",
+      "teamIds": [
+        "Silver Spring Athletic",
+        "Anacostia United"
+      ],
+      "scores": [
+        91,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M20",
+      "stage": "Lower round 1",
+      "teamIds": [
+        "Dover Town CC",
+        "Roanoke Athletic"
+      ],
+      "scores": [
+        65,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M21",
+      "stage": "Lower round 2",
+      "teamIds": [
+        "Anacostia United",
+        "Norfolk Maritime"
+      ],
+      "scores": [
+        65,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M22",
+      "stage": "Lower round 2",
+      "teamIds": [
+        "Philadelphia Northwest",
+        "Asheville Highland"
+      ],
+      "scores": [
+        76,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M23",
+      "stage": "Lower round 2",
+      "teamIds": [
+        "Lynchburg Union",
+        "Sporting Brandywine"
+      ],
+      "scores": [
+        96,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M24",
+      "stage": "Lower round 2",
+      "teamIds": [
+        "Roanoke Athletic",
+        "Hagerstown Albion"
+      ],
+      "scores": [
+        93,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M25",
+      "stage": "Division placement",
+      "teamIds": [
+        "Greensboro Crescent CC",
+        "Silver Spring Athletic"
+      ],
+      "scores": [
+        89,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M26",
+      "stage": "Division placement",
+      "teamIds": [
+        "Lancaster Red Rose CC",
+        "Dover Town CC"
+      ],
+      "scores": [
+        67,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M27",
+      "stage": "Upper semifinals",
+      "teamIds": [
+        "Erie City Rovers",
+        "Hampden Works CC"
+      ],
+      "scores": [
+        91,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M28",
+      "stage": "Upper semifinals",
+      "teamIds": [
+        "Frederick Forge",
+        "Sporting Durham"
+      ],
+      "scores": [
+        100,
+        74
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M29",
+      "stage": "Lower round 3",
+      "teamIds": [
+        "Norfolk Maritime",
+        "Asheville Highland"
+      ],
+      "scores": [
+        48,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M30",
+      "stage": "Lower round 3",
+      "teamIds": [
+        "Sporting Brandywine",
+        "Hagerstown Albion"
+      ],
+      "scores": [
+        100,
+        98
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M31",
+      "stage": "Division placement",
+      "teamIds": [
+        "Roanoke Athletic",
+        "Philadelphia Northwest"
+      ],
+      "scores": [
+        77,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M32",
+      "stage": "Division placement",
+      "teamIds": [
+        "Anacostia United",
+        "Lynchburg Union"
+      ],
+      "scores": [
+        100,
+        74
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M33",
+      "stage": "Lower round 4",
+      "teamIds": [
+        "Asheville Highland",
+        "Erie City Rovers"
+      ],
+      "scores": [
+        75,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M34",
+      "stage": "Lower round 4",
+      "teamIds": [
+        "Sporting Brandywine",
+        "Sporting Durham"
+      ],
+      "scores": [
+        88,
+        100
+      ],
+      "winner": 1
+    },
+    {
+      "code": "M35",
+      "stage": "Upper final",
+      "teamIds": [
+        "Hampden Works CC",
+        "Frederick Forge"
+      ],
+      "scores": [
+        100,
+        70
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M36",
+      "stage": "Lower semifinal",
+      "teamIds": [
+        "Erie City Rovers",
+        "Sporting Durham"
+      ],
+      "scores": [
+        100,
+        61
+      ],
+      "winner": 0
+    },
+    {
+      "code": "M37",
+      "stage": "Lower final",
+      "teamIds": [
+        "Erie City Rovers",
+        "Frederick Forge"
+      ],
+      "scores": [
+        70,
+        100
+      ],
+      "winner": 1
+    }
+  ],
+  "divisions": {
+    "Division One": [
+      "Erie City Rovers",
+      "Sporting Durham",
+      "Asheville Highland",
+      "Sporting Brandywine"
+    ],
+    "Division Two": [
+      "Norfolk Maritime",
+      "Hagerstown Albion",
+      "Philadelphia Northwest",
+      "Anacostia United"
+    ],
+    "Division Three": [
+      "Roanoke Athletic",
+      "Lynchburg Union",
+      "Silver Spring Athletic",
+      "Dover Town CC"
+    ],
+    "Division Four": [
+      "Greensboro Crescent CC",
+      "Lancaster Red Rose CC",
+      "Wilmington Cape CC",
+      "Manchester Borough CC"
+    ]
+  },
+  "expected": {
+    "Division One": [
+      "Erie City Rovers",
+      "Sporting Durham",
+      "Asheville Highland",
+      "Sporting Brandywine"
+    ],
+    "Division Two": [
+      "Hagerstown Albion",
+      "Norfolk Maritime",
+      "Anacostia United",
+      "Philadelphia Northwest"
+    ],
+    "Division Three": [
+      "Roanoke Athletic",
+      "Lynchburg Union",
+      "Silver Spring Athletic",
+      "Dover Town CC"
+    ],
+    "Division Four": [
+      "Greensboro Crescent CC",
+      "Lancaster Red Rose CC",
+      "Manchester Borough CC",
+      "Wilmington Cape CC"
+    ]
+  }
+}

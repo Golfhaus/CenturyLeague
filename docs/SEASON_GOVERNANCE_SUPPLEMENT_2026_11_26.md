@@ -35,3 +35,11 @@ Approved decisions for the introduction of regular seasons, November 26, 2026. T
 20. Independent competitions and pools may use distinct policies without altering prior records. Release of the v2 engine and official registration workflow is a separate technical decision; this governance supplement alone does not activate a season.
 
 Supporting adopted policies: [standings and promotion](LEAGUE_STANDINGS_AND_PROMOTION_POLICY_2026_11_26.md), [season transition and player movement](LEAGUE_SEASON_TRANSITION_POLICY_2026_11_26.md), [match conditions](V2_MATCH_CONDITIONS_POLICY_2026_11_26.md).
+
+## November 28 operational addendum
+
+21. Holidays are normal playing dates unless an exception is established before the calendar is finalized. Christmas Day 2026 remains the Friday marquee date.
+22. A competent authority's declaration of a state of emergency covering the location of a scheduled match triggers suspension of that match pending commissioner determination of a make-up date or other disposition. Ordinary adverse weather alone does not trigger this policy. Record the declaration and scope; no automatic forfeit, result or resumption.
+23. The standard administrative season starts on the first day of each month; first matchday may be later. December's founding transition is exceptional because the inaugural spans months. Assuming December finishes on December 27, the December–January movement window is December 28–31; January rosters lock January 1.
+24. Routine match completion, automatic sanctions/warnings appear in matchday summaries; discretionary referrals, persistent simulation failures, emergency suspension, insufficient eligible players and completion of a season require prompt alerts. Daily movement activity is summarized during a movement window. The notification medium and reliable delivery implementation are distinct from adoption of this policy.
+25. For the inaugural allocation into December only, resolve fixture order within each of Divisions I–IV by farthest upper bracket reached, farthest lower bracket reached, head-to-head results where available, average point differential, then average points scored. Placement matches count in averages but not bracket progression. If unresolved, refer to commissioner. Championship slots follow actual champion/challenger roles.

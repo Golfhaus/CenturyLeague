@@ -189,7 +189,20 @@ try{
  await db.query('insert into vault.decrypted_secrets values($1,$2)',[vaultId,token]);
  await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
  await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
- await db.exec('set role service_role');
+ // Regression for the November M37 failure mode: the only due job is running
+ // with an expired lease. The clock, not a direct claim or another due job,
+ // must initiate recovery. No actual outbound request or sporting write.
+ await db.exec('begin;set role service_role');
+ const sole=await claim();eq(sole.status,'claimed');
+ await db.exec('reset role');
+ const expiry=(await db.query('select lease_until::text as expiry from private.regular_v2_control where plan_id=$1',[planId])).rows[0].expiry;
+ const expiredAt=new Date(Date.parse(expiry)+60000).toISOString();
+ await db.query("update private.regular_v2_jobs set next_attempt_at=$1::timestamptz+interval '1 day' where plan_id=$2 and id<>$3 and status in ('queued','retry')",[expiredAt,planId,sole.jobId]);
+ await clock(expiredAt);await db.exec('reset role');
+ eq((await db.query("select count(*)::int n from private.regular_v2_jobs where plan_id=$1 and status in ('queued','retry') and due_at<=private.regular_v2_now_v1() and next_attempt_at<=private.regular_v2_now_v1()",[planId])).rows[0].n,0);
+ await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,2);
+ await db.exec('set role service_role');const soleRecovered=await claim();eq(soleRecovered.status,'claimed');eq(soleRecovered.jobId,sole.jobId);eq(soleRecovered.commandId,sole.commandId);assert.notEqual(soleRecovered.leaseId,sole.leaseId);checks++;
+ await db.exec('reset role;rollback;set role service_role');
  // Both championship branches verified with rollback-only controlled acceptance metadata.
  await db.exec('reset role;begin;set session_replication_role=replica');
  const champ=plan.slots.filter(s=>s.stageId==='Championship').sort((a,b)=>a.round-b.round),fakeResultIds=[];
@@ -229,5 +242,5 @@ try{
  const handler=createRunnerHandler(()=>adapter,()=>{});eq((await handler(new Request('https://runner.test',{method:'POST'}))).status,401);
  eq((await handler(new Request('https://runner.test',{method:'POST',headers:{Authorization:'Bearer '+'b'.repeat(64)}}))).status,401);
  await db.exec('reset role;set role authenticated');await fail(()=>db.query('select public.claim_regular_v2_v1($1)',[token]),/permission denied/);
- console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,weatherPins:first.length,accepted:first.length,conditional:'sweep and split',lostAcceptanceRecovered:true,lostWeatherRecovered:true,lostProposalRecovered:true,leaseFence:true,dispatchThrottle:true,liveWrites:0}));
+ console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,weatherPins:first.length,accepted:first.length,conditional:'sweep and split',lostAcceptanceRecovered:true,lostWeatherRecovered:true,lostProposalRecovered:true,leaseFence:true,dispatchThrottle:true,soleExpiredLeaseClockRecovery:true,liveWrites:0}));
 }finally{await db.close();}

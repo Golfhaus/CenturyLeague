@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {calculateDisciplineTariff,WARNING_REASON} from '../../supabase/functions/manage-matches/discipline-tariff.ts';
 import {runRegularSeason} from '../../supabase/functions/manage-matches/regular-v2-worker.ts';
 import {createRunnerHandler} from '../../supabase/functions/run-regular-season/handler.ts';
 import {handleOfficialAction} from '../../supabase/functions/manage-matches/official-service.ts';
@@ -13,11 +14,12 @@ import {buildPlan} from '../../supabase/functions/manage-matches/season-format.t
 import {identity,load} from '../halftime-boundary/tools.mjs';
 import {qualifyStudyRuntime} from '../v2/runtime.mjs';
 assert.equal(identity().sourceSHA256,V2_SOURCE);const runtime=qualifyStudyRuntime();const engine=await load();
+const disciplineStress=process.argv.includes('--discipline-stress');
 let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-4000-8000-'+String(++seq).padStart(12,'0')),actor={id:id(),role:'commissioner'},viewer={id:id(),role:'viewer'},planId=id(),old=id(),stream=id(),season=id(),hash='a'.repeat(64);let checks=0;
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -25,10 +27,10 @@ try{
  await db.query("insert into seasons(id,season_number,season_year,season_month,starts_on,ends_on,label,status,competition_category) values($1,99,2025,12,'2025-12-01','2025-12-31','Isolated December','setup','men')",[season]);
  const catalog=JSON.parse(await fs.readFile('docs/venues/founding-venues-v1.json','utf8')),policy=JSON.parse(await fs.readFile('docs/season-management/century-league-v1.json','utf8'));
  const batch=generatePlayerBatch({seed:'official-v2-qualification',count:630,competitionCategory:'men',seasonStart:'2025-12-01',entryType:'founding_pool',entryClassLabel:'Synthetic rehearsal'});
- const teams=[],tactics=Object.fromEntries(['tempo','physicality','defensive_posture','pressure','transition_emphasis','width','aerial_emphasis','ball_risk','running_movement_emphasis','defensive_aggression'].map(k=>[k,3]));
+ const teams=[],tactics=Object.fromEntries(['tempo','physicality','defensive_posture','pressure','transition_emphasis','width','aerial_emphasis','ball_risk','running_movement_emphasis','defensive_aggression'].map(k=>[k,disciplineStress&&k==='defensive_aggression'?5:3]));
  for(let i=0;i<18;i++){const teamId=id(),coachId=id(),name=catalog.venues[i].club,coachName='Coach '+i;
  await db.query("insert into teams(id,name,competition_category) values($1,$2,'men')",[teamId,name]);await db.query('insert into coaches(id,team_id,source_coach_id,name,tactical_sliders,profile) values($1,$2,$3,$4,$5,$6)',[coachId,teamId,coachId,coachName,JSON.stringify(tactics),JSON.stringify({name:coachName,coach_id:coachId,tactical_sliders:tactics})]);
- teams.push({id:teamId,name,coachId,coach:{name:coachName,tactics},players:batch.players.slice(i*35,(i+1)*35).map(p=>({id:id(),name:p.firstName+' '+p.lastName,ratings:p.ratings}))});}
+ teams.push({id:teamId,name,coachId,coach:{name:coachName,tactics},players:batch.players.slice(i*35,(i+1)*35).map(p=>({id:id(),name:p.firstName+' '+p.lastName,ratings:disciplineStress?{...p.ratings,discipline:5}:p.ratings}))});}
  let offset=0;const membership=Object.fromEntries(policy.stages.map(s=>[s.id,teams.slice(offset,offset+=s.size).map(t=>t.id)]));
  const partial=await buildPlan({id:planId,leagueKey:'century-league-men',playerPoolKey:'century-men',category:'men',month:'2025-12',timeZone:'America/New_York',policy,membership,openingTuesday:'2025-12-09'});
  const plan={...partial,engineTarget:{sourceSHA256:V2_SOURCE},slots:partial.slots.map(s=>{const v=catalog.venues[teams.findIndex(t=>t.id===s.homeTeamId)];return {...s,venue:{id:v.id,version:v.version,name:v.name,latitude:v.latitude,longitude:v.longitude,timeZone:v.timeZone,pitchBearingDegrees:v.pitchBearingDegrees}};})};
@@ -41,9 +43,20 @@ try{
  await db.query("update private.official_release_gates set policy_approved=true,format_approved=true,activation_enabled=true,policy=$1,stream_id=$2 where category='men'",[JSON.stringify(APPROVED_RECOVERY_POLICY),stream]);
  const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
  const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more});
- await db.exec('set role service_role');await fail(()=>act('official-v2-register',{planId}),/not enabled/);await db.exec("reset role;update private.official_v2_release set enabled=true where pool_key='century-men';set role service_role");
+ // Independent TS/SQL tariff parity on controlled cases (not fabricated official results).
+ const f=(i,flags=[],eligible=true,voided=false)=>{const id='synthetic-'+i,events=flags.map((serious,j)=>({id:j+1,type:'foul',playerId:'p1',data:{serious,shortHanded:serious||j===1}}));return {source:{id,sequence:i*10,matchDate:'2025-12-'+String(i).padStart(2,'0'),voidedBy:voided?'void':null,availability:{players:[{playerId:'p1',eligible}]},discipline:flags.some(Boolean)||flags.length>=3?[{id:id+':case',playerId:'p1',eventIds:events.map(x=>x.id),reason:flags.some(Boolean)?'serious_foul_review':'repeated_fouls_review'}]:[]},events};};
+ const hist=(x,matches,reason)=>({caseId:x.source.discipline[0].id,sourceResultId:x.source.id,playerId:'p1',matches,sequence:x.source.sequence+1,reason});
+ const warning=f(1,[false,false,false]),oldserious=f(1,[true]),serious=f(2,[true]),repeat=f(2,[false,false,false]);
+ const parity=async(current,previous=[],decisions=[])=>{const active=[...previous.map(x=>x.source),current.source],actual=(await db.query('select private.calculate_v2_discipline_tariff_v1($1,$2,$3,$4) data',[current.source,current.events,active,decisions].map(JSON.stringify))).rows[0].data;eq(actual,calculateDisciplineTariff(current.source,current.events,active,decisions));};
+ for(const flag of [[false],[false,false,false],[true],[true,true],[true,false,false],[false,false,false,false,false]])await parity(f(2,flag));
+ await parity(repeat,[warning],[hist(warning,0,WARNING_REASON)]);await parity(serious,[warning],[hist(warning,0,WARNING_REASON)]);await parity(serious,[oldserious],[hist(oldserious,1,'prior ban')]);await parity(serious,[oldserious],[]);await parity(serious,[oldserious],[hist(oldserious,0,'dismissed')]);
+ await parity(f(8,[true]),[oldserious,...Array.from({length:6},(_,j)=>f(j+2))],[hist(oldserious,1,'prior ban')]);await parity(f(8,[true]),[oldserious,...Array.from({length:6},(_,j)=>f(j+2,[],false))],[hist(oldserious,1,'prior ban')]);await parity(serious,[f(1,[true],true,true)],[hist(oldserious,1,'prior ban')]);
+ await parity({...serious,source:{...serious.source,replaces:'previous-result'}});await parity(serious,[],[hist(serious,1,'already settled')]);
+ await fail(()=>db.query('select private.calculate_v2_discipline_tariff_v1($1,$2,$3,$4)',[serious.source,[],[serious.source],[]].map(JSON.stringify)),/incident evidence/);
+
+ await db.exec('set role service_role');await fail(()=>act('official-v2-register',{planId}),/not enabled/);await db.exec("reset role;update private.official_v2_release set enabled=true,discipline_enabled=true where pool_key='century-men';set role service_role");
  eq((await act('official-v2-register',{planId})).added,true);eq((await act('official-v2-register',{planId})).added,false);
- let detail=await act('official-detail');eq(detail.fixtures.length,50);eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
+ let detail=await act('official-detail');eq(detail.fixtures.length,50);eq(detail.disciplinePolicy,'century-discipline-v2-interim-v1');eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
  const token='a'.repeat(64),vaultId=id(),firstTime=plan.slots.map(s=>s.startsAt).sort()[0],first=plan.slots.filter(s=>s.startsAt===firstTime).sort((a,b)=>a.id.localeCompare(b.id));
  const at=(offset)=>new Date(Date.parse(firstTime)+offset*60000).toISOString();
  const rpc=async(name,args)=>{const r=await adapter.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data;};
@@ -88,7 +101,7 @@ try{
  await finish(kickoffClaim,'retry');await clock(at(2));
  // Simulate loss of the successful acceptance reply. The completed journal is authoritative.
  let lost=false;
- const lostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lost&&name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){lost=true;throw Error('Controlled transport failure after acceptance');}return r;}};
+ const lostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if((!lost||disciplineStress)&&name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){lost=true;throw Error('Controlled transport failure after acceptance');}return r;}};
  const accepted=await runRegularSeason(lostAdapter,token);eq(accepted.status,'accepted');eq(lost,true);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
  let lostProposal=false;
@@ -96,10 +109,16 @@ try{
  eq((await runRegularSeason(proposalLostAdapter,token)).status,'retry');eq(lostProposal,true);
  eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,2);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
- for(let i=2;i<first.length;i++)eq((await runRegularSeason(adapter,token)).status,'accepted');
- await clock(at(4));eq((await runRegularSeason(adapter,token)).status,'accepted');
+ for(let i=2;i<first.length;i++)eq((await runRegularSeason(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
+ await clock(at(4));eq((await runRegularSeason(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
  eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,first.length);
  eq((await claim()).status,'idle');eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,first.length);
+ const afterTariff=await act('official-detail');const tariffs=afterTariff.disciplineTariffs;
+ console.log(JSON.stringify({tariffActualMatches:first.length,tariffs:tariffs.map(t=>({kind:t.kind,matches:t.matches}))}));
+ eq(tariffs.filter(t=>t.kind!=='commissioner-review').every(t=>t.disposition?.matches===t.matches),true);
+ eq(tariffs.filter(t=>t.kind==='commissioner-review').every(t=>afterTariff.incidents.some(c=>c.id===t.caseId)),true);
+ eq((await db.query('select count(*)::int n from private.v2_discipline_tariff_receipts')).rows[0].n,tariffs.length);
+
  // Test next matchday with late preparation: fallback must use archive and no forecast.
  const nextTime=plan.slots.map(s=>s.startsAt).filter(s=>s>firstTime).sort()[0],next=new Date(Date.parse(nextTime)+60000).toISOString();
  await clock(next);const late=await runRegularSeason(adapter,token,{clock:()=>next,fetcher:()=>{throw Error('Late forecast must not be called');}});eq(late.status,'prepared');
@@ -112,6 +131,59 @@ try{
  await finish(pausedClaim,'blocked','commissioner_review');
  await act('official-regular-runner-retry',{planId,jobId:pausedClaim.jobId,reason:'Isolated retry test'});
  eq((await status())[0].jobs.find(j=>j.id===pausedClaim.jobId).status,'queued');
+ // Real fixed-schedule branch coverage: look for a naturally arising serious foul in at most six later kickoff groups.
+ // This is an isolated rollback-only workflow test, not a statistical study or changed seed.
+ if(disciplineStress){
+ await db.exec('reset role;begin;set role service_role');
+ const laterTimes=[...new Set(plan.slots.map(s=>s.startsAt).filter(t=>t>firstTime))].sort().slice(0,6);
+ let autoCase=afterTariff.disciplineTariffs.find(t=>t.kind==='automatic-suspension'&&t.disposition)??null,autoFixture=autoCase?afterTariff.fixtures.find(f=>f.acceptedId===autoCase.sourceResultId):null,losses=autoCase?1:0;
+ const autoLost={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){losses++;throw Error('Controlled transport loss after atomic acceptance and tariff');}return r;}};
+ for(const kickoff of laterTimes){
+  if(autoCase)break;
+  await clock(new Date(Date.parse(kickoff)+60000).toISOString());
+  for(let attempts=0;attempts<30;attempts++){
+   const result=await runRegularSeason(autoLost,token,{clock:()=>new Date(Date.parse(kickoff)+60000).toISOString(),fetcher:async()=>{throw Error('Use retained historical weather');}});
+   if(result.status==='idle'||result.status==='complete')break;
+   console.log(JSON.stringify({testKickoff:kickoff,status:result.status,phase:result.phase,code:(await status())[0].jobs.find(j=>j.id===result.jobId)?.code}));
+   if(result.status==='accepted'){
+    const d=await act('official-detail'),j=(await status())[0].jobs.find(j=>j.id===result.jobId);
+    const candidate=d.disciplineTariffs.find(t=>t.kind==='automatic-suspension'&&t.disposition&&t.sourceResultId===d.fixtures.find(f=>f.id===j.fixtureId)?.acceptedId);
+    if(candidate){autoCase=candidate;autoFixture=d.fixtures.find(f=>f.id===j.fixtureId);break;}
+   }
+  }
+  if(autoCase)break;
+ }
+ console.log(JSON.stringify({testCases:(await act('official-detail')).disciplineTariffs.map(t=>({kind:t.kind,matches:t.matches})),lostAcceptances:losses}));
+ assert(autoCase&&autoFixture,'Fixed schedule did not produce automatic suspension coverage');assert(losses>0);checks++;
+ eq(autoCase.disposition.matches,1);eq((await db.query('select count(*)::int n from private.v2_discipline_tariff_receipts where case_id=$1',[autoCase.caseId])).rows[0].n,1);
+ let td=await act('official-detail');const future=td.fixtures.find(f=>!f.acceptedId&&f.matchDate>=autoFixture.matchDate&&f.availability.some(p=>p.playerId===autoCase.playerId));
+ assert(future,'Expected another affected fixture');const av=future.availability.find(p=>p.playerId===autoCase.playerId);eq(av.eligible,false);assert(av.suspensionIds.includes(autoCase.decisionEventId));checks++;
+ const receipt=await act('official-accept',{proposalId:autoFixture.proposalId,commandId:id(),expectedRevision:td.revision});eq(receipt.added,false);
+ eq((await db.query('select count(*)::int n from private.v2_discipline_tariff_receipts where case_id=$1',[autoCase.caseId])).rows[0].n,1);
+ // A genuine same-seed replacement is manual, and its unresolved referral blocks the player's next fixture.
+ td=await act('official-detail');await act('official-command',{commandId:id(),expectedRevision:td.revision,operation:{type:'correct',resultId:autoFixture.acceptedId,kind:'technical',reason:'Isolated tariff correction qualification'}});
+ td=await act('official-detail');eq(td.disciplineTariffs.some(t=>t.caseId===autoCase.caseId),false);eq(td.suspensions.some(s=>s.id===autoCase.decisionEventId),false);
+ const replaceId=id();await act('official-replace',{fixtureId:autoFixture.id,newFixtureId:replaceId,expectedRevision:td.revision,reason:'Isolated same-seed tariff replacement'});
+ await prepareOfficialWeather(adapter,actor,replaceId);
+ const rp=await act('official-simulate',{fixtureId:replaceId});td=await act('official-detail');
+ const retryArgs={proposalId:rp.id,commandId:id(),expectedRevision:td.revision};
+ // Fault-injection: make receipt storage fail after result insert; acceptance must roll back altogether.
+ await db.exec("reset role;create function private.test_tariff_receipt_failure() returns trigger language plpgsql as $$ begin raise exception 'Controlled receipt storage failure';end $$;create trigger test_tariff_failure before insert on private.v2_discipline_tariff_receipts for each row execute function private.test_tariff_receipt_failure();set role service_role;savepoint tariff_fault");
+ await fail(()=>act('official-accept',retryArgs),/Controlled receipt storage failure/);
+ await db.exec('rollback to savepoint tariff_fault;reset role;drop trigger test_tariff_failure on private.v2_discipline_tariff_receipts;drop function private.test_tariff_receipt_failure();set role service_role');
+ eq((await db.query('select count(*)::int n from public.match_results where fixture_id=$1',[replaceId])).rows[0].n,0);
+ eq((await act('official-detail')).revision,td.revision);
+ eq((await act('official-accept',retryArgs)).added,true);
+ td=await act('official-detail');const replacement=td.fixtures.find(f=>f.id===replaceId),manual=td.disciplineTariffs.find(t=>t.sourceResultId===replacement.acceptedId&&t.playerId===autoCase.playerId);
+ assert(manual,'Expected unchanged replacement incident');eq(manual.kind,'commissioner-review');eq(manual.decisionEventId,null);assert(td.incidents.some(c=>c.id===manual.caseId));checks++;
+ const blocked=td.fixtures.find(f=>f.id===future.id);eq(blocked.blocked,true);
+ await fail(()=>act('official-simulate',{fixtureId:future.id}),/Resolve the affected incident|review required/);
+ for(const incident of td.incidents.filter(c=>td.disciplineTariffs.some(t=>t.caseId===c.id&&t.sourceResultId===replacement.acceptedId))){const current=await act('official-detail');await act('official-command',{commandId:id(),expectedRevision:current.revision,operation:{type:'discipline',caseId:incident.id,matches:0,reason:'Isolated commissioner adjudication only'}});}
+ td=await act('official-detail');eq(td.incidents.some(c=>c.id===manual.caseId),false);eq(td.fixtures.find(f=>f.id===future.id).blocked,false);
+ console.log(JSON.stringify({realAutomaticSuspension:true,atomicLostAckRecovered:losses,voidedSanctionRemoved:true,replacementManualAndBlocked:true,commissionerResolutionUnblocked:true,receiptFailureAtomicRollback:true}));
+ await db.exec('reset role;rollback;set role service_role');
+ }
+
  // Dispatcher uses only fixed endpoint and stored credential, under its owner.
  await db.exec('reset role;create schema vault;create schema net;create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);create table net.test_dispatch(url text,body jsonb);create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language plpgsql as $$ begin insert into net.test_dispatch values(url,body);return 1;end $$;');
  await db.query('insert into vault.decrypted_secrets values($1,$2)',[vaultId,token]);

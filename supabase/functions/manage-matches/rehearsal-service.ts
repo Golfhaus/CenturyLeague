@@ -20,7 +20,8 @@ function revision(v: unknown): number { if (!Number.isSafeInteger(v) || Number(v
 type Fixture = { id: string; stream_id: string; season_id: string; round_id: string; match_date: string; match_input: MatchInput;
   source_fixture_id: string | null; replaces_result_id: string | null; proposal_id: string | null; result_sha256: string | null;
   accepted_event_id: string | null; pinned_input: CompetitiveMatchInput | null; input_sha256: string | null };
-export type Saved = { id: string; name: string; competitionId?: string; status?: string; operations: { state: OperationsState; headSHA256: string }; fixtures: Fixture[] };
+type TariffReceipt={caseId:string;playerId:string;kind:string;matches:number|null;reason:string;priorWarnings:number;priorSuspensions:number;ordinary:number;serious:number;reviewRange?:[number,number];policy:string;sourceResultId:string;decisionEventId:string|null};
+export type Saved = {disciplinePolicy?:string|null;disciplineTariffs?:TariffReceipt[]; id: string; name: string; competitionId?: string; status?: string; operations: { state: OperationsState; headSHA256: string }; fixtures: Fixture[] };
 const actions = ['rehearsal-list','rehearsal-create','rehearsal-detail','rehearsal-simulate','rehearsal-proposal','rehearsal-verify','rehearsal-accept','rehearsal-command','rehearsal-replace','rehearsal-briefing'];
 const read = (db: MatchDB, actor: {id:string}, stream: string): Promise<Saved> => matchRPC(db,'read_competitive_rehearsal_v1',{p_actor:actor.id,p_id:stream});
 const source = (db: MatchDB, actor: {id:string}, stream: string, proposal: string): Promise<{id:string;sha256:string;result:MatchResult}> =>
@@ -80,7 +81,8 @@ function detail(saved: Saved) {
     }),
     injuries:view.injuries.map(i=>({...i,name:players.get(i.playerId)})),
     suspensions:view.suspensions.filter(s=>s.servedBy.length<s.matches).map(s=>({...s,name:players.get(s.playerId),remaining:s.matches-s.servedBy.length})),
-    incidents:view.active.flatMap(r=>r.discipline).filter(c=>!view.decisions.some(d=>d.caseId===c.id)).map(c=>({...c,name:players.get(c.playerId)})),
+    incidents:view.active.flatMap(r=>r.discipline).filter(c=>!view.decisions.some(d=>d.caseId===c.id)).map(c=>({...c,name:players.get(c.playerId),tariff:saved.disciplineTariffs?.find(t=>t.caseId===c.id)??null})),
+    disciplinePolicy:saved.disciplinePolicy??null,disciplineTariffs:(saved.disciplineTariffs??[]).map(t=>({...t,name:players.get(t.playerId),matchDate:view.active.find(r=>r.id===t.sourceResultId)?.matchDate??null,disposition:view.decisions.find(d=>d.caseId===t.caseId)??null})),
     reviews:view.reviews.filter(r=>!r.resolvedBy),audit:state.events.map(e=>({id:e.id,at:e.at,actor:e.actor,operation:e.operation})),
     evidencePolicy:saved.competitionId?'Official competitive results. Injury recovery and bans follow player IDs across competitions and monthly seasons.':'Rehearsal results only. Fatigue resets; injury recovery and bans persist within this rehearsal. No official league records are changed.'};
 }

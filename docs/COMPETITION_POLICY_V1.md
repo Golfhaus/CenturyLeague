@@ -21,6 +21,10 @@ Fatigue remains within-match. Exhibition injuries reset at the end of the match.
 - Count eligible official matches toward service of a ban. A suspension follows its player across transfers and monthly seasons.
 - Exhibitions do not enforce or reduce these bans.
 
+### Approved interim regular-season v2 administration (November 28, 2026)
+
+The commissioner approved the [interim disciplinary tariff](discipline-tariff/README.md): existing two- and five-playing-minute penalties; formal warning for a first three/four ordinary-foul referral, one match for an isolated serious foul or repeat warning referral; exceptional and recent previously suspended cases require commissioner review. Repeat history covers the prior six eligible rostered official matches, across seasons and teams. The more detailed offense taxonomy remains deferred to v3. This administrative policy is versioned and pinned on new official ordinary v2 competition registration after release; inaugural and earlier results remain governed by their existing manual policy. No live deployment or activation is implied.
+
 ## Corrections and finality
 
 - Only the commissioner may authorize an accepted-result correction, for a technical or administrative error such as incorrect eligibility or an engine defect. Refereeing judgments remain final.
@@ -51,7 +55,7 @@ Formal forfeits and other administrative abandonment outcomes remain deferred un
 - Completed: technical abort/interrupted request regression checks preserve unplayed records and recover saved records without duplication.
 - Completed: [versioned cross-runtime replay comparison](REPLAY_PORTABILITY_V1.md), retaining exact match facts and explicitly bounded lateral coordinate rounding.
 - Completed: [four-team, two-round live rehearsal](FOUR_TEAM_VALIDATION_2026_11_01.md) for cumulative records, partial rounds, recovery and accepted-only briefing exports.
-- The [competitive operations implementation](COMPETITIVE_OPERATIONS_CANDIDATE.md), [commissioner rehearsal transaction/UI](COMPETITIVE_REHEARSAL_INTEGRATION.md), and [official category-wide registry adapter](OFFICIAL_REGISTRY_READINESS.md) are deployed and validated. The recovery distribution above is adopted. Automatic discipline tariffs remain off pending an approved named-offense table; the deferred format and final controlled official acceptance check still precede activation.
+- The [competitive operations implementation](COMPETITIVE_OPERATIONS_CANDIDATE.md), [commissioner rehearsal transaction/UI](COMPETITIVE_REHEARSAL_INTEGRATION.md), and [official category-wide registry adapter](OFFICIAL_REGISTRY_READINESS.md) are deployed and validated. The recovery distribution above is adopted. The approved interim v2 tariff is separately release-gated; a more detailed named-offense table remains deferred to v3.
 - Continue to defer the inaugural tournament format until the rest of the engine is ready.
 
 ## Restart/retry regression evidence

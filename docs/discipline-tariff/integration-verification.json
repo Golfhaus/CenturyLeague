@@ -1,0 +1,71 @@
+{
+  "status": "passed",
+  "date": "2026-11-28",
+  "standardRunner": {
+    "status": "passed",
+    "checks": 96,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "weatherPins": 4,
+    "accepted": 4,
+    "conditional": "sweep and split",
+    "lostAcceptanceRecovered": true,
+    "lostWeatherRecovered": true,
+    "lostProposalRecovered": true,
+    "leaseFence": true,
+    "dispatchThrottle": true,
+    "liveWrites": 0
+  },
+  "stressRunner": {
+    "status": "passed",
+    "checks": 116,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "weatherPins": 4,
+    "accepted": 4,
+    "conditional": "sweep and split",
+    "lostAcceptanceRecovered": true,
+    "lostWeatherRecovered": true,
+    "lostProposalRecovered": true,
+    "leaseFence": true,
+    "dispatchThrottle": true,
+    "liveWrites": 0
+  },
+  "stressCoverage": {
+    "realAutomaticSuspension": true,
+    "atomicLostAckRecovered": 1,
+    "voidedSanctionRemoved": true,
+    "replacementManualAndBlocked": true,
+    "commissionerResolutionUnblocked": true,
+    "receiptFailureAtomicRollback": true
+  },
+  "stressAutomaticDecisions": [
+    {
+      "kind": "automatic-suspension",
+      "matches": 1
+    },
+    {
+      "kind": "automatic-suspension",
+      "matches": 1
+    }
+  ],
+  "gateDisabledAndLegacyOfficial": {
+    "status": "passed",
+    "checks": 56,
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "runtime": "passed",
+    "slots": 50,
+    "conditional": "sweep",
+    "v2Result": [
+      82,
+      100
+    ],
+    "replayExact": true,
+    "liveWrites": 0
+  },
+  "sqlTypeScriptParity": true,
+  "policyUnitChecks": 19,
+  "typecheck": "passed",
+  "registryBuild": "passed",
+  "officialV2SourceSync": "passed",
+  "liveWrites": 0,
+  "scope": "Disposable PGlite database; real scheduled V2 simulations and separate controlled classifier parity fixtures. Not hosted production qualification."
+}

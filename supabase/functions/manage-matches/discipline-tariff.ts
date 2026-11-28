@@ -26,6 +26,7 @@ export function calculateDisciplineTariff(source:AcceptedEvidence,events:MatchEv
   const unresolved=pastCases.some(p=>!past.some(d=>d.caseId===p.id));
   const base={caseId:c.id,playerId:c.playerId,priorWarnings,priorSuspensions,ordinary,serious};
   const review=(why:string,reviewRange:[number,number]):TariffDecision=>({...base,kind:'commissioner-review',matches:null,reason:why,reviewRange});
+  if(source.replaces){out.push(review('Replacement result requires commissioner review of disciplinary effect.',[0,3]));continue;}
   if(unresolved){out.push(review('Earlier eligible-match incident has no confirmed disposition.',[0,3]));continue;}
   if(serious>=2||(serious&&own.length>=3)){out.push(review('Multiple serious fouls or serious foul combined with repeated fouls in one match.',[2,3]));continue;}
   if(priorSuspensions){out.push(review('New referred incident after a suspension within the recent eligible-match window.',serious?[2,3]:[1,2]));continue;}

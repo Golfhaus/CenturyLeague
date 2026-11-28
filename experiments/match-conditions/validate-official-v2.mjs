@@ -15,7 +15,7 @@ let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-40
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -41,7 +41,7 @@ try{
  const act=(action,more={})=>handleOfficialAction(adapter,actor,{action,competitionId:planId,...more});
  await db.exec('set role service_role');await fail(()=>act('official-v2-register',{planId}),/not enabled/);await db.exec("reset role;update private.official_v2_release set enabled=true where pool_key='century-men';set role service_role");
  eq((await act('official-v2-register',{planId})).added,true);eq((await act('official-v2-register',{planId})).added,false);
- let detail=await act('official-detail');eq(detail.fixtures.length,50);eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
+ let detail=await act('official-detail');eq(detail.disciplinePolicy,null);eq(detail.disciplineTariffs,[]);eq(detail.fixtures.length,50);eq(detail.status,'draft');eq((await act('official-v2-advance')).status,'pending');eq((await act('official-activate',{expectedRevision:0})).added,true);
  const slot=plan.slots.find(s=>s.stageId==='Championship'&&s.round===1),fixtureId=slot.id;
  const kickoff=slot.startsAt,archiveRecord={id:'controlled-test-weather',venueId:slot.venue.id,venueVersion:slot.venue.version,source:'Synthetic test only',validAt:new Date(Date.parse(kickoff)-365*86400000).toISOString(),raw:{temperatureC:4,relativeHumidity:76,rainMmPerHour:1.5,windKmh:17,gustKmh:29,windFromDegrees:210}};
  await db.exec('reset role');await db.query('insert into private.official_v2_weather_archive values($1,$2,$3,$4)',[archiveRecord.venueId,1,archiveRecord.validAt,JSON.stringify(archiveRecord)]);await db.exec('set role service_role');

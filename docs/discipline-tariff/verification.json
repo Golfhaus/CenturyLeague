@@ -1,0 +1,87 @@
+{
+  "status": "passed",
+  "policy": "century-discipline-v2-interim-v1",
+  "scope": "shadow classification of retained accepted league-rehearsal results; historical match eligibility not resimulated; manual review outcomes unresolved, no live writes",
+  "priorAcceptedMatches": 36,
+  "rows": [
+    {
+      "month": "2026-12",
+      "matches": 50,
+      "fouls": 115,
+      "ordinary": 102,
+      "standardTimed": 10,
+      "serious": 13,
+      "cases": 13,
+      "warnings": 0,
+      "automaticSuspensions": 12,
+      "commissionerReviews": 1,
+      "automaticBanMatches": 12
+    },
+    {
+      "month": "2027-01",
+      "matches": 51,
+      "fouls": 103,
+      "ordinary": 95,
+      "standardTimed": 13,
+      "serious": 8,
+      "cases": 8,
+      "warnings": 0,
+      "automaticSuspensions": 7,
+      "commissionerReviews": 1,
+      "automaticBanMatches": 7
+    },
+    {
+      "month": "2027-02",
+      "matches": 51,
+      "fouls": 102,
+      "ordinary": 86,
+      "standardTimed": 15,
+      "serious": 16,
+      "cases": 16,
+      "warnings": 0,
+      "automaticSuspensions": 12,
+      "commissionerReviews": 4,
+      "automaticBanMatches": 12
+    },
+    {
+      "month": "2027-03",
+      "matches": 51,
+      "fouls": 91,
+      "ordinary": 84,
+      "standardTimed": 12,
+      "serious": 7,
+      "cases": 7,
+      "warnings": 0,
+      "automaticSuspensions": 7,
+      "commissionerReviews": 0,
+      "automaticBanMatches": 7
+    },
+    {
+      "month": "2027-04",
+      "matches": 50,
+      "fouls": 108,
+      "ordinary": 93,
+      "standardTimed": 11,
+      "serious": 15,
+      "cases": 15,
+      "warnings": 0,
+      "automaticSuspensions": 14,
+      "commissionerReviews": 1,
+      "automaticBanMatches": 14
+    }
+  ],
+  "totals": {
+    "matches": 253,
+    "fouls": 519,
+    "ordinary": 460,
+    "standardTimed": 61,
+    "serious": 59,
+    "cases": 59,
+    "warnings": 0,
+    "automaticSuspensions": 52,
+    "commissionerReviews": 7,
+    "automaticBanMatches": 52
+  },
+  "isolatedOperationAndRetryPassed": true,
+  "originalJournalUnchanged": true
+}

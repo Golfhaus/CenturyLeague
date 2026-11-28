@@ -1,0 +1,358 @@
+{
+  "localInitial": {
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "arch": "x64",
+    "platform": "linux",
+    "execArgv": [
+      "--no-maglev",
+      "--experimental-transform-types"
+    ],
+    "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+    "rows": [
+      {
+        "name": "v2-opening",
+        "scores": [
+          82,
+          100
+        ],
+        "events": 3934,
+        "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "exact": true,
+        "equivalent": true,
+        "clockConsistent": true,
+        "differences": 0,
+        "maxULP": 0,
+        "maxDelta": 0,
+        "elapsedMs": 612.5197989999999
+      },
+      {
+        "name": "v2-second",
+        "scores": [
+          100,
+          54
+        ],
+        "events": 5128,
+        "fullHash": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+        "exact": true,
+        "equivalent": true,
+        "clockConsistent": true,
+        "differences": 0,
+        "maxULP": 0,
+        "maxDelta": 0,
+        "elapsedMs": 634.9415929999999
+      },
+      {
+        "name": "v1-legacy",
+        "scores": [
+          100,
+          97
+        ],
+        "events": 4966,
+        "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+        "exact": true,
+        "equivalent": true,
+        "clockConsistent": true,
+        "differences": 0,
+        "maxULP": 0,
+        "maxDelta": 0,
+        "elapsedMs": 671.1482880000001
+      },
+      {
+        "name": "v2-opening",
+        "scores": [
+          82,
+          100
+        ],
+        "events": 3934,
+        "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "exact": true,
+        "equivalent": true,
+        "clockConsistent": true,
+        "differences": 0,
+        "maxULP": 0,
+        "maxDelta": 0,
+        "elapsedMs": 384.52118800000017
+      }
+    ],
+    "firstRetained": true,
+    "repeatExact": true,
+    "elapsedMs": 2432.228812,
+    "peakRSS": 257376,
+    "passed": true
+  },
+  "localRepeats": [
+    {
+      "node": "v24.22.3",
+      "v8": "13.6.233.17-node.63",
+      "arch": "x64",
+      "platform": "linux",
+      "execArgv": [
+        "--no-maglev",
+        "--experimental-transform-types"
+      ],
+      "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+      "rows": [
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 741.863427
+        },
+        {
+          "name": "v2-second",
+          "scores": [
+            100,
+            54
+          ],
+          "events": 5128,
+          "fullHash": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 781.841181
+        },
+        {
+          "name": "v1-legacy",
+          "scores": [
+            100,
+            97
+          ],
+          "events": 4966,
+          "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 644.370903
+        },
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 738.1641799999998
+        }
+      ],
+      "firstRetained": true,
+      "repeatExact": true,
+      "elapsedMs": 3107.925489,
+      "peakRSS": 252744,
+      "passed": true
+    },
+    {
+      "node": "v24.22.3",
+      "v8": "13.6.233.17-node.63",
+      "arch": "x64",
+      "platform": "linux",
+      "execArgv": [
+        "--no-maglev",
+        "--experimental-transform-types"
+      ],
+      "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+      "rows": [
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 564.269633
+        },
+        {
+          "name": "v2-second",
+          "scores": [
+            100,
+            54
+          ],
+          "events": 5128,
+          "fullHash": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 683.1581000000001
+        },
+        {
+          "name": "v1-legacy",
+          "scores": [
+            100,
+            97
+          ],
+          "events": 4966,
+          "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 508.4882649999997
+        },
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 511.1068760000003
+        }
+      ],
+      "firstRetained": true,
+      "repeatExact": true,
+      "elapsedMs": 2390.328591,
+      "peakRSS": 261608,
+      "passed": true
+    },
+    {
+      "node": "v24.22.3",
+      "v8": "13.6.233.17-node.63",
+      "arch": "x64",
+      "platform": "linux",
+      "execArgv": [
+        "--no-maglev",
+        "--experimental-transform-types"
+      ],
+      "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+      "rows": [
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 506.82986400000004
+        },
+        {
+          "name": "v2-second",
+          "scores": [
+            100,
+            54
+          ],
+          "events": 5128,
+          "fullHash": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 692.230908
+        },
+        {
+          "name": "v1-legacy",
+          "scores": [
+            100,
+            97
+          ],
+          "events": 4966,
+          "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 606.515363
+        },
+        {
+          "name": "v2-opening",
+          "scores": [
+            82,
+            100
+          ],
+          "events": 3934,
+          "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+          "exact": true,
+          "equivalent": true,
+          "clockConsistent": true,
+          "differences": 0,
+          "maxULP": 0,
+          "maxDelta": 0,
+          "elapsedMs": 585.0592699999997
+        }
+      ],
+      "firstRetained": true,
+      "repeatExact": true,
+      "elapsedMs": 2557.246545,
+      "peakRSS": 268456,
+      "passed": true
+    }
+  ],
+  "fullRunnerChecks": 103,
+  "neon": {
+    "status": "deployment-approval-required",
+    "plan": "free",
+    "region": "aws-us-east-2",
+    "testProjectCreated": true,
+    "functionDeployed": false
+  },
+  "weatherJSONB": {
+    "n": 9861,
+    "table_bytes": 9011200,
+    "index_bytes": 745472,
+    "total_bytes": 9756672,
+    "avg_jsonb": 823.8409897576311,
+    "extrapolatedArchiveBytes": 780486268,
+    "provenance": "local PGlite sample, not actual hosted disk or compression"
+  },
+  "weatherCompact": {
+    "n": 9861,
+    "total_bytes": 2105344,
+    "source_bytes": 98304,
+    "extrapolatedArchiveBytes": 168515576,
+    "exactReconstruction": true,
+    "provenance": "local PGlite 9861-row sample; not implemented"
+  },
+  "productionWrites": 0
+}

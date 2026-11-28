@@ -1,0 +1,815 @@
+{
+  "status": "completed",
+  "sourceSHA256": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+  "matchedFixtures": 201,
+  "engineResults": 201,
+  "seasons": [
+    {
+      "month": "2027-01",
+      "nextMonth": "2027-02",
+      "lastMatch": "2027-01-24",
+      "matched": 50,
+      "champion": "Erie City Rovers",
+      "summary": {
+        "players": 900,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 0,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 1,
+        "exchanges": 0
+      },
+      "entryCount": 0,
+      "newEntrantsSigned": 0,
+      "arrivalsUnder23": 0,
+      "arrivalsMeanAge": 23.23835616438356,
+      "changed": 1,
+      "coreDepartures": 0,
+      "originalRetained": 613,
+      "unavailable": 0,
+      "clubRows": [
+        {
+          "club": "Roanoke Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 11,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division One"
+          },
+          "meanOverall": 12.13356379942857
+        },
+        {
+          "club": "Lynchburg Union",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 7,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.00608378
+        },
+        {
+          "club": "Hampden Works CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 13,
+          "movement": null,
+          "meanOverall": 12.064155534285714
+        },
+        {
+          "club": "Frederick Forge",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 15,
+          "movement": {
+            "from": "Division One",
+            "to": "Championship"
+          },
+          "meanOverall": 12.022739261714287
+        },
+        {
+          "club": "Lancaster Red Rose CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 4,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Four"
+          },
+          "meanOverall": 12.034467161142857
+        },
+        {
+          "club": "Anacostia United",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 6,
+          "movement": null,
+          "meanOverall": 11.930567465714288
+        },
+        {
+          "club": "Hagerstown Albion",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 14,
+          "movement": null,
+          "meanOverall": 12.076531982285713
+        },
+        {
+          "club": "Asheville Highland",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 10,
+          "movement": null,
+          "meanOverall": 11.966131236000003
+        },
+        {
+          "club": "Wilmington Cape CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 0,
+          "movement": null,
+          "meanOverall": 11.953890335428573
+        },
+        {
+          "club": "Sporting Brandywine",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 12,
+          "movement": {
+            "from": "Division One",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.095257552
+        },
+        {
+          "club": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 2,
+          "movement": null,
+          "meanOverall": 11.981936706285714
+        },
+        {
+          "club": "Norfolk Maritime",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 9,
+          "movement": null,
+          "meanOverall": 11.997630898285715
+        },
+        {
+          "club": "Sporting Durham",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 16,
+          "movement": {
+            "from": "Championship",
+            "to": "Division One"
+          },
+          "meanOverall": 12.032774522857142
+        },
+        {
+          "club": "Manchester Borough CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 1,
+          "movement": null,
+          "meanOverall": 11.993025661142857
+        },
+        {
+          "club": "Silver Spring Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 5,
+          "movement": null,
+          "meanOverall": 12.007967581714283
+        },
+        {
+          "club": "Dover Town CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 3,
+          "movement": {
+            "from": "Division Four",
+            "to": "Division Three"
+          },
+          "meanOverall": 11.964377649714283
+        },
+        {
+          "club": "Philadelphia Northwest",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 8,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division Three"
+          },
+          "meanOverall": 11.860297681142857
+        },
+        {
+          "club": "Erie City Rovers",
+          "changed": 1,
+          "coreDepartures": 0,
+          "placement": 17,
+          "movement": null,
+          "meanOverall": 12.024900882285717
+        }
+      ],
+      "contested": 0,
+      "availableProspects": 145,
+      "repeatAcquirers": 0
+    },
+    {
+      "month": "2027-02",
+      "nextMonth": "2027-03",
+      "lastMatch": "2027-02-21",
+      "matched": 50,
+      "champion": "Frederick Forge",
+      "summary": {
+        "players": 900,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 0,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 0,
+        "exchanges": 0
+      },
+      "entryCount": 0,
+      "newEntrantsSigned": 0,
+      "arrivalsUnder23": 0,
+      "arrivalsMeanAge": null,
+      "changed": 0,
+      "coreDepartures": 0,
+      "originalRetained": 613,
+      "unavailable": 1,
+      "clubRows": [
+        {
+          "club": "Roanoke Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 13,
+          "movement": null,
+          "meanOverall": 12.162331566857143
+        },
+        {
+          "club": "Lynchburg Union",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 8,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division Three"
+          },
+          "meanOverall": 12.04096355542857
+        },
+        {
+          "club": "Hampden Works CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 12,
+          "movement": {
+            "from": "Division One",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.097865246285712
+        },
+        {
+          "club": "Frederick Forge",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 17,
+          "movement": null,
+          "meanOverall": 12.058066959428574
+        },
+        {
+          "club": "Lancaster Red Rose CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 2,
+          "movement": null,
+          "meanOverall": 12.069639685142855
+        },
+        {
+          "club": "Anacostia United",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 7,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Two"
+          },
+          "meanOverall": 11.962613266857138
+        },
+        {
+          "club": "Hagerstown Albion",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 14,
+          "movement": null,
+          "meanOverall": 12.107291017142856
+        },
+        {
+          "club": "Asheville Highland",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 10,
+          "movement": null,
+          "meanOverall": 12.011030699428572
+        },
+        {
+          "club": "Wilmington Cape CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 0,
+          "movement": null,
+          "meanOverall": 11.981808689714287
+        },
+        {
+          "club": "Sporting Brandywine",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 11,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division One"
+          },
+          "meanOverall": 12.129642572571429
+        },
+        {
+          "club": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 3,
+          "movement": {
+            "from": "Division Four",
+            "to": "Division Three"
+          },
+          "meanOverall": 12.017596165714288
+        },
+        {
+          "club": "Norfolk Maritime",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 9,
+          "movement": null,
+          "meanOverall": 12.038059886857141
+        },
+        {
+          "club": "Sporting Durham",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 15,
+          "movement": {
+            "from": "Division One",
+            "to": "Championship"
+          },
+          "meanOverall": 12.063106733714287
+        },
+        {
+          "club": "Manchester Borough CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 1,
+          "movement": null,
+          "meanOverall": 12.029730349714285
+        },
+        {
+          "club": "Silver Spring Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 5,
+          "movement": null,
+          "meanOverall": 12.03873726857143
+        },
+        {
+          "club": "Dover Town CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 6,
+          "movement": null,
+          "meanOverall": 12.006382882285713
+        },
+        {
+          "club": "Philadelphia Northwest",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 4,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Four"
+          },
+          "meanOverall": 11.895676152000004
+        },
+        {
+          "club": "Erie City Rovers",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 16,
+          "movement": {
+            "from": "Championship",
+            "to": "Division One"
+          },
+          "meanOverall": 12.061187022857142
+        }
+      ],
+      "contested": 0,
+      "availableProspects": 142,
+      "repeatAcquirers": 0
+    },
+    {
+      "month": "2027-03",
+      "nextMonth": "2027-04",
+      "lastMatch": "2027-03-21",
+      "matched": 51,
+      "champion": "Sporting Durham",
+      "summary": {
+        "players": 904,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 4,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 2,
+        "exchanges": 0
+      },
+      "entryCount": 4,
+      "newEntrantsSigned": 1,
+      "arrivalsUnder23": 2,
+      "arrivalsMeanAge": 21.09178082191781,
+      "changed": 2,
+      "coreDepartures": 0,
+      "originalRetained": 611,
+      "unavailable": 1,
+      "clubRows": [
+        {
+          "club": "Roanoke Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 12,
+          "movement": {
+            "from": "Division One",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.196292844571426
+        },
+        {
+          "club": "Lynchburg Union",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 4,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Four"
+          },
+          "meanOverall": 12.073670058857143
+        },
+        {
+          "club": "Hampden Works CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 11,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division One"
+          },
+          "meanOverall": 12.12970387542857
+        },
+        {
+          "club": "Frederick Forge",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 16,
+          "movement": {
+            "from": "Championship",
+            "to": "Division One"
+          },
+          "meanOverall": 12.09436192228571
+        },
+        {
+          "club": "Lancaster Red Rose CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 3,
+          "movement": {
+            "from": "Division Four",
+            "to": "Division Three"
+          },
+          "meanOverall": 12.111244839428569
+        },
+        {
+          "club": "Anacostia United",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 8,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division Three"
+          },
+          "meanOverall": 12.001688431428574
+        },
+        {
+          "club": "Hagerstown Albion",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 13,
+          "movement": null,
+          "meanOverall": 12.136922410285715
+        },
+        {
+          "club": "Asheville Highland",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 10,
+          "movement": null,
+          "meanOverall": 12.045315483428572
+        },
+        {
+          "club": "Wilmington Cape CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 1,
+          "movement": null,
+          "meanOverall": 12.012866517714281
+        },
+        {
+          "club": "Sporting Brandywine",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 14,
+          "movement": null,
+          "meanOverall": 12.160261326857146
+        },
+        {
+          "club": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 5,
+          "movement": null,
+          "meanOverall": 12.059461440571429
+        },
+        {
+          "club": "Norfolk Maritime",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 9,
+          "movement": null,
+          "meanOverall": 12.076521275428572
+        },
+        {
+          "club": "Sporting Durham",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 17,
+          "movement": null,
+          "meanOverall": 12.097120488571429
+        },
+        {
+          "club": "Manchester Borough CC",
+          "changed": 1,
+          "coreDepartures": 0,
+          "placement": 0,
+          "movement": null,
+          "meanOverall": 12.100592848000005
+        },
+        {
+          "club": "Silver Spring Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 7,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.070640286285713
+        },
+        {
+          "club": "Dover Town CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 6,
+          "movement": null,
+          "meanOverall": 12.046286791428571
+        },
+        {
+          "club": "Philadelphia Northwest",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 2,
+          "movement": null,
+          "meanOverall": 11.933650993714288
+        },
+        {
+          "club": "Erie City Rovers",
+          "changed": 1,
+          "coreDepartures": 0,
+          "placement": 15,
+          "movement": {
+            "from": "Division One",
+            "to": "Championship"
+          },
+          "meanOverall": 12.088405786285715
+        }
+      ],
+      "contested": 1,
+      "availableProspects": 136,
+      "repeatAcquirers": 0
+    },
+    {
+      "month": "2027-04",
+      "nextMonth": "2027-05",
+      "lastMatch": "2027-04-25",
+      "matched": 50,
+      "champion": "Erie City Rovers",
+      "summary": {
+        "players": 900,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 0,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 0,
+        "exchanges": 0
+      },
+      "entryCount": 0,
+      "newEntrantsSigned": 0,
+      "arrivalsUnder23": 0,
+      "arrivalsMeanAge": null,
+      "changed": 0,
+      "coreDepartures": 0,
+      "originalRetained": 611,
+      "unavailable": 0,
+      "clubRows": [
+        {
+          "club": "Roanoke Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 10,
+          "movement": null,
+          "meanOverall": 12.230174710285713
+        },
+        {
+          "club": "Lynchburg Union",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 1,
+          "movement": null,
+          "meanOverall": 12.105823683999999
+        },
+        {
+          "club": "Hampden Works CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 15,
+          "movement": {
+            "from": "Division One",
+            "to": "Championship"
+          },
+          "meanOverall": 12.166060287428568
+        },
+        {
+          "club": "Frederick Forge",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 13,
+          "movement": null,
+          "meanOverall": 12.129377110285713
+        },
+        {
+          "club": "Lancaster Red Rose CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 4,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Four"
+          },
+          "meanOverall": 12.143663620571427
+        },
+        {
+          "club": "Anacostia United",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 6,
+          "movement": null,
+          "meanOverall": 12.035478939428568
+        },
+        {
+          "club": "Hagerstown Albion",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 12,
+          "movement": {
+            "from": "Division One",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.165181364
+        },
+        {
+          "club": "Asheville Highland",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 11,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division One"
+          },
+          "meanOverall": 12.08632738057143
+        },
+        {
+          "club": "Wilmington Cape CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 0,
+          "movement": null,
+          "meanOverall": 12.042818868571429
+        },
+        {
+          "club": "Sporting Brandywine",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 14,
+          "movement": null,
+          "meanOverall": 12.196509583428574
+        },
+        {
+          "club": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 7,
+          "movement": {
+            "from": "Division Three",
+            "to": "Division Two"
+          },
+          "meanOverall": 12.09410895942857
+        },
+        {
+          "club": "Norfolk Maritime",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 8,
+          "movement": {
+            "from": "Division Two",
+            "to": "Division Three"
+          },
+          "meanOverall": 12.109214709142854
+        },
+        {
+          "club": "Sporting Durham",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 16,
+          "movement": {
+            "from": "Championship",
+            "to": "Division One"
+          },
+          "meanOverall": 12.130254909142854
+        },
+        {
+          "club": "Manchester Borough CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 2,
+          "movement": null,
+          "meanOverall": 12.143279353714288
+        },
+        {
+          "club": "Silver Spring Athletic",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 9,
+          "movement": null,
+          "meanOverall": 12.103006339999999
+        },
+        {
+          "club": "Dover Town CC",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 5,
+          "movement": null,
+          "meanOverall": 12.082457600571425
+        },
+        {
+          "club": "Philadelphia Northwest",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 3,
+          "movement": {
+            "from": "Division Four",
+            "to": "Division Three"
+          },
+          "meanOverall": 11.967516080571432
+        },
+        {
+          "club": "Erie City Rovers",
+          "changed": 0,
+          "coreDepartures": 0,
+          "placement": 17,
+          "movement": null,
+          "meanOverall": 12.125615404571429
+        }
+      ],
+      "contested": 0,
+      "availableProspects": 132,
+      "repeatAcquirers": 0
+    }
+  ],
+  "initialTransition": {
+    "changed": 16,
+    "signings": 16,
+    "exchanges": 0,
+    "originalRetained": 614
+  },
+  "liveWrites": 0
+}

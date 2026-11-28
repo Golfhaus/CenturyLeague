@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "matchesChecked": 201,
+  "skipped": 3,
+  "transitionsChecked": 4,
+  "months": [
+    {
+      "month": "2027-01",
+      "matchCount": 50,
+      "changed": 1,
+      "coreDepartures": 0,
+      "under23Arrivals": 0,
+      "meanRosterAge": 22.933120243531203,
+      "under23Roster": 322,
+      "freeAgentProspects": 145,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 613
+    },
+    {
+      "month": "2027-02",
+      "matchCount": 50,
+      "changed": 0,
+      "coreDepartures": 0,
+      "under23Arrivals": 0,
+      "meanRosterAge": 23.009832572298325,
+      "under23Roster": 312,
+      "freeAgentProspects": 142,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 613
+    },
+    {
+      "month": "2027-03",
+      "matchCount": 51,
+      "changed": 2,
+      "coreDepartures": 0,
+      "under23Arrivals": 2,
+      "meanRosterAge": 23.09022644504567,
+      "under23Roster": 295,
+      "freeAgentProspects": 136,
+      "newEntrants": 4,
+      "entrantsSigned": 1,
+      "originalRetained": 611
+    },
+    {
+      "month": "2027-04",
+      "matchCount": 50,
+      "changed": 0,
+      "coreDepartures": 0,
+      "under23Arrivals": 0,
+      "meanRosterAge": 23.17238193857776,
+      "under23Roster": 282,
+      "freeAgentProspects": 132,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 611
+    }
+  ],
+  "allFollowOnChanges": 3,
+  "allFollowOnCoreDepartures": 0,
+  "allFollowOnSignings": 3,
+  "allFollowOnExchanges": 0,
+  "allFollowOnUnder23Arrivals": 2,
+  "followOnNewEntrantsSigned": 1,
+  "initialNewEntrantsSigned": 3,
+  "initialMeanRosterAge": 22.846662317895195,
+  "initialUnder23Roster": 338,
+  "entryClassPlayersOnFinalRosters": 4,
+  "groups": {
+    "promoted": {
+      "clubWindows": 16,
+      "changed": 1,
+      "meanChanges": 0.0625
+    },
+    "unchanged": {
+      "clubWindows": 40,
+      "changed": 2,
+      "meanChanges": 0.05
+    },
+    "relegated": {
+      "clubWindows": 16,
+      "changed": 0,
+      "meanChanges": 0
+    },
+    "champion": {
+      "clubWindows": 4,
+      "changed": 1,
+      "meanChanges": 0.25
+    }
+  },
+  "liveWrites": 0
+}

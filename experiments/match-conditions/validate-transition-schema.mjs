@@ -7,7 +7,7 @@ import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 const db=new PGlite({extensions:{pgcrypto}});
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role; grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')).sort();
  for(const name of migrations){try{await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));}catch(e){throw Error(name+': '+e.message);}}
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role; grant select on private.player_generation_metadata to service_role;');
  assert.equal((await db.query("select private.transition_camel_v1('{\"vertical_leap\":12,\"career_persistence\":9}'::jsonb) data")).rows[0].data.verticalLeap,12);
@@ -69,13 +69,46 @@ try{
  await db.query("insert into competitions(id,season_id,competition_category,classification,name,definition,definition_sha256,status,revision,created_by) values($1,$2,'men','competitive','Closed December test predecessor','{}',$3,'complete',1,$4)",[plan,first.seasonId,hash,actor]);
  await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-27')",[fixture2,plan,stream]);
  await db.query("insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)",[fixture2,stream,event2]);
+ const proposal2=crypto.randomUUID(),fixturePlayers=ids.slice(0,70).map((id,i)=>({id,side:i<35?0:1,secondsPlayed:2400+i,stats:{completedPasses:i%10,interceptions:i%4,points:i%3}}));
+ const acceptedAvailability=fixturePlayers.map(p=>({playerId:p.id,eligible:true}));
+ const result2={id:fixture2,playingSeconds:5400,players:fixturePlayers};
+ const resultHash=(await db.query("select encode(sha256(convert_to($1::jsonb::text,'UTF8')),'hex') data",[JSON.stringify(result2)])).rows[0].data;
+ await db.query('insert into match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5)',[proposal2,fixture2,JSON.stringify(result2),resultHash,actor]);
+ await db.query('insert into match_results(fixture_id,proposal_id,accepted_by) values($1,$2,$3)',[fixture2,proposal2,actor]);
+ await db.query('insert into private.competition_operation_events_candidate(stream_id,id,revision,actor_id,payload,previous_sha256,event_sha256,source_proposal_id) values($1,$2,2,$3,$4,$5,$5,$6)',[stream,event2,actor,JSON.stringify({accepted:{competitionId:plan,fixtureId:fixture2,resultSHA256:resultHash,teamIds:teams.slice(0,2),availability:{players:acceptedAvailability}}}),hash,proposal2]);
+ // A voided result and unrelated proposed result are not recruitment evidence.
+ const voidFixture=crypto.randomUUID(),voidEvent=crypto.randomUUID();
+ await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-26')",[voidFixture,plan,stream]);
+ await db.query('insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id,voided_by) values($1,$2,$3,$4)',[voidFixture,stream,voidEvent,crypto.randomUUID()]);
+
  await db.exec('set session_replication_role=origin');
  await db.query("insert into private.season_management_plans(id,league_key,player_pool_key,category,season_month,policy_id,policy_version,plan,opening_source,created_by) values($1,'century-league-men','century-men','men','2027-01','century-league-divisional',1,$2,$3,$4)",[jan,JSON.stringify({membership}),JSON.stringify(source2),actor]);
  // Make a retirement highly likely without altering any original stored snapshot.
  await db.query("update players set date_of_birth='1950-01-01' where id=$1",[ids[0]]);
  const oldSnapshots=(await db.query('select jsonb_agg(to_jsonb(p) order by player_id) data from player_season_snapshots p where season_id=$1',[first.seasonId])).rows[0].data;
  await db.exec('set role service_role');
+ const canonicalSource=(await db.query('select public.season_transition_source_v1($1,$2) data',[actor,jan])).rows[0].data;
+ assert.equal(canonicalSource.recruitmentMatches.length,1);assert.equal(canonicalSource.recruitmentMatches[0].fixtureId,fixture2);assert.equal(canonicalSource.recruitmentMatches[0].players.length,70);
  const quarter=await handleTransitionAction(adapter,{id:actor,role:'commissioner'},{action:'season-transition-save',id:jan});
+ assert.equal(quarter.version,'century-season-transition-v1-recruitment-candidate');
+ assert(!('recruitmentPolicy' in quarter));assert(!('recruitmentMatches' in quarter));
+ // Source snapshot integrity is rechecked on registration, including accepted statistics.
+ const savedPrivate=(await db.query('select input_snapshot,calculated from private.season_transition_rehearsals where plan_id=$1',[jan])).rows[0];
+ assert.equal(savedPrivate.calculated.recruitmentPolicy.evidence[ids[0]].clubId,teams[0]);
+ assert.deepEqual(savedPrivate.input_snapshot,canonicalSource);
+ assert.equal((await db.query('select public.season_transition_registration_status_v1($1,$2) data',[actor,jan])).rows[0].data.enabled,false);
+ await assert.rejects(db.query('select public.season_transition_register_v1($1,$2)',[actor,jan]),/not released/);
+ await db.exec("reset role;update private.season_transition_release_gate set ordinary_enabled=true where pool_key='century-men';set role service_role");
+ assert.equal((await db.query('select public.season_transition_registration_status_v1($1,$2) data',[actor,jan])).rows[0].data.enabled,true);
+ await db.exec('reset role;set session_replication_role=replica');
+ await db.query('update official_result_dispositions set voided_by=$2 where fixture_id=$1',[fixture2,crypto.randomUUID()]);
+ await db.exec('set session_replication_role=origin;set role service_role');
+ await assert.rejects(db.query('select public.season_transition_register_v1($1,$2)',[actor,jan]),/Missing accepted final match date|Canonical source changed|Incomplete canonical accepted/);
+ await db.exec('reset role;set session_replication_role=replica');
+ await db.query('update official_result_dispositions set voided_by=null where fixture_id=$1',[fixture2]);
+ await db.exec('set session_replication_role=origin;set role service_role');
+ assert.deepEqual((await db.query('select public.season_transition_source_v1($1,$2) data',[actor,jan])).rows[0].data,canonicalSource);
+
  assert(quarter.entryCount>0);assert.equal(quarter.summary.rostered,630);
  const second=(await db.query('select public.season_transition_register_v1($1,$2) data',[actor,jan])).rows[0].data;
  assert.equal(Object.keys(second.generatedPlayerIds).length,quarter.entryCount);assert.equal((await db.query('select count(*)::int n from team_season_rosters where season_id=$1',[second.seasonId])).rows[0].n,18);

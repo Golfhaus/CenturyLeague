@@ -1,0 +1,122 @@
+{
+  "scope": "independent one-window counterfactuals on fixed moderate-path inputs; not sequential alternate results",
+  "variants": [
+    {
+      "name": "lower-margins",
+      "freeAgentMargin": 0.35,
+      "exchangeMargin": 0.45
+    },
+    {
+      "name": "lower-continuity",
+      "continuityBase": 0.1,
+      "continuityUsage": 0.25,
+      "successWeight": 0.075
+    },
+    {
+      "name": "both",
+      "freeAgentMargin": 0.35,
+      "exchangeMargin": 0.45,
+      "continuityBase": 0.1,
+      "continuityUsage": 0.25,
+      "successWeight": 0.075
+    }
+  ],
+  "rows": [
+    {
+      "month": "2027-01",
+      "name": "lower-margins",
+      "changed": 9,
+      "signings": 9,
+      "exchanges": 0,
+      "under23": 5
+    },
+    {
+      "month": "2027-01",
+      "name": "lower-continuity",
+      "changed": 9,
+      "signings": 9,
+      "exchanges": 0,
+      "under23": 5
+    },
+    {
+      "month": "2027-01",
+      "name": "both",
+      "changed": 19,
+      "signings": 19,
+      "exchanges": 0,
+      "under23": 14
+    },
+    {
+      "month": "2027-02",
+      "name": "lower-margins",
+      "changed": 10,
+      "signings": 10,
+      "exchanges": 0,
+      "under23": 7
+    },
+    {
+      "month": "2027-02",
+      "name": "lower-continuity",
+      "changed": 11,
+      "signings": 11,
+      "exchanges": 0,
+      "under23": 8
+    },
+    {
+      "month": "2027-02",
+      "name": "both",
+      "changed": 20,
+      "signings": 20,
+      "exchanges": 0,
+      "under23": 14
+    },
+    {
+      "month": "2027-03",
+      "name": "lower-margins",
+      "changed": 11,
+      "signings": 11,
+      "exchanges": 0,
+      "under23": 9
+    },
+    {
+      "month": "2027-03",
+      "name": "lower-continuity",
+      "changed": 13,
+      "signings": 13,
+      "exchanges": 0,
+      "under23": 11
+    },
+    {
+      "month": "2027-03",
+      "name": "both",
+      "changed": 24,
+      "signings": 24,
+      "exchanges": 0,
+      "under23": 19
+    },
+    {
+      "month": "2027-04",
+      "name": "lower-margins",
+      "changed": 9,
+      "signings": 9,
+      "exchanges": 0,
+      "under23": 7
+    },
+    {
+      "month": "2027-04",
+      "name": "lower-continuity",
+      "changed": 9,
+      "signings": 9,
+      "exchanges": 0,
+      "under23": 7
+    },
+    {
+      "month": "2027-04",
+      "name": "both",
+      "changed": 20,
+      "signings": 20,
+      "exchanges": 0,
+      "under23": 14
+    }
+  ]
+}

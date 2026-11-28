@@ -1,6 +1,7 @@
 import {matchRPC,RequestError} from './shared.ts';
 import type {MatchDB} from './shared.ts';
 import {calculateTransition} from './season-transition.ts';
+import {moderateRecruitment} from './recruitment-evidence.ts';
 import {normalizeFullName} from '../generate-players/simulation/identity.ts';
 /** Public response deliberately excludes hidden development profiles and unsigned exit rolls. */
 function report(r:any,saved:boolean){
@@ -22,7 +23,9 @@ export async function handleTransitionAction(db:MatchDB,actor:{id:string;role:st
   if(existing)return report(existing,true);
   if(body.action==='season-transition-read')return null;
   const source=await rpc('season_transition_source_v1');
-  const calculated=await calculateTransition({...source,reservedNames:source.reservedNamePairs.map((p:[string,string])=>normalizeFullName(...p))});
+  const input={...source,reservedNames:source.reservedNamePairs.map((p:[string,string])=>normalizeFullName(...p))};
+  if(!source.founding&&(source.recruitmentModel!=='moderate-v1'||!Array.isArray(source.recruitmentMatches)||!source.recruitmentMatches.length))throw Error('Canonical accepted recruitment evidence required');
+  const calculated=await calculateTransition(input,source.founding?undefined:moderateRecruitment(input.players,source.recruitmentMatches));
   if(body.action==='season-transition-save')await rpc('season_transition_save_v1',{p_input:source,p_calculated:calculated});
   return report(calculated,body.action==='season-transition-save');
  }catch(e){if(e instanceof RequestError)throw e;throw new RequestError(e instanceof Error?e.message:'Transition failed');}

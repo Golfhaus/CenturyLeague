@@ -69,3 +69,7 @@ node --experimental-transform-types experiments/match-conditions/validate-contex
 ```
 
 Aggregate summary in repository only; private archive contains all transition receipts, compact accepted-match evidence, manifest and final journal. Full match event ledgers retained locally, not included in review archive.
+
+## Deferred coach personality and repeat-promotion history
+
+See [v3 coach willingness to experiment and divisional history](../COACH_EXPERIMENTATION_V3.md). A first promotion should not automatically imply a rebuild; repeated unsuccessful attempts to consolidate above the same boundary are stronger evidence. No executable profile or halftime changes are made in this note.

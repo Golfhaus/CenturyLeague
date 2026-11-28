@@ -33,3 +33,27 @@ The Registry stores original full coach profiles, but the canonical match-team s
 A recruitment-only repeat-boundary history prototype could be tested separately without changing the v2 match engine, provided it is explicitly versioned, uses prior accepted/finalized history as of the movement window, has a neutral missing-data case and is evaluated through a fresh sequential rehearsal. Prefer to finish the current v2/ordinary recruitment qualification without adding a new untested dimension; consider the complete trait in v3.
 
 Future qualification should test first promotion, repeated same-boundary oscillation, sustained higher-division survival, success, a coach change, missing history and different competition formats. For halftime, compare low/neutral/high willingness with matched seeds and differing deficits, quality and tactical contexts; neutral should reproduce the unmodified version, and Hold remains a valid decision. Do not alter physical workload, evidence admissibility or safety vetoes merely because a coach is experimental. Audit adoption rates, decision magnitude, competitive outcomes and potential unintended advantage over conservative coaches. Test recruitment and halftime individually, then together before release.
+
+## Evolving strategies without a dominant equilibrium (commissioner direction)
+
+Long-term coaching evolution is desirable; a universal optimal setup or progressively unbeatable champion is not. The simulation should support legitimate dynasties without guaranteeing them. Treat tactical evolution as local, evidence-based learning under uncertainty, not an optimizer with access to engine internals or counterfactual match outcomes. Coaches see their own real match evidence, available information about opponents, roster capabilities and prior decisions. They can discover different effective approaches, misunderstand short samples, or decide to retain a successful strategy. Avoid a universal imitation rule that simply copies the champion.
+
+- Distinguish relatively stable personality and footballing philosophy from mutable tactical choices; allow a coach's strategy to evolve gradually, with costs and evidence-dependent reversals rather than wholesale monthly rewrites.
+- Preserve trade-offs between tactics (e.g., aggressive pressure versus workload and exposure; direct aerial play versus possession and roster fit). Effectiveness should depend on players, opposition, conditions and execution, with credible counter-strategies. Changing an approach should not grant a direct proficiency/win bonus.
+- Use bounded recent evidence and shrink small samples; avoid permanent cumulative bonuses from past wins or championship retention. Success can justify continuity, but it is not evidence that every component of a setup is optimal. Repeated failure to consolidate can motivate exploration without making relegation an automatic rebuild.
+- Do not deliberately force championship turnover or randomize winners to satisfy a diversity target. If testing reveals a setup dominates across contexts, investigate the gameplay mechanism and its trade-offs rather than imposing an artificial title-retention penalty.
+
+### Longitudinal qualification
+
+Before enabling strategy evolution, run fixed-seed multi-season rehearsals with diverse initial coaches, roster strengths and opposing tactics; include equal-quality controls, copied league populations, different conditions and independent confirmation samples. Compare to fixed-strategy controls. Monitor:
+
+| Indicator | What to investigate |
+|---|---|
+| Tactical distributions and pairwise profile distances | Persistent collapse toward one narrow configuration, not ordinary clustering around useful tactics |
+| Head-to-head and cross-context strategy performance | A strategy or small family consistently winning against diverse opponents and roster profiles, particularly on matched-quality teams |
+| Champion retention, streak lengths, title concentration | Increases unexplained by roster quality and matchup evidence; legitimate strong clubs may repeat |
+| Evolution of coach choices and roster compatibility | Whether changes are evidence-driven, varied, sustainable and sometimes unsuccessful |
+| Response by challengers and promoted clubs | Whether credible counterplay and adaptation remain available |
+| Long-horizon competitive balance | Whether advantage compounds indefinitely as coaches learn, even after controlling for player development and recruitment |
+
+Evaluate multiple horizons (e.g., six, twelve and twenty-four monthly seasons) and compare matched starting conditions; assess uncertainty and predeclare review criteria before running. Do not set a mandatory title rotation, target exact tactical differences, guarantee any coach's success, or alter historical outcomes. Reassess trends periodically as actual seasons accumulate. Version and retain the historical coach strategy used in each match and transition, so ongoing evolution never rewrites past inputs or results.

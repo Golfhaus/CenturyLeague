@@ -1,0 +1,353 @@
+{
+  "status": "blocked",
+  "candidateSourceSHA256": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+  "initial": [
+    {
+      "case": "0",
+      "http": 200,
+      "response": {
+        "name": "v2-opening",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "expected": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "scores": [
+          82,
+          100
+        ],
+        "eventCount": 3934,
+        "simulationMs": 559.9316900000013,
+        "totalMs": 640.2961670000004,
+        "heapUsed": 17560032,
+        "rss": 0,
+        "retention": true,
+        "clockConsistent": true,
+        "passed": false
+      },
+      "clientMs": 4254
+    },
+    {
+      "case": "1",
+      "http": 200,
+      "response": {
+        "name": "v2-second",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "8f06d25fb7cac7ef413f07aea5160d27082816cd38acefc769189dadbdd0c5b9",
+        "expected": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+        "scores": [
+          100,
+          54
+        ],
+        "eventCount": 5128,
+        "simulationMs": 658.3365029999986,
+        "totalMs": 746.224334999999,
+        "heapUsed": 13199520,
+        "rss": 0,
+        "retention": true,
+        "clockConsistent": true,
+        "passed": false
+      },
+      "clientMs": 14079
+    },
+    {
+      "case": "2",
+      "http": 200,
+      "response": {
+        "name": "v1-legacy",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "07bbca7c12c6367f35131a899670d3a8f871ce9e3f25c8d8a722df7bbee14efb",
+        "expected": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+        "scores": [
+          100,
+          97
+        ],
+        "eventCount": 4966,
+        "simulationMs": 612.845121,
+        "totalMs": 681.4198359999999,
+        "heapUsed": 18364640,
+        "rss": 0,
+        "retention": false,
+        "clockConsistent": true,
+        "passed": false
+      },
+      "clientMs": 5674
+    },
+    {
+      "case": "0",
+      "http": 200,
+      "response": {
+        "name": "v2-opening",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "expected": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "scores": [
+          82,
+          100
+        ],
+        "eventCount": 3934,
+        "simulationMs": 551.5304610000003,
+        "totalMs": 633.5951690000002,
+        "heapUsed": 12565264,
+        "rss": 0,
+        "retention": true,
+        "clockConsistent": true,
+        "passed": false
+      },
+      "clientMs": 5146
+    },
+    {
+      "case": "retention",
+      "http": 200,
+      "response": {
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "retention": false,
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "passed": false
+      },
+      "clientMs": 3834
+    }
+  ],
+  "coordinateComparison": [
+    {
+      "case": "0",
+      "http": 200,
+      "response": {
+        "name": "v2-opening",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "expected": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "scores": [
+          82,
+          100
+        ],
+        "eventCount": 3934,
+        "simulationMs": 376.936952,
+        "totalMs": 461.98109900000003,
+        "heapUsed": 34175464,
+        "rss": 0,
+        "retention": false,
+        "clockConsistent": true,
+        "equivalent": true,
+        "nonCoordinateSHA256": "c181496d2c99a08b554db69a6b9c0a63b47a630ab03716a4a5fe2c8f47f5416b",
+        "expectedNonCoordinateSHA256": "c181496d2c99a08b554db69a6b9c0a63b47a630ab03716a4a5fe2c8f47f5416b",
+        "coordinateDifferences": 92,
+        "maxCoordinateDelta": 1.4210854715202004e-14,
+        "maxCoordinateULPs": 4,
+        "passed": false
+      },
+      "clientMs": 5709
+    },
+    {
+      "case": "1",
+      "http": 200,
+      "response": {
+        "name": "v2-second",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "8f06d25fb7cac7ef413f07aea5160d27082816cd38acefc769189dadbdd0c5b9",
+        "expected": "7d1a1c733549db9953734915ad7d53c76237a907af9c1e85f76424edc32907ba",
+        "scores": [
+          100,
+          54
+        ],
+        "eventCount": 5128,
+        "simulationMs": 683.418812,
+        "totalMs": 830.155178,
+        "heapUsed": 33246784,
+        "rss": 0,
+        "retention": false,
+        "clockConsistent": true,
+        "equivalent": true,
+        "nonCoordinateSHA256": "b0faa69077573c7c712e4cc5163443cb2d7016a2da6b15ced61368bb6677869f",
+        "expectedNonCoordinateSHA256": "b0faa69077573c7c712e4cc5163443cb2d7016a2da6b15ced61368bb6677869f",
+        "coordinateDifferences": 73,
+        "maxCoordinateDelta": 7.105427357601002e-15,
+        "maxCoordinateULPs": 2,
+        "passed": false
+      },
+      "clientMs": 4802
+    },
+    {
+      "case": "2",
+      "http": 200,
+      "response": {
+        "name": "v1-legacy",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "07bbca7c12c6367f35131a899670d3a8f871ce9e3f25c8d8a722df7bbee14efb",
+        "expected": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+        "scores": [
+          100,
+          97
+        ],
+        "eventCount": 4966,
+        "simulationMs": 616.5250579999993,
+        "totalMs": 802.6029629999994,
+        "heapUsed": 21434120,
+        "rss": 0,
+        "retention": true,
+        "clockConsistent": true,
+        "equivalent": true,
+        "nonCoordinateSHA256": "a60656e8d9c3de8a2a16c90f0e410c6f2312d0f65e8007647c320cb1c8ba989b",
+        "expectedNonCoordinateSHA256": "a60656e8d9c3de8a2a16c90f0e410c6f2312d0f65e8007647c320cb1c8ba989b",
+        "coordinateDifferences": 4,
+        "maxCoordinateDelta": 8.881784197001252e-16,
+        "maxCoordinateULPs": 1,
+        "passed": true
+      },
+      "clientMs": 5692
+    },
+    {
+      "case": "0",
+      "http": 200,
+      "response": {
+        "name": "v2-opening",
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "hash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "expected": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "scores": [
+          82,
+          100
+        ],
+        "eventCount": 3934,
+        "simulationMs": 532.766666,
+        "totalMs": 654.0326259999999,
+        "heapUsed": 26273616,
+        "rss": 0,
+        "retention": false,
+        "clockConsistent": true,
+        "equivalent": true,
+        "nonCoordinateSHA256": "c181496d2c99a08b554db69a6b9c0a63b47a630ab03716a4a5fe2c8f47f5416b",
+        "expectedNonCoordinateSHA256": "c181496d2c99a08b554db69a6b9c0a63b47a630ab03716a4a5fe2c8f47f5416b",
+        "coordinateDifferences": 92,
+        "maxCoordinateDelta": 1.4210854715202004e-14,
+        "maxCoordinateULPs": 4,
+        "passed": false
+      },
+      "clientMs": 5565
+    },
+    {
+      "case": "retention",
+      "http": 200,
+      "response": {
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "retention": true,
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "passed": true
+      },
+      "clientMs": 3949
+    }
+  ],
+  "pairedRetention": [
+    {
+      "http": 200,
+      "response": {
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "retention": false,
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "firstHash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "firstRetained": true,
+        "secondHash": "8f06d25fb7cac7ef413f07aea5160d27082816cd38acefc769189dadbdd0c5b9",
+        "replayHash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "exactHostedReplay": true,
+        "elapsedMs": 1924.600553,
+        "heapUsed": 22523016
+      },
+      "clientMs": 6295
+    },
+    {
+      "http": 200,
+      "response": {
+        "runtime": {
+          "deno": "supabase-edge-runtime-1.79.1 (compatible with Deno v2.1.4)",
+          "v8": "11.6.189.12",
+          "typescript": "5.1.6"
+        },
+        "retention": false,
+        "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+        "firstHash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "firstRetained": true,
+        "secondHash": "8f06d25fb7cac7ef413f07aea5160d27082816cd38acefc769189dadbdd0c5b9",
+        "replayHash": "0db938e1ecc868769029a88207d51aeba95c1d5fd0f38592c3a1332078523f81",
+        "exactHostedReplay": true,
+        "elapsedMs": 1309.759382,
+        "heapUsed": 20088360
+      },
+      "clientMs": 4625
+    }
+  ],
+  "legacyRepair": {
+    "migration": "20261128180442",
+    "isolatedChecks": 60,
+    "job": "M37",
+    "status": "accepted",
+    "attempts": 1,
+    "code": "accepted_reconciled",
+    "officialAcceptedCount": 37,
+    "journalRevision": 48,
+    "activeLease": null
+  },
+  "archivePrepared": {
+    "rows": 788832,
+    "venueYears": 90,
+    "bytes": 636253948,
+    "sha256": "93a13c2787094c0b54ad64b9215edbbf5ef84608255d71bc24d47b5becf40d0f",
+    "imported": false
+  },
+  "diagnosticEndpoint": {
+    "name": "century-v2-qualification-20261128",
+    "finalVersion": 4,
+    "disabled": true,
+    "existingEndpointsUnchanged": true
+  },
+  "productionV2Activation": false
+}

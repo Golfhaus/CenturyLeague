@@ -34,6 +34,7 @@ try{
   }
  }
  eq(scopedUpdates,6);
+ await db.exec(fs.readFileSync('supabase/migrations/20261128180442_repair_inaugural_expired_dispatch.sql','utf8'));
  const logs=[],request=()=>new Request('https://runner.test',{method:'POST',headers:{Authorization:'Bearer '+token}});
  for(const failedStage of ['claim','finish']){
   const failureDB={rpc:async name=>name==='claim_scheduled_official_v1'&&failedStage==='finish'
@@ -75,7 +76,12 @@ try{
  await rejects(()=>fenced(first,'read_official_competition_v1',{p_id:randomUUID()}),/scope|competition/);
  await rejects(()=>fenced(first,'append_operation_candidate_v1',{p_stream_id:stream,p_event:{operation:{type:'discipline'}}}),/commissioner decisions/);
  await rejects(()=>finish(first,'accepted'),/No accepted source/);
- await setClock('2026-11-04T00:03:01Z');const second=await claim();eq(second.fixtureId,first.fixtureId);check(second.leaseId!==first.leaseId);eq(second.commandId,first.commandId);
+ await setClock('2026-11-04T00:03:01Z');
+ // Exact lone expired-job deadlock: no other READY job may wake the clock.
+ await db.exec('reset role;begin');await db.query("update private.scheduled_official_jobs set next_attempt_at='2026-11-05' where id<>$1",[first.jobId]);
+ const beforeRequests=(await db.query('select count(*)::int n from net.test_requests')).rows[0].n;
+ await db.exec('select private.dispatch_scheduled_official_v1()');eq((await db.query('select count(*)::int n from net.test_requests')).rows[0].n,beforeRequests+1);
+ await db.exec('rollback;set role service_role');const second=await claim();eq(second.fixtureId,first.fixtureId);check(second.leaseId!==first.leaseId);eq(second.commandId,first.commandId);
  await rejects(()=>fenced(first,'read_official_competition_v1',{p_id:competition}),/lease/);
  await rejects(()=>finish(first),/lease/);
  await finish(second,'blocked','commissioner_review');
@@ -88,6 +94,17 @@ try{
  eq((await db.query('select count(*)::int n from public.official_result_dispositions')).rows[0].n,1);
  status=await rpc('scheduled_official_status_v1',{p_actor:actor});const accepted=status.jobs.find(j=>j.status==='accepted');check(Boolean(accepted));
  await rejects(()=>rpc('retry_scheduled_official_v1',{p_actor:actor,p_job:accepted.id,p_reason:'An accepted result must never be rerun'}),/unaccepted/);
+ // Model externally accepted result + expired active worker (the M37 state).
+ await db.exec('reset role;begin');await db.query("update private.scheduled_official_jobs set status='running' where id=$1",[accepted.id]);
+ await db.query("update private.scheduled_official_jobs set next_attempt_at='2026-11-05' where id<>$1",[accepted.id]);
+ await db.query("update private.scheduled_official_control set active_job=$1,lease_id=$2,lease_until='2026-11-04T00:00:00Z' where singleton",[accepted.id,randomUUID()]);
+ const beforeReconcile=(await db.query('select count(*)::int n from net.test_requests')).rows[0].n;
+ await db.exec('select private.dispatch_scheduled_official_v1()');
+ eq((await db.query('select status,last_code from private.scheduled_official_jobs where id=$1',[accepted.id])).rows[0],{status:'accepted',last_code:'accepted_reconciled'});
+ eq((await db.query('select active_job from private.scheduled_official_control')).rows[0].active_job,null);
+ eq((await db.query('select count(*)::int n from public.official_result_dispositions')).rows[0].n,1);
+ eq((await db.query('select count(*)::int n from net.test_requests')).rows[0].n,beforeReconcile);
+ await db.exec('rollback;set role service_role');
  const blockedAdapter={rpc:async(name,args)=>name==='scheduled_official_rpc_v1'&&args.p_rpc==='check_official_tournament_fixture_v1'?{data:null,error:{message:'Resolve the affected incident and match reviews before the next match'}}:adapter.rpc(name,args)};
  eq((await runScheduledOfficialMatch(blockedAdapter,token)).status,'blocked');
  const third=await claim();await db.exec('reset role');await db.query('update private.scheduled_official_jobs set max_attempts=attempts where id=$1',[third.jobId]);await db.exec('set role service_role');eq((await finish(third,'retry','transient_failure')).status,'failed');
@@ -102,5 +119,5 @@ try{
   const connections=[new pg.Client({connectionString:testURL}),new pg.Client({connectionString:testURL})];
   try{await Promise.all(connections.map(async c=>{await c.connect();await c.query('set role service_role');}));const replies=await Promise.all(connections.map(async c=>{const r=await rpcOn(c).rpc('claim_scheduled_official_v1',{p_token:token});if(r.error)throw Error(r.error.message);return r.data;}));eq(replies.filter(r=>r.status==='claimed').length,1);eq(replies.filter(r=>r.status==='busy').length,1);}finally{await Promise.all(connections.map(c=>c.end()));}
  }
- console.log(JSON.stringify({status:'passed',checks,database:url?'isolated PostgreSQL':'isolated PostgreSQL/WASM',liveWrites:0,concurrentClaims:Boolean(url),lostAcceptanceReplyRecovered:true,officialMatchesInDisposableDatabase:1}));
+ console.log(JSON.stringify({status:'passed',checks,database:url?'isolated PostgreSQL':'isolated PostgreSQL/WASM',liveWrites:0,concurrentClaims:Boolean(url),lostAcceptanceReplyRecovered:true,soleExpiredJobDispatch:true,acceptedJobReconciled:true,officialMatchesInDisposableDatabase:1}));
 }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();if(admin){await admin.query('drop database '+database);await admin.end();}}

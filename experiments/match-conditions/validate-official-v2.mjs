@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {competitionJSON} from '../../supabase/functions/manage-matches/simulation/competition/index.ts';
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {handleOfficialAction} from '../../supabase/functions/manage-matches/official-service.ts';
@@ -116,5 +118,11 @@ try{
  eq(lr.result.engineVersion,'0.2.0-availability-candidate');eq(lr.result.input.provenance.engineSourceSHA256,COMPETITIVE_SOURCE_SHA256);eq('weather' in lr.result.input,false);
  const ld=await legacy('official-detail');eq((await legacy('official-accept',{proposalId:lp.id,commandId:id(),expectedRevision:ld.revision})).added,true);
  await db.exec('reset role;set role authenticated');await fail(()=>db.query('select public.v2_fixture_context_v1($1,$2)',[actor.id,fixtureId]),/permission denied/);
+ // Optional portable, entirely synthetic hosted-runtime qualification fixtures.
+ // Save only after all local integration assertions have passed; never overwrite evidence.
+ if(process.env.CENTURY_HOSTED_FIXTURE_EXPORT){
+  const cases=[['v2-opening',proposal.result],['v2-second',secondResult],['v1-legacy',lr.result]].map(([name,result])=>({name,input:result.input,expectedSHA256:createHash('sha256').update(competitionJSON(result)).digest('hex'),scores:result.scores,eventCount:result.events.length}));
+  await fs.writeFile(process.env.CENTURY_HOSTED_FIXTURE_EXPORT,JSON.stringify({source:V2_SOURCE,runtime,cases}),{flag:'wx'});
+ }
  console.log(JSON.stringify({status:'passed',checks,source:V2_SOURCE,runtime:runtime.numericIsolationProbe,slots:50,conditional:series.status,v2Result:proposal.result.scores,replayExact:replay.replay.exact,liveWrites:0}));
 }finally{await db.close();}

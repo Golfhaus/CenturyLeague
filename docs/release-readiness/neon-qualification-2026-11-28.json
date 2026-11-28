@@ -1,0 +1,481 @@
+{
+  "status": "runtime-diagnostic-passed",
+  "hosted": [
+    {
+      "http": 200,
+      "response": {
+        "hostNode": "v24.22.1",
+        "result": {
+          "node": "v24.22.1",
+          "v8": "13.6.233.17-node.58",
+          "arch": "arm64",
+          "platform": "linux",
+          "execArgv": [
+            "--no-maglev",
+            "--experimental-transform-types"
+          ],
+          "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+          "rows": [
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2217.8114990000004
+            },
+            {
+              "name": "v2-second",
+              "scores": [
+                100,
+                54
+              ],
+              "events": 5128,
+              "fullHash": "b1190780d8de4ca13b6198684d4fa444e3c188f79f0c84c222c650bb4c9580db",
+              "exact": false,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 13,
+              "maxULP": 2,
+              "maxDelta": 7.105427357601002e-15,
+              "elapsedMs": 2389.277823
+            },
+            {
+              "name": "v1-legacy",
+              "scores": [
+                100,
+                97
+              ],
+              "events": 4966,
+              "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2198.2197340000002
+            },
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 1595.783632999999
+            }
+          ],
+          "firstRetained": true,
+          "repeatExact": true,
+          "elapsedMs": 8809.479979,
+          "peakRSS": 213820,
+          "passed": true
+        }
+      },
+      "clientMs": 15077
+    },
+    {
+      "http": 200,
+      "response": {
+        "hostNode": "v24.22.1",
+        "result": {
+          "node": "v24.22.1",
+          "v8": "13.6.233.17-node.58",
+          "arch": "arm64",
+          "platform": "linux",
+          "execArgv": [
+            "--no-maglev",
+            "--experimental-transform-types"
+          ],
+          "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+          "rows": [
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2207.790685
+            },
+            {
+              "name": "v2-second",
+              "scores": [
+                100,
+                54
+              ],
+              "events": 5128,
+              "fullHash": "b1190780d8de4ca13b6198684d4fa444e3c188f79f0c84c222c650bb4c9580db",
+              "exact": false,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 13,
+              "maxULP": 2,
+              "maxDelta": 7.105427357601002e-15,
+              "elapsedMs": 2301.020042
+            },
+            {
+              "name": "v1-legacy",
+              "scores": [
+                100,
+                97
+              ],
+              "events": 4966,
+              "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2194.47221
+            },
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 1606.6527670000014
+            }
+          ],
+          "firstRetained": true,
+          "repeatExact": true,
+          "elapsedMs": 8798.073848,
+          "peakRSS": 201420,
+          "passed": true
+        }
+      },
+      "clientMs": 13587
+    },
+    {
+      "http": 200,
+      "response": {
+        "hostNode": "v24.22.1",
+        "result": {
+          "node": "v24.22.1",
+          "v8": "13.6.233.17-node.58",
+          "arch": "arm64",
+          "platform": "linux",
+          "execArgv": [
+            "--no-maglev",
+            "--experimental-transform-types"
+          ],
+          "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+          "rows": [
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2204.8611889999997
+            },
+            {
+              "name": "v2-second",
+              "scores": [
+                100,
+                54
+              ],
+              "events": 5128,
+              "fullHash": "b1190780d8de4ca13b6198684d4fa444e3c188f79f0c84c222c650bb4c9580db",
+              "exact": false,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 13,
+              "maxULP": 2,
+              "maxDelta": 7.105427357601002e-15,
+              "elapsedMs": 2403.84073
+            },
+            {
+              "name": "v1-legacy",
+              "scores": [
+                100,
+                97
+              ],
+              "events": 4966,
+              "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2102.5163629999997
+            },
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 1592.2390759999998
+            }
+          ],
+          "firstRetained": true,
+          "repeatExact": true,
+          "elapsedMs": 8712.710829,
+          "peakRSS": 209596,
+          "passed": true
+        }
+      },
+      "clientMs": 13807
+    }
+  ],
+  "numeric": [
+    {
+      "http": 200,
+      "response": {
+        "hostNode": "v24.22.1",
+        "result": {
+          "node": "v24.22.1",
+          "v8": "13.6.233.17-node.58",
+          "arch": "arm64",
+          "platform": "linux",
+          "execArgv": [
+            "--no-maglev",
+            "--experimental-transform-types"
+          ],
+          "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+          "rows": [
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2302.203443
+            },
+            {
+              "name": "v2-second",
+              "scores": [
+                100,
+                54
+              ],
+              "events": 5128,
+              "fullHash": "b1190780d8de4ca13b6198684d4fa444e3c188f79f0c84c222c650bb4c9580db",
+              "exact": false,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 13,
+              "maxULP": 2,
+              "maxDelta": 7.105427357601002e-15,
+              "elapsedMs": 2413.4625709999996
+            },
+            {
+              "name": "v1-legacy",
+              "scores": [
+                100,
+                97
+              ],
+              "events": 4966,
+              "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2100.130405000001
+            },
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 1686.2230020000006
+            }
+          ],
+          "firstRetained": true,
+          "repeatExact": true,
+          "elapsedMs": 8905.48529,
+          "peakRSS": 208348,
+          "passed": true
+        }
+      },
+      "clientMs": 18273
+    },
+    {
+      "http": 200,
+      "response": {
+        "hostNode": "v24.22.1",
+        "numericIsolation": true,
+        "result": {
+          "node": "v24.22.1",
+          "v8": "13.6.233.17-node.58",
+          "arch": "arm64",
+          "platform": "linux",
+          "execArgv": [
+            "--no-maglev",
+            "--experimental-transform-types"
+          ],
+          "source": "951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7",
+          "rows": [
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2206.423087
+            },
+            {
+              "name": "v2-second",
+              "scores": [
+                100,
+                54
+              ],
+              "events": 5128,
+              "fullHash": "b1190780d8de4ca13b6198684d4fa444e3c188f79f0c84c222c650bb4c9580db",
+              "exact": false,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 13,
+              "maxULP": 2,
+              "maxDelta": 7.105427357601002e-15,
+              "elapsedMs": 2484.2868670000003
+            },
+            {
+              "name": "v1-legacy",
+              "scores": [
+                100,
+                97
+              ],
+              "events": 4966,
+              "fullHash": "334d42fef6892d33c908ff8751ff360e0e987b53bbf63483fd6d35f19789108d",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 2017.8328890000012
+            },
+            {
+              "name": "v2-opening",
+              "scores": [
+                82,
+                100
+              ],
+              "events": 3934,
+              "fullHash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+              "exact": true,
+              "equivalent": true,
+              "clockConsistent": true,
+              "differences": 0,
+              "maxULP": 0,
+              "maxDelta": 0,
+              "elapsedMs": 1588.8316649999997
+            }
+          ],
+          "firstRetained": true,
+          "repeatExact": true,
+          "elapsedMs": 8709.711843000001,
+          "peakRSS": 213004,
+          "passed": true
+        }
+      },
+      "clientMs": 14316
+    }
+  ],
+  "summary": {
+    "calls": 5,
+    "simulations": 20,
+    "exact": 15,
+    "equivalent": 20,
+    "nativeProbePassed": 1,
+    "allRetained": true,
+    "medianMs": 2201.5404614999998,
+    "minMs": 1588.8316649999997,
+    "maxMs": 2484.2868670000003,
+    "maxRSSKiB": 213820,
+    "maxULP": 2,
+    "maxDelta": 7.105427357601002e-15,
+    "clientMs": [
+      15077,
+      13587,
+      13807,
+      18273,
+      14316
+    ]
+  },
+  "diagnosticDisabledHTTP": 410,
+  "productionWrites": 0,
+  "databaseBytes": 63854259,
+  "publicAvgProposalStoredBytes": 400053,
+  "publicAvgProposalLogicalBytes": 1450214,
+  "journalEvents": 48,
+  "journalPayloadBytes": 453998
+}

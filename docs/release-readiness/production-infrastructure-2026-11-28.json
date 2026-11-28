@@ -68,5 +68,17 @@
     "diagnostic": 6
   },
   "neonComputeDeployment": 3,
-  "productionSportingWrites": 0
+  "productionSportingWrites": 0,
+  "pages": {
+    "asset": "/CenturyLeague/assets/index-DPss_LZw.js",
+    "venues": true,
+    "registrationGated": true,
+    "backendNext": false,
+    "developmentHistory": true,
+    "officialCenter": "OfficialCenter-C9vudBDs.js",
+    "distinctV2GateCaption": true,
+    "sourceCommit": "e892620ea31ee43dcbcf05f7b406ff8eca7e0170",
+    "signedInVisualInspection": false
+  },
+  "finalDatabaseBytes": 232224435
 }

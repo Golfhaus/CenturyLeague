@@ -1,0 +1,18 @@
+import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+import {contextualRecruitment,moderateRecruitment} from '../../supabase/functions/manage-matches/recruitment-evidence.ts';
+import {calculateTransition} from '../../supabase/functions/manage-matches/season-transition.ts';
+import {competitionJSON} from '../../supabase/functions/manage-matches/simulation/competition/index.ts';
+import {operationsView} from '../../supabase/functions/manage-matches/v2/operations.ts';
+const [dec,jan,cal,study]=process.argv.slice(2);const read=(d,f)=>JSON.parse(fs.readFileSync(path.join(d,f))),hash=x=>createHash('sha256').update(competitionJSON(x)).digest('hex');
+const input=read(jan,'input.json'),old=read(cal,'moderate.json'),summary=read(dec,'summary.json'),plan=read(dec,'opening.json').plan,active=new Map(operationsView(read(dec,'final-journal.json')).active.map(a=>[a.fixtureId,a]));
+const matches=summary.rows.map(row=>{const r=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dec,row.accepted.slotId+'.json.gz')))).payload.result,a=active.get(row.accepted.fixtureId);assert.equal(hash(r),a.resultSHA256);return {fixtureId:a.fixtureId,resultId:a.id,resultSHA256:a.resultSHA256,teamIds:a.teamIds,playingSeconds:r.playingSeconds,players:r.players,availability:a.availability.players};});
+const context={membership:plan.membership,stageOrder:plan.policy.stages.map(s=>s.id),stages:summary.projection.stages,moves:summary.projection.moves};const p=contextualRecruitment(input.players,matches,context);
+assert.equal(Object.keys(p.context).length,18);assert.equal(Object.keys(p.evidence).length,630);assert.equal(Object.values(p.context).filter(x=>x.movement==='promoted').length,4);assert.equal(Object.values(p.context).filter(x=>x.movement==='relegated').length,4);
+assert.deepEqual(contextualRecruitment(input.players,[...matches].reverse(),context),p);
+const r=await calculateTransition(input,p),expected=read(study,'opening-contextual.json').result;
+assert.equal(hash(r),hash(expected));assert.equal(hash(r.development),hash(old.development));assert.equal(hash(r.attrition),hash(old.attrition));
+const historical=await calculateTransition(input,moderateRecruitment(input.players,matches));assert.deepEqual(historical.transactions,old.transactions);assert.deepEqual(historical.rosters,old.rosters);
+const wrong=structuredClone(p);wrong.context[input.clubs[0].id].relativeFinish=2;await assert.rejects(calculateTransition(input,wrong),/Invalid recruitment context/);
+const missing=structuredClone(p);delete missing.context[input.clubs[0].id];await assert.rejects(calculateTransition(input,missing),/Invalid recruitment context/);
+const founding=await calculateTransition({...input,founding:true,outgoingMonth:'2026-11',nextStart:'2026-12-01',lastMatch:'2026-12-04',placements:[]},p);assert.equal(founding.transactions.length,0);
+console.log(JSON.stringify({status:'passed',acceptedMatches:matches.length,contextClubs:18,openingReplayExact:true,historicalModerateRosterAndTransactionsUnchanged:true,lifecycleIdentical:true,invalidContextRejected:true,foundingMovement:0}));

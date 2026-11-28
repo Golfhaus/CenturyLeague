@@ -1,0 +1,48 @@
+{
+  "scope": "opening-only frozen December-January sensitivity; not sequential alternate trajectories",
+  "rows": [
+    {
+      "name": "higher-disruption-cost",
+      "parameters": {
+        "changeFriction": 0.2
+      },
+      "changed": 47,
+      "signings": 47,
+      "exchanges": 0,
+      "under23Arrivals": 32
+    },
+    {
+      "name": "substantially-higher-disruption-cost",
+      "parameters": {
+        "changeFriction": 0.35
+      },
+      "changed": 41,
+      "signings": 41,
+      "exchanges": 0,
+      "under23Arrivals": 28
+    },
+    {
+      "name": "slightly-higher-margins",
+      "parameters": {
+        "freeAgentMargin": 0.45,
+        "exchangeMargin": 0.55
+      },
+      "changed": 47,
+      "signings": 47,
+      "exchanges": 0,
+      "under23Arrivals": 31
+    },
+    {
+      "name": "both",
+      "parameters": {
+        "changeFriction": 0.2,
+        "freeAgentMargin": 0.45,
+        "exchangeMargin": 0.55
+      },
+      "changed": 41,
+      "signings": 41,
+      "exchanges": 0,
+      "under23Arrivals": 27
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "initialTransition": {
+    "changed": 62,
+    "signings": 58,
+    "exchanges": 2,
+    "originalRetained": 568,
+    "coreDepartures": 0,
+    "under23Arrivals": 38,
+    "groups": {
+      "promoted": {
+        "clubWindows": 4,
+        "changed": 11,
+        "meanChanges": 2.75
+      },
+      "unchanged": {
+        "clubWindows": 10,
+        "changed": 33,
+        "meanChanges": 3.3
+      },
+      "relegated": {
+        "clubWindows": 4,
+        "changed": 18,
+        "meanChanges": 4.5
+      }
+    }
+  },
+  "matchesChecked": 203,
+  "skipped": 1,
+  "transitionsChecked": 4,
+  "months": [
+    {
+      "month": "2027-01",
+      "matchCount": 51,
+      "changed": 22,
+      "coreDepartures": 1,
+      "under23Arrivals": 12,
+      "meanRosterAge": 22.924674929332465,
+      "under23Roster": 322,
+      "freeAgentProspects": 145,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 546,
+      "maxClubChanges": 4,
+      "meanOverallChangeFromTransactions": -0.008211090000000039
+    },
+    {
+      "month": "2027-02",
+      "matchCount": 51,
+      "changed": 12,
+      "coreDepartures": 1,
+      "under23Arrivals": 7,
+      "meanRosterAge": 23.005157642965862,
+      "under23Roster": 312,
+      "freeAgentProspects": 142,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 536,
+      "maxClubChanges": 3,
+      "meanOverallChangeFromTransactions": -0.002026674095238058
+    },
+    {
+      "month": "2027-03",
+      "matchCount": 51,
+      "changed": 10,
+      "coreDepartures": 1,
+      "under23Arrivals": 5,
+      "meanRosterAge": 23.082676894596947,
+      "under23Roster": 295,
+      "freeAgentProspects": 136,
+      "newEntrants": 4,
+      "entrantsSigned": 2,
+      "originalRetained": 527,
+      "maxClubChanges": 2,
+      "meanOverallChangeFromTransactions": 0.003200861396825319
+    },
+    {
+      "month": "2027-04",
+      "matchCount": 50,
+      "changed": 6,
+      "coreDepartures": 0,
+      "under23Arrivals": 3,
+      "meanRosterAge": 23.165632158095665,
+      "under23Roster": 283,
+      "freeAgentProspects": 131,
+      "newEntrants": 0,
+      "entrantsSigned": 0,
+      "originalRetained": 522,
+      "maxClubChanges": 2,
+      "meanOverallChangeFromTransactions": 0.0013238359365078543
+    }
+  ],
+  "allFollowOnChanges": 50,
+  "allFollowOnCoreDepartures": 3,
+  "allFollowOnSignings": 36,
+  "allFollowOnExchanges": 7,
+  "allFollowOnUnder23Arrivals": 27,
+  "followOnNewEntrantsSigned": 2,
+  "initialNewEntrantsSigned": 3,
+  "initialMeanRosterAge": 22.820365296803654,
+  "initialUnder23Roster": 339,
+  "entryClassPlayersOnFinalRosters": 5,
+  "groups": {
+    "unchanged": {
+      "clubWindows": 40,
+      "changed": 21,
+      "meanChanges": 0.525
+    },
+    "promoted": {
+      "clubWindows": 16,
+      "changed": 2,
+      "meanChanges": 0.125
+    },
+    "relegated": {
+      "clubWindows": 16,
+      "changed": 27,
+      "meanChanges": 1.6875
+    },
+    "champion": {
+      "clubWindows": 4,
+      "changed": 1,
+      "meanChanges": 0.25
+    }
+  },
+  "multipleAcquisitionPlayers": 1,
+  "distinctAcquiredPlayers": 111,
+  "liveWrites": 0
+}

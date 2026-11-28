@@ -19,3 +19,30 @@ export function recruitmentEvidence(players:Player[],matches:EvidenceMatch[]):Re
  return Object.fromEntries([...accum.entries()].map(([id,n])=>{const group=groups.get(n.role)??[],rate=n.seconds?n.actions/n.seconds*3600:0,percentile=group.length?group.filter(x=>x<rate).length/group.length:.5;return [id,{clubId:n.clubId,usage:n.available?Math.min(1,n.seconds/n.available):0,performance:n.seconds?Math.max(-1,Math.min(1,2*percentile-1))*n.seconds/(n.seconds+10800):0}];}));
 }
 export function moderateRecruitment(players:Player[],matches:EvidenceMatch[]):RecruitmentPolicy{return {...MODERATE_RECRUITMENT,evidence:recruitmentEvidence(players,matches)};}
+
+/** Experimental contextual policy; release remains independent of founding registration. */
+export const CONTEXTUAL_RECRUITMENT={freeAgentMargin:.35,exchangeMargin:.45,continuityBase:.10,continuityUsage:.25,performanceWeight:.30,successWeight:.075,changeFriction:.08} as const;
+type SeasonContext={membership:Record<string,string[]>;stageOrder:string[];stages:{stageId:string;resolvedOrder?:string[][];champion?:string}[];moves:{teamId:string;from:string;to:string}[]};
+export function contextualRecruitment(players:Player[],matches:EvidenceMatch[],season:SeasonContext):RecruitmentPolicy{
+ const evidence=recruitmentEvidence(players,matches),context:NonNullable<RecruitmentPolicy['context']>={};
+ for(const stageId of season.stageOrder){
+  const members=season.membership[stageId],stage=season.stages.find(s=>s.stageId===stageId);
+  check(members&&stage,'Missing contextual stage');
+  const groups=stage!.resolvedOrder??[[stage!.champion!],members.find(id=>id!==stage!.champion)!].map(x=>Array.isArray(x)?x:[x]);
+  let offset=0;
+  for(const group of groups){const relativeFinish=1-(offset+(group.length-1)/2)/Math.max(1,members.length-1);offset+=group.length;
+   for(const clubId of group){check(members.includes(clubId)&&!context[clubId],'Invalid contextual standings');
+    const move=season.moves.find(m=>m.teamId===clubId),movement=move?(season.stageOrder.indexOf(move.to)<season.stageOrder.indexOf(move.from)?'promoted':'relegated'):'unchanged';
+    const roleNeed:Record<string,number>={};for(const role of ['defensive','central','attacking']){
+     const team=players.filter(p=>p.teamId===clubId&&calculateRoleRatings(p.ratings).bestRole===role);
+     const used=team.filter(p=>(evidence[p.id]?.usage??0)>0);
+     const observed=used.length?used.reduce((s,p)=>s+(evidence[p.id]?.performance??0),0)/used.length:0;
+     roleNeed[role]=Math.max(0,Math.min(1,.6*Math.max(0,-observed)+.4*Math.max(0,(9-team.length)/9)));
+    }
+    context[clubId]={relativeFinish,movement,roleNeed};
+   }
+  }
+  check(offset===members.length,'Incomplete contextual standings');
+ }
+ return {...CONTEXTUAL_RECRUITMENT,evidence,context};
+}

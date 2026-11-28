@@ -1,0 +1,599 @@
+{
+  "control": {
+    "summary": {
+      "players": 905,
+      "active": 900,
+      "freeAgents": 270,
+      "retired": 0,
+      "exited": 5,
+      "developed": 900,
+      "clubs": 18,
+      "rostered": 630,
+      "signings": 48,
+      "exchanges": 75
+    },
+    "changed": 186,
+    "coreLost": 52,
+    "maxClub": 22,
+    "clubRows": [
+      {
+        "name": "Roanoke Athletic",
+        "changed": 17,
+        "coreLost": 7
+      },
+      {
+        "name": "Lynchburg Union",
+        "changed": 21,
+        "coreLost": 8
+      },
+      {
+        "name": "Hampden Works CC",
+        "changed": 22,
+        "coreLost": 10
+      },
+      {
+        "name": "Frederick Forge",
+        "changed": 8,
+        "coreLost": 1
+      },
+      {
+        "name": "Lancaster Red Rose CC",
+        "changed": 18,
+        "coreLost": 8
+      },
+      {
+        "name": "Anacostia United",
+        "changed": 11,
+        "coreLost": 3
+      },
+      {
+        "name": "Hagerstown Albion",
+        "changed": 5,
+        "coreLost": 0
+      },
+      {
+        "name": "Asheville Highland",
+        "changed": 3,
+        "coreLost": 1
+      },
+      {
+        "name": "Wilmington Cape CC",
+        "changed": 12,
+        "coreLost": 2
+      },
+      {
+        "name": "Sporting Brandywine",
+        "changed": 3,
+        "coreLost": 0
+      },
+      {
+        "name": "Greensboro Crescent CC",
+        "changed": 4,
+        "coreLost": 0
+      },
+      {
+        "name": "Norfolk Maritime",
+        "changed": 12,
+        "coreLost": 2
+      },
+      {
+        "name": "Sporting Durham",
+        "changed": 13,
+        "coreLost": 3
+      },
+      {
+        "name": "Manchester Borough CC",
+        "changed": 8,
+        "coreLost": 2
+      },
+      {
+        "name": "Silver Spring Athletic",
+        "changed": 4,
+        "coreLost": 0
+      },
+      {
+        "name": "Dover Town CC",
+        "changed": 9,
+        "coreLost": 3
+      },
+      {
+        "name": "Philadelphia Northwest",
+        "changed": 6,
+        "coreLost": 0
+      },
+      {
+        "name": "Erie City Rovers",
+        "changed": 10,
+        "coreLost": 2
+      }
+    ],
+    "contested": 35
+  },
+  "variants": [
+    {
+      "name": "light",
+      "params": {
+        "freeAgentMargin": 0.35,
+        "exchangeMargin": 0.45,
+        "continuityBase": 0.15,
+        "continuityUsage": 0.35,
+        "performanceWeight": 0.2,
+        "successWeight": 0.1,
+        "changeFriction": 0.05
+      },
+      "summary": {
+        "players": 905,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 5,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 35,
+        "exchanges": 0
+      },
+      "changed": 35,
+      "coreLost": 0,
+      "maxClub": 4,
+      "clubRows": [
+        {
+          "name": "Roanoke Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lynchburg Union",
+          "changed": 4,
+          "coreLost": 0
+        },
+        {
+          "name": "Hampden Works CC",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Frederick Forge",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Lancaster Red Rose CC",
+          "changed": 3,
+          "coreLost": 0
+        },
+        {
+          "name": "Anacostia United",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Hagerstown Albion",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Asheville Highland",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Wilmington Cape CC",
+          "changed": 3,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Brandywine",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Greensboro Crescent CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Norfolk Maritime",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Durham",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Manchester Borough CC",
+          "changed": 3,
+          "coreLost": 0
+        },
+        {
+          "name": "Silver Spring Athletic",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Dover Town CC",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Philadelphia Northwest",
+          "changed": 3,
+          "coreLost": 0
+        },
+        {
+          "name": "Erie City Rovers",
+          "changed": 4,
+          "coreLost": 0
+        }
+      ],
+      "contested": 20
+    },
+    {
+      "name": "moderate",
+      "params": {
+        "freeAgentMargin": 0.55,
+        "exchangeMargin": 0.65,
+        "continuityBase": 0.25,
+        "continuityUsage": 0.5,
+        "performanceWeight": 0.2,
+        "successWeight": 0.15,
+        "changeFriction": 0.08
+      },
+      "summary": {
+        "players": 905,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 5,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 16,
+        "exchanges": 0
+      },
+      "changed": 16,
+      "coreLost": 0,
+      "maxClub": 3,
+      "clubRows": [
+        {
+          "name": "Roanoke Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lynchburg Union",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Hampden Works CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Frederick Forge",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lancaster Red Rose CC",
+          "changed": 3,
+          "coreLost": 0
+        },
+        {
+          "name": "Anacostia United",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Hagerstown Albion",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Asheville Highland",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Wilmington Cape CC",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Brandywine",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Norfolk Maritime",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Durham",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Manchester Borough CC",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Silver Spring Athletic",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Dover Town CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Philadelphia Northwest",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Erie City Rovers",
+          "changed": 1,
+          "coreLost": 0
+        }
+      ],
+      "contested": 7
+    },
+    {
+      "name": "strong",
+      "params": {
+        "freeAgentMargin": 0.75,
+        "exchangeMargin": 0.85,
+        "continuityBase": 0.35,
+        "continuityUsage": 0.65,
+        "performanceWeight": 0.2,
+        "successWeight": 0.2,
+        "changeFriction": 0.1
+      },
+      "summary": {
+        "players": 905,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 5,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 5,
+        "exchanges": 0
+      },
+      "changed": 5,
+      "coreLost": 0,
+      "maxClub": 2,
+      "clubRows": [
+        {
+          "name": "Roanoke Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lynchburg Union",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Hampden Works CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Frederick Forge",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lancaster Red Rose CC",
+          "changed": 2,
+          "coreLost": 0
+        },
+        {
+          "name": "Anacostia United",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Hagerstown Albion",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Asheville Highland",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Wilmington Cape CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Brandywine",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Norfolk Maritime",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Durham",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Manchester Borough CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Silver Spring Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Dover Town CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Philadelphia Northwest",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Erie City Rovers",
+          "changed": 0,
+          "coreLost": 0
+        }
+      ],
+      "contested": 3
+    },
+    {
+      "name": "very-strong",
+      "params": {
+        "freeAgentMargin": 0.95,
+        "exchangeMargin": 1.05,
+        "continuityBase": 0.45,
+        "continuityUsage": 0.8,
+        "performanceWeight": 0.2,
+        "successWeight": 0.25,
+        "changeFriction": 0.12
+      },
+      "summary": {
+        "players": 905,
+        "active": 900,
+        "freeAgents": 270,
+        "retired": 0,
+        "exited": 5,
+        "developed": 900,
+        "clubs": 18,
+        "rostered": 630,
+        "signings": 2,
+        "exchanges": 0
+      },
+      "changed": 2,
+      "coreLost": 0,
+      "maxClub": 1,
+      "clubRows": [
+        {
+          "name": "Roanoke Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lynchburg Union",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Hampden Works CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Frederick Forge",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Lancaster Red Rose CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Anacostia United",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Hagerstown Albion",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Asheville Highland",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Wilmington Cape CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Brandywine",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Greensboro Crescent CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Norfolk Maritime",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Sporting Durham",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Manchester Borough CC",
+          "changed": 1,
+          "coreLost": 0
+        },
+        {
+          "name": "Silver Spring Athletic",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Dover Town CC",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Philadelphia Northwest",
+          "changed": 0,
+          "coreLost": 0
+        },
+        {
+          "name": "Erie City Rovers",
+          "changed": 0,
+          "coreLost": 0
+        }
+      ],
+      "contested": 2
+    }
+  ],
+  "evidenceCount": 630,
+  "verification": "passed: canonical replay, lifecycle equality, transaction and priority reconstruction, all rosters and coaches",
+  "inputSHA256": "89763a8f99e70e741ed961fc599e34a47cd27c8024f86f094a84c9d3f0f70571",
+  "baselineSHA256": "69c08625532d52b568badabe3a1835df3ad9e9f3f2d7fd247128159383aeef11",
+  "sourceCommit": "58e83a4f22d25fdb06e66b68915a03ee2768f021"
+}

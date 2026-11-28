@@ -1,4 +1,5 @@
 // Backend-only, versioned compute boundary. No DB credentials or caller-selected RPCs cross it.
+import type {MatchDB} from '../shared.ts';
 import {competitionJSON} from '../simulation/competition/index.ts';
 import {simulateVersioned,V2_SOURCE,engineVersionFor} from './dispatch.ts';
 import {executeOperation} from './operations.ts';
@@ -21,4 +22,11 @@ export function remoteV2Execution(endpoint:string|undefined,token:string|undefin
   }catch{throw new V2TransportError();}finally{try{observe?.({event:'v2_compute',kind,requestBytes:new TextEncoder().encode(request).length,responseBytes,elapsedMs:Math.round(performance.now()-start),ok});}catch{/* Metrics do not change sporting results. */}}
  }
  return {simulate:async input=>{const r=await call('simulate',input) as MatchResult;if(!r||r.id!==input.id||r.engineVersion!==engineVersionFor(input)||competitionJSON(r.input)!==competitionJSON(input))throw new V2TransportError();return r;},accept:async j=>{const e=await call('accept',j) as OperationEvent;if(!e||e.id!==j.command.id||e.revision!==j.command.expectedRevision+1||e.actor!==j.actor.id||competitionJSON(e.operation)!==competitionJSON(j.command.operation)||e.accepted?.fixtureId!==j.result.id||competitionJSON(e.accepted?.scores)!==competitionJSON(j.result.scores))throw new V2TransportError();return e;}};
+}
+
+// Lazy lookup, once per backend action; no browser receives the credential.
+export function vaultV2Execution(db:MatchDB,observe?:(metric:ComputeMetric)=>void):V2Execution{
+ let pending:Promise<V2Execution>|undefined;
+ const load=()=>pending??=(async()=>{try{const r=await db.rpc('read_v2_compute_backend_v1',{});if(r.error||!r.data)throw Error('Unavailable');return remoteV2Execution(r.data.endpoint,r.data.token,fetch,observe);}catch{throw new V2TransportError();}})();
+ return {simulate:async input=>(await load()).simulate(input),accept:async job=>(await load()).accept(job)};
 }

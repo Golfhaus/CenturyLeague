@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.118.0/cors';
-import {remoteV2Execution} from './v2/execution.ts';
+import {vaultV2Execution} from './v2/execution.ts';
 import { handleMatchAction, RequestError } from './service.ts';
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:corsHeaders});
 function key(name:string,fallback:string):string {
@@ -25,7 +25,7 @@ export default {async fetch(req:Request):Promise<Response>{
   const text=await req.text();if(new TextEncoder().encode(text).length>65536)return json({error:'Request too large'},413);
   let body;try{body=JSON.parse(text);}catch{return json({error:'Valid JSON required'},400);}
   const admin=createClient(Deno.env.get('SUPABASE_URL')!,key('SUPABASE_SECRET_KEYS','SUPABASE_SERVICE_ROLE_KEY'),options);
-  return json(await handleMatchAction(admin,{id:user.id,role:registration.role},body,remoteV2Execution(Deno.env.get('CENTURY_V2_COMPUTE_URL'),Deno.env.get('CENTURY_V2_COMPUTE_TOKEN'),fetch,metric=>console.info(JSON.stringify(metric)))));
+  return json(await handleMatchAction(admin,{id:user.id,role:registration.role},body,vaultV2Execution(admin,metric=>console.info(JSON.stringify(metric)))));
  } catch(error) {
   if(error instanceof RequestError)return json({error:error.message},error.status);
   console.error('manage-matches request failed',error instanceof Error?error.message:'unknown');

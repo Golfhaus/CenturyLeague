@@ -1,0 +1,72 @@
+{
+  "weatherVerified": {
+    "observations": 788832,
+    "venues": 18,
+    "sourceYears": 90,
+    "mismatches": 0,
+    "sourceMetadataMatches": true,
+    "compactBytes": 167059456,
+    "sourceBytes": 188416,
+    "databaseBytes": 232167091,
+    "batches": 23
+  },
+  "bridgeSmoke": [
+    {
+      "function": "manage-matches",
+      "http": 401,
+      "authenticated": false,
+      "response": "{\"code\":\"UNAUTHORIZED_NO_AUTH_HEADER\",\"message\":\"Missing authorization header\"}"
+    },
+    {
+      "function": "run-regular-season",
+      "http": 401,
+      "authenticated": false,
+      "response": "{\"error\":\"Runner authentication required\"}"
+    },
+    {
+      "function": "century-v2-qualification-20261128",
+      "http": 401,
+      "authenticated": false,
+      "response": "{\"error\":\"Unauthorized\"}"
+    },
+    {
+      "function": "century-v2-qualification-20261128",
+      "http": 200,
+      "authenticated": true,
+      "response": {
+        "status": "passed",
+        "score": [
+          82,
+          100
+        ],
+        "events": 3934,
+        "hash": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "expected": "3d0a2a30a3e891a646825d77c490725f9a99d272509b5103bca088912d7d1232",
+        "elapsedMs": 5546
+      }
+    }
+  ],
+  "gates": {
+    "engine": false,
+    "discipline": false,
+    "foundingRegistration": false,
+    "ordinaryRegistration": false,
+    "computeConfigured": true,
+    "regularControlCount": 0
+  },
+  "legacy": {
+    "accepted": 37,
+    "revision": 48,
+    "enabled": true,
+    "paused": false
+  },
+  "edge": {
+    "manage-matches": 8,
+    "run-regular-season": 1,
+    "run-official-fixture": 2,
+    "generate-players": 6,
+    "diagnostic": 6
+  },
+  "neonComputeDeployment": 3,
+  "productionSportingWrites": 0
+}

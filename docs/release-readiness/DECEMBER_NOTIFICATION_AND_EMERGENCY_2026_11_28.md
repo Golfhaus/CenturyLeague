@@ -37,3 +37,7 @@ A temporary token-restricted, fixed-purpose diagnostic invoked two SQL RPC reque
 - Implement and qualify actual immutable makeup scheduling and verified declaration-to-hold automation if desired; no regular result is fabricated if emergency arrives before that.
 - Verify actual registered regular runner clock, concurrent claim/retry and first matchday once real December tournament predecessor is closed. No activation by date alone.
 - Keep ordinary recruitment separately gated pending qualification of true daily rounds and contextual evaluation. Per-match cost optimization remains first post-preparation priority.
+
+## Publication and additional verification
+
+Main and v2 branch code commit `bbdb74e6e95342a030fe2b46b4fac8f8a985904f`; Pages run 46211295785 build/deploy successful. Live served `index-DPd9Vx-Z.js` contains inbox and acknowledgment calls; `OfficialCenter-CmVCOjHe.js` contains makeup preview. Discipline-stress regression passed 150 checks, including actual two automated bans, atomic lost acceptance recovery, void removal, mandatory manual replacement review, and receipt-write rollback. Deployment inventory verified all expected function versions; a direct unauthenticated POST smoke of production workflow endpoints was rejected by automatic safety review because a potentially mutating runner may have side effects. No workaround attempted; used read-only deployment inventory, database permissions, gate/record read-back and isolated regression instead. This is not an authenticated live UI test.

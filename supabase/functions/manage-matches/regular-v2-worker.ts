@@ -18,6 +18,7 @@ export async function runRegularSeason(db:MatchDB,token:string,options:{clock?:(
    if(fixture.status==='superseded'){outcome='superseded';code='superseded';}
    else if(fixture.status==='voided')throw new RequestError('Voided source requires commissioner replacement');
    else if(fixture.status!=='accepted'){
+    if(fixture.eligibleCounts?.some((count:number)=>count<15))throw new RequestError('Insufficient eligible players; commissioner decision required',409);
     if(fixture.blocked)throw new RequestError('Commissioner review required',409);
     const proposal=await act({action:'official-simulate',fixtureId:claim.fixtureId}),fresh=await act({action:'official-detail'});
     await act({action:'official-accept',proposalId:proposal.id,commandId:claim.commandId,expectedRevision:fresh.revision});
@@ -25,7 +26,8 @@ export async function runRegularSeason(db:MatchDB,token:string,options:{clock?:(
   }
  }catch(e){
   const message=e instanceof Error?e.message:'';
-  if(/review required|match reviews|earlier match|incident/i.test(message)){outcome='blocked';code='commissioner_review';}
+  if(/insufficient eligible players/i.test(message)){outcome='failed';code='insufficient_eligible';}
+  else if(/review required|match reviews|earlier match|incident/i.test(message)){outcome='blocked';code='commissioner_review';}
   else if(/eligibility changed|roster|engine source|aborted|safety|voided|reopen|superseded/i.test(message)){outcome='failed';code='commissioner_recovery';}
   else if(/weather|forecast|archive/i.test(message)){outcome='retry';code='weather_unavailable';}
   else if(e instanceof RequestError&&e.status===400){outcome='failed';code='invalid_operation';}

@@ -1,3 +1,4 @@
+import CommissionerInbox from './CommissionerInbox';
 import MovementHistory from './MovementHistory';
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -256,6 +257,8 @@ function App() {
             <strong>{activeGenerator}</strong>
           </div>
         </header>
+
+        {role==='commissioner'&&<CommissionerInbox actorId={session.user.id} onReview={()=>setView('matches')}/>}
 
         {view === 'dashboard' ? (
           <>

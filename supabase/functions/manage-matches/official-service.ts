@@ -21,6 +21,8 @@ export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:stri
   const r=await matchRPC(db,'read_v2_conditions_v1',{p_actor:actor.id,p_fixture:uuid(body.fixtureId)});
   return {...r,contributions:r.psychology?[0,1].map(side=>psychologyContribution(resolveStreakSettings(r.psychology),side as 0|1)):null};
  }
+ if(body.action==='official-commissioner-inbox')return matchRPC(db,'commissioner_inbox_v1',{p_actor:actor.id});
+ if(body.action==='official-commissioner-ack')return matchRPC(db,'commissioner_notice_acknowledge_v1',{p_actor:actor.id,p_notice:body.noticeId});
  if(body.action==='official-readiness')return matchRPC(db,'official_readiness_v1',{p_actor:actor.id});
  if(body.action==='official-list')return matchRPC(db,'list_official_competitions_v1',{p_actor:actor.id});
  if(body.action==='official-regular-runner-status')return matchRPC(db,'regular_v2_status_v1',{p_actor:actor.id});

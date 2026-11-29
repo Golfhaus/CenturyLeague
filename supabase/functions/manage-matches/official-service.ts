@@ -21,12 +21,18 @@ export async function handleOfficialAction(db:MatchDB,actor:{id:string;role:stri
   const r=await matchRPC(db,'read_v2_conditions_v1',{p_actor:actor.id,p_fixture:uuid(body.fixtureId)});
   return {...r,contributions:r.psychology?[0,1].map(side=>psychologyContribution(resolveStreakSettings(r.psychology),side as 0|1)):null};
  }
+ if(body.action==='official-commissioner-push-config')return matchRPC(db,'commissioner_push_config_v1',{p_actor:actor.id});
+ if(body.action==='official-commissioner-push-test')return matchRPC(db,'commissioner_push_test_v1',{p_actor:actor.id,p_endpoint:body.endpoint});
+ if(body.action==='official-commissioner-push-status')return matchRPC(db,'commissioner_push_status_v1',{p_actor:actor.id,p_endpoint:body.endpoint});
+ if(body.action==='official-commissioner-push-subscribe')return matchRPC(db,'commissioner_push_subscribe_v1',{p_actor:actor.id,p_subscription:body.subscription});
+ if(body.action==='official-commissioner-push-unsubscribe')return matchRPC(db,'commissioner_push_unsubscribe_v1',{p_actor:actor.id,p_endpoint:body.endpoint});
  if(body.action==='official-commissioner-inbox')return matchRPC(db,'commissioner_inbox_v1',{p_actor:actor.id});
  if(body.action==='official-commissioner-ack')return matchRPC(db,'commissioner_notice_acknowledge_v1',{p_actor:actor.id,p_notice:body.noticeId});
  if(body.action==='official-readiness')return matchRPC(db,'official_readiness_v1',{p_actor:actor.id});
  if(body.action==='official-list')return matchRPC(db,'list_official_competitions_v1',{p_actor:actor.id});
  if(body.action==='official-regular-runner-status')return matchRPC(db,'regular_v2_status_v1',{p_actor:actor.id});
  if(body.action==='official-regular-runner-control')return matchRPC(db,'control_regular_v2_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_paused:body.paused,p_reason:body.reason});
+ if(body.action==='official-regular-makeup-register')return matchRPC(db,'register_regular_makeup_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_fixture:uuid(body.fixtureId),p_kickoff:body.kickoffAt,p_evidence:body.evidence});
  if(body.action==='official-regular-emergency-hold')return matchRPC(db,'regular_emergency_hold_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_fixture:uuid(body.fixtureId),p_held:body.held,p_evidence:body.evidence});
  if(body.action==='official-regular-runner-retry')return matchRPC(db,'retry_regular_v2_v1',{p_actor:actor.id,p_plan:uuid(body.planId),p_job:uuid(body.jobId),p_reason:body.reason});
  if(body.action==='official-runner-status')return matchRPC(db,'scheduled_official_status_v1',{p_actor:actor.id});

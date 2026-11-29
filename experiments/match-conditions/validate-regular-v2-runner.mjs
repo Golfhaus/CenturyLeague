@@ -14,6 +14,7 @@ import {prepareOfficialWeather} from '../../supabase/functions/manage-matches/v2
 import {simulateVersioned,V2_SOURCE} from '../../supabase/functions/manage-matches/v2/dispatch.ts';
 import {COMPETITIVE_SOURCE_SHA256,APPROVED_RECOVERY_POLICY} from '../../supabase/functions/manage-matches/simulation/competitive/index.ts';
 import {generatePlayerBatch} from '../../supabase/functions/generate-players/simulation/batch.ts';
+import {makeupPreview} from '../../apps/player-registry/src/lib/makeup-preview.ts';
 import {buildPlan} from '../../supabase/functions/manage-matches/season-format.ts';
 import {identity,load} from '../halftime-boundary/tools.mjs';
 import {qualifyStudyRuntime} from '../v2/runtime.mjs';
@@ -23,7 +24,7 @@ let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-40
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')||x.startsWith('20261129030000')||x.startsWith('20261129040000')||x.startsWith('20261129041000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -106,6 +107,45 @@ try{
  eq((await db.query('select count(*)::int n from private.official_v2_weather_pins')).rows[0].n,first.length);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,0);
  const condition=await act('official-v2-conditions',{fixtureId:first[0].id});eq(condition.weather.method,'forecast');
+ { // A real unplayed held fixture is superseded, with independently pinned new weather; rollback leaves baseline intact.
+ await db.exec('begin');
+ await clock(at(0));
+ const makeupJobs=(await status())[0].jobs;
+ const makeupTarget=makeupJobs.filter(j=>j.phase==='match'&&first.some(f=>f.id===j.fixtureId)).map(j=>({job:j,options:makeupPreview(j,makeupJobs,'2025-12','2025-12-10').filter(x=>Date.parse(x)>Date.parse(firstTime))})).find(x=>x.options.length);
+ assert.ok(makeupTarget,'a compatible December makeup date must exist');
+ const original=makeupTarget.job.fixtureId,approved=makeupTarget.options[0],evidence='Fictional declaration ended; venue availability confirmed for the approved date.';
+ const approve=(kickoffAt=approved)=>act('official-regular-makeup-register',{planId,fixtureId:original,kickoffAt,evidence});
+ await db.exec('savepoint no_hold');await fail(()=>approve(),/hold required/);await db.exec('rollback to no_hold');
+ eq((await act('official-regular-emergency-hold',{planId,fixtureId:original,held:true,evidence})).held,true);
+ await db.exec('savepoint bad_date');await fail(()=>approve(firstTime),/later than/);await db.exec('rollback to bad_date');await db.exec('savepoint bad_month');await fail(()=>approve('2026-01-01T05:00:00.000Z'),/same season/);await db.exec('rollback to bad_month');
+ const nextRelated=makeupJobs.find(j=>j.phase==='match'&&Date.parse(j.kickoffAt)>Date.parse(firstTime)&&[j.home,j.away].some(t=>[makeupTarget.job.home,makeupTarget.job.away].includes(t)));await db.exec('savepoint bad_sequence');await fail(()=>approve(nextRelated.kickoffAt),/match sequence|turnaround/);await db.exec('rollback to bad_sequence');
+ const replacement=await approve();eq(replacement.added,true);eq((await approve()).added,false);const replacementId=replacement.fixtureId;
+ eq((await status())[0].jobs.filter(j=>j.fixtureId===original).map(j=>j.status),['superseded','superseded']);
+ eq((await status())[0].jobs.filter(j=>j.fixtureId===replacementId).map(j=>j.status),['queued','queued']);
+ const before=await rpc('v2_fixture_context_v1',{p_actor:actor.id,p_fixture:replacementId});
+ eq(before.rootId,original);eq(before.fixture.kickoffAt,approved);eq(before.inheritedWeather,null);eq(before.weather,null);
+ eq((await db.query("select match_input->>'seed' seed from public.competition_fixtures where id in ($1,$2)",[original,replacementId])).rows.map(x=>x.seed),Array(2).fill(plan.slots.find(f=>f.id===original).seed));
+ eq((await db.query("select count(*)::int n from private.official_v2_weather_pins where fixture_id=$1",[original])).rows[0].n,1);
+ await db.exec('savepoint stale_hold');await fail(()=>act('official-regular-emergency-hold',{planId,fixtureId:original,held:true,evidence}),/Current official/);await db.exec('rollback to stale_hold');
+ await clock(new Date(Date.parse(approved)-20*60000).toISOString());
+ const newForecast=async()=>new Response(JSON.stringify({utc_offset_seconds:0,hourly_units:{temperature_2m:'°C',relative_humidity_2m:'%',rain:'mm',wind_speed_10m:'km/h',wind_gusts_10m:'km/h',wind_direction_10m:'°'},hourly:{time:[approved.slice(0,13)+':00'],temperature_2m:[12],relative_humidity_2m:[71],rain:[0],wind_speed_10m:[9],wind_gusts_10m:[13],wind_direction_10m:[0]}}));
+ await prepareOfficialWeather(adapter,actor,replacementId,{clock:()=>new Date(Date.parse(approved)-20*60000).toISOString(),fetcher:newForecast});
+ const fresh=await act('official-v2-conditions',{fixtureId:replacementId});eq(fresh.weather.method,'forecast');eq(fresh.weather.raw.temperatureC,12);
+ await clock(approved);
+ const proposal=await act('official-simulate',{fixtureId:replacementId});const refreshed=await act('official-detail');
+ await act('official-accept',{proposalId:proposal.id,commandId:id(),expectedRevision:refreshed.revision});
+ const acceptedMakeup=(await db.query("select d.fixture_id, m.match_date::text date from public.official_result_dispositions d join private.official_fixture_metadata m on m.fixture_id=d.fixture_id where d.fixture_id=$1",[replacementId])).rows[0];eq(acceptedMakeup.fixture_id,replacementId);eq(acceptedMakeup.date,new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(approved)));
+ // A future fixture sees the changed sporting kickoff rather than the obsolete original date.
+ const afterHistory=(await db.query("select private.v2_history_v1($1,'2030-01-01'::timestamptz) history",[replacementId])).rows[0].history;
+ eq(Date.parse(afterHistory.find(h=>h.fixtureId===replacementId).kickoffAt),Date.parse(approved));
+ const acceptedDetail=await act('official-detail');const acceptedFixture=acceptedDetail.fixtures.find(f=>f.id===replacementId);
+ await act('official-command',{commandId:id(),expectedRevision:acceptedDetail.revision,operation:{type:'correct',resultId:acceptedFixture.acceptedId,kind:'technical',reason:'Isolated makeup correction qualification'}});
+ const correctedDetail=await act('official-detail'),correctedId=id();await act('official-replace',{fixtureId:replacementId,newFixtureId:correctedId,expectedRevision:correctedDetail.revision,reason:'Isolated makeup correction qualification'});
+ const corrected=await rpc('v2_fixture_context_v1',{p_actor:actor.id,p_fixture:correctedId});eq(corrected.rootId,original);eq(corrected.fixture.kickoffAt,approved);eq(JSON.parse(corrected.inheritedWeather.payload).weather.raw.temperatureC,12);
+
+ await db.exec('rollback');await clock(at(-24));
+ }
+
  await clock(at(0));const kickoffClaim=await claim();eq(kickoffClaim.phase,'match');eq(kickoffClaim.fixtureId,first[0].id);
  await fail(()=>fenced(kickoffClaim,'append_operation_candidate_v1',{p_stream_id:stream,p_event:{operation:{type:'discipline'}}}),/cannot make commissioner decisions/);
  await fail(()=>fenced(kickoffClaim,'read_official_competition_v1',{p_id:old}),/competition scope/);
@@ -197,7 +237,7 @@ try{
  }
 
  // Dispatcher uses only fixed endpoint and stored credential, under its owner.
- await db.exec('reset role;create schema vault;create schema net;create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);create table net.test_dispatch(url text,body jsonb);create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language plpgsql as $$ begin insert into net.test_dispatch values(url,body);return 1;end $$;');
+ await db.exec('reset role;create schema vault;create schema net;create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);create table net.test_dispatch(url text,body jsonb,headers jsonb);create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language plpgsql as $$ begin insert into net.test_dispatch values(url,body,headers);return 1;end $$;');
  await db.query('insert into vault.decrypted_secrets values($1,$2)',[vaultId,token]);
  await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
  await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,1);
@@ -215,6 +255,29 @@ try{
  await db.exec('select private.dispatch_regular_v2_v1()');eq((await db.query('select count(*)::int n from net.test_dispatch')).rows[0].n,2);
  await db.exec('set role service_role');const soleRecovered=await claim();eq(soleRecovered.status,'claimed');eq(soleRecovered.jobId,sole.jobId);eq(soleRecovered.commandId,sole.commandId);assert.notEqual(soleRecovered.leaseId,sole.leaseId);checks++;
  await db.exec('reset role;rollback;set role service_role');
+
+ { // Background alerts: no real endpoints or external sends, actual SQL claims and wakeup sink.
+ await db.exec('reset role;begin;grant usage on schema vault to service_role;grant select on vault.decrypted_secrets to service_role');
+ const pushKey=id(),publicKey='A'.repeat(87),privateKey='B'.repeat(43);
+ await db.query('insert into vault.decrypted_secrets values($1,$2)',[pushKey,privateKey]);
+ await db.query("insert into private.commissioner_push_config_v1 values(true,true,$1,$2,'https://test.supabase.co/functions/v1/dispatch-commissioner-push')",[publicKey,pushKey]);
+ await db.exec('set role service_role');
+ const pushFixture=(await status())[0].jobs.find(j=>j.phase==='match'&&j.status==='queued').fixtureId, subscription={endpoint:'https://fcm.googleapis.com/fcm/send/fictional-test-only',keys:{p256dh:'D'.repeat(87),auth:'E'.repeat(22)}};
+ await db.exec('savepoint bad_role');await fail(()=>rpc('commissioner_push_subscribe_v1',{p_actor:viewer.id,p_subscription:subscription}),/Commissioner access/);await db.exec('rollback to bad_role');
+ eq((await act('official-commissioner-push-config')).publicKey,publicKey);
+ await db.exec('savepoint bad_endpoint');await fail(()=>act('official-commissioner-push-subscribe',{subscription:{...subscription,endpoint:'https://example.com/test'}}),/Unsupported/);await db.exec('rollback to bad_endpoint');
+ eq((await act('official-commissioner-push-subscribe',{subscription})).registered,true);eq((await act('official-commissioner-push-status',{endpoint:subscription.endpoint})).registered,true);
+ await act('official-regular-emergency-hold',{planId,fixtureId:pushFixture,held:true,evidence:'Isolated test declaration for notification qualification'});
+ await db.exec('reset role');assert.ok((await db.query("select count(*)::int n from net.test_dispatch where url like '%dispatch-commissioner-push'")).rows[0].n>0);checks++;await db.exec('set role service_role');
+ const newTicket=async()=>{await db.exec('reset role');await db.exec('select private.wake_commissioner_push_v1()');const token=(await db.query("select headers->>'Authorization' bearer from net.test_dispatch where url like '%dispatch-commissioner-push' order by ctid desc limit 1")).rows[0].bearer.slice(7);await db.exec('set role service_role');return token;};
+ const pushToken=await newTicket();const claimPush=(t)=>rpc('claim_commissioner_push_v1',{p_token:t});const jobs=(await claimPush(pushToken)).jobs,job=jobs.find(j=>j.noticeId.startsWith('emergency:'));assert.ok(job);checks++;await db.exec('savepoint ticket_repeat');await fail(()=>claimPush(pushToken),/authentication required/);await db.exec('rollback to ticket_repeat');
+ const completePush=(outcome,leaseId=job.leaseId,t=pushToken)=>rpc('finish_commissioner_push_v1',{p_token:t,p_subscription:job.subscriptionId,p_notice:job.noticeId,p_lease:leaseId,p_outcome:outcome});
+ eq((await completePush('sent',id())).recorded,false);eq((await completePush('retry')).recorded,true);
+ await db.query("update private.commissioner_push_deliveries_v1 set next_attempt_at=now()-interval '1 minute' where subscription_id=$1 and notice_id=$2",[job.subscriptionId,job.noticeId]);
+ const retryToken=await newTicket();assert.notEqual(pushToken,retryToken);checks++;const retry=(await claimPush(retryToken)).jobs.find(j=>j.noticeId===job.noticeId);assert.ok(retry);checks++;eq((await completePush('sent',retry.leaseId,retryToken)).recorded,true);eq((await completePush('sent',retry.leaseId,retryToken)).recorded,false);
+ eq((await act('official-commissioner-push-test',{endpoint:subscription.endpoint})).queued,true);eq((await act('official-commissioner-push-test',{endpoint:subscription.endpoint})).queued,false);const testTicket=await newTicket(),testJobs=(await claimPush(testTicket)).jobs;eq(testJobs.filter(j=>j.noticeId.startsWith('push-test:')).length,1);eq((await act('official-commissioner-push-unsubscribe',{endpoint:subscription.endpoint})).registered,false);eq((await act('official-commissioner-push-status',{endpoint:subscription.endpoint})).registered,false);
+ await db.exec('reset role;rollback;set role service_role');
+ }
  // Both championship branches verified with rollback-only controlled acceptance metadata.
  await db.exec('reset role;begin;set session_replication_role=replica');
  const champ=plan.slots.filter(s=>s.stageId==='Championship').sort((a,b)=>a.round-b.round),fakeResultIds=[];

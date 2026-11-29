@@ -24,7 +24,7 @@ let seq=0;const db=new PGlite({extensions:{pgcrypto}}),id=()=>('00000000-0000-40
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},fail=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
- const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')||x.startsWith('20261129030000')||x.startsWith('20261129040000')||x.startsWith('20261129041000')).sort();
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261103134708')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')||x.startsWith('20261129030000')||x.startsWith('20261129040000')||x.startsWith('20261129041000')||x.startsWith('20261129190000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
@@ -111,7 +111,16 @@ try{
  await db.exec('begin');
  await clock(at(0));
  const makeupJobs=(await status())[0].jobs;
- const makeupTarget=makeupJobs.filter(j=>j.phase==='match'&&first.some(f=>f.id===j.fixtureId)).map(j=>({job:j,options:makeupPreview(j,makeupJobs,'2025-12','2025-12-10').filter(x=>Date.parse(x)>Date.parse(firstTime))})).find(x=>x.options.length);
+ const absolute='2025-12-09T19:00:00-05:00';
+ eq((await db.query("select private.fixture_rest_ok_v2($1,$2) ok",[absolute,'2025-12-12T07:00:00-05:00'])).rows[0].ok,true);
+ eq((await db.query("select private.fixture_rest_ok_v2($1,$2) ok",[absolute,'2025-12-12T06:59:59-05:00'])).rows[0].ok,false);
+ eq((await db.query("select private.fixture_rest_ok_v2($1,$2) ok",['2027-03-12T19:00:00-05:00','2027-03-15T07:00:00-04:00'])).rows[0].ok,false);
+ const testSlot={homeTeamId:plan.slots[0].homeTeamId,awayTeamId:plan.slots[0].awayTeamId,startsAt:plan.slots[0].startsAt};
+ await db.exec('savepoint conflict_cross_comp');await fail(()=>db.query('select private.assert_external_fixture_rest_v2($1,$2)',[id(),JSON.stringify([testSlot])]),/another registered competition/);await db.exec('rollback to conflict_cross_comp');
+ const invalidSlots=[testSlot,{...testSlot,startsAt:new Date(Date.parse(testSlot.startsAt)+59*3600000).toISOString()}];
+ await db.exec('savepoint conflict_plan');await fail(()=>db.query('select private.assert_plan_fixture_rest_v2($1,$2)',[planId,JSON.stringify(invalidSlots)]),/60-hour/);await db.exec('rollback to conflict_plan');
+
+ const makeupTarget=makeupJobs.filter(j=>j.phase==='match'&&first.some(f=>f.id===j.fixtureId)).map(j=>({job:j,options:makeupPreview(j,makeupJobs,'2025-12','2025-12-10').filter(x=>Date.parse(x)>Date.parse(firstTime)&&new Date(x).getUTCMinutes()===0)})).find(x=>x.options.length);
  assert.ok(makeupTarget,'a compatible December makeup date must exist');
  const original=makeupTarget.job.fixtureId,approved=makeupTarget.options[0],evidence='Fictional declaration ended; venue availability confirmed for the approved date.';
  const approve=(kickoffAt=approved)=>act('official-regular-makeup-register',{planId,fixtureId:original,kickoffAt,evidence});
@@ -119,6 +128,7 @@ try{
  eq((await act('official-regular-emergency-hold',{planId,fixtureId:original,held:true,evidence})).held,true);
  await db.exec('savepoint bad_date');await fail(()=>approve(firstTime),/later than/);await db.exec('rollback to bad_date');await db.exec('savepoint bad_month');await fail(()=>approve('2026-01-01T05:00:00.000Z'),/same season/);await db.exec('rollback to bad_month');
  const nextRelated=makeupJobs.find(j=>j.phase==='match'&&Date.parse(j.kickoffAt)>Date.parse(firstTime)&&[j.home,j.away].some(t=>[makeupTarget.job.home,makeupTarget.job.away].includes(t)));await db.exec('savepoint bad_sequence');await fail(()=>approve(nextRelated.kickoffAt),/match sequence|turnaround/);await db.exec('rollback to bad_sequence');
+ const tooClose=new Date(Date.parse(nextRelated.kickoffAt)-59.99*3600000).toISOString();await db.exec('savepoint short_gap');await fail(()=>approve(tooClose),/60-hour|match sequence/);await db.exec('rollback to short_gap');
  const replacement=await approve();eq(replacement.added,true);eq((await approve()).added,false);const replacementId=replacement.fixtureId;
  eq((await status())[0].jobs.filter(j=>j.fixtureId===original).map(j=>j.status),['superseded','superseded']);
  eq((await status())[0].jobs.filter(j=>j.fixtureId===replacementId).map(j=>j.status),['queued','queued']);

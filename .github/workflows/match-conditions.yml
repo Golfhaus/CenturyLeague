@@ -8,6 +8,10 @@ on:
       - 'docs/venues/**'
       - 'docs/season-management/**'
       - 'supabase/functions/manage-matches/season-*.ts'
+      - 'supabase/functions/manage-matches/fixture-rest.ts'
+      - 'supabase/migrations/20261129190000_fixture_rest_v2.sql'
+      - 'apps/player-registry/src/lib/makeup-preview.ts'
+      - 'apps/player-registry/src/RegularSeasonRunner.tsx'
       - 'supabase/functions/manage-matches/season-calendar-v1.json'
       - 'supabase/migrations/20261126173000_season_management_v1.sql'
       - 'apps/player-registry/src/SeasonCenter.tsx'
@@ -20,6 +24,10 @@ on:
       - 'docs/venues/**'
       - 'docs/season-management/**'
       - 'supabase/functions/manage-matches/season-*.ts'
+      - 'supabase/functions/manage-matches/fixture-rest.ts'
+      - 'supabase/migrations/20261129190000_fixture_rest_v2.sql'
+      - 'apps/player-registry/src/lib/makeup-preview.ts'
+      - 'apps/player-registry/src/RegularSeasonRunner.tsx'
       - 'supabase/functions/manage-matches/season-calendar-v1.json'
       - 'supabase/migrations/20261126173000_season_management_v1.sql'
       - 'apps/player-registry/src/SeasonCenter.tsx'
@@ -41,6 +49,8 @@ jobs:
       - run: node --no-maglev experiments/match-conditions/validate.mjs
       - run: node experiments/match-conditions/validate-venues.mjs
       - run: node --experimental-transform-types experiments/match-conditions/validate-season-format.mjs
+      - run: node --experimental-transform-types experiments/match-conditions/validate-makeup-preview.mjs
+      - run: node --no-maglev --experimental-transform-types experiments/match-conditions/validate-regular-v2-runner.mjs
       - run: node --experimental-transform-types experiments/match-conditions/validate-season-registry.mjs
       - run: node experiments/match-conditions/validate-season-schema.mjs
       - run: npm run build:registry

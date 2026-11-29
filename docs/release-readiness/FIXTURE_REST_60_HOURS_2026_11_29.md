@@ -1,0 +1,17 @@
+# 60-hour minimum fixture interval and make-up registration
+
+Implements Century League Rules edition 1.2 §7.2 and Technical Apparatus §T1.3 without modifying the frozen inaugural or v2 simulation engine.
+
+- A club's consecutive kickoffs must be separated by at least 216,000 elapsed seconds. All times are compared as absolute timestamps; exactly sixty hours is legal. No weekday-specific rest rule remains in prospective regular-season planning or make-up registration.
+- The original dated December template remains available and retains all 51 reserved slots and IDs. The optional explicit stage-window calendar allows other days and kickoff times without changing the competition format; both calendars validate spacing and different-week return matches. The current approved format/registration roster limits are not expansion enablement.
+- The database independently checks proposed regular season plans and rechecks when their competition is registered/activated. It checks known exact dated fixtures in other registered plans, including effective make-up revisions, plus active non-superseded inaugural scheduling records. Registration and make-up operations serialize on a transaction lock. Independently governed formats retain their own internal rest requirements but cannot create a conflicting registered kickoff against a club's existing dated schedule.
+- Make-up date suggestions use the same elapsed-time calculation; half-hour suggestions are not an authorization and the backend accepts precise approved timestamps. The server also checks preserved sequence, separated return weeks, the administrative month, the conditional championship reserve, and external registered fixtures. The broader-review requirement for overlapping active player-pool operations remains. Existing emergency evidence, immutable supersession, same-seed behavior, fresh weather at new kickoff, deduplicated retries, job fencing and authorization remain unchanged.
+- Official exhibitions with precise kickoff timestamps must participate in the same scheduling rule. The existing ad hoc exhibition/test workflow has no separately registered exact kickoff calendar; it cannot yet validate a future official friendly. No historical or research exhibition is assigned an invented time. A dated official exhibition registration workflow must be integrated before such fixtures are scheduled.
+
+## Qualification
+
+- December 2026 workbook-derived schedule: 51 reserved fixtures, 50 guaranteed, 1 conditional; 84 adjacent club intervals; minimum 67 elapsed hours. No change to any December kickoff.
+- Isolated preview checks: 13, including exact 60-hour boundary, 59h59m59s rejection, spring-forward elapsed time, preceding/succeeding fixtures and calendar-month boundaries.
+- Versioned calendar regression: original slots exact, explicit-window calendar accepted and short gap rejected, standings/series/credits/movement checks passed.
+- Isolated runner integration: 180 checks, including SQL boundary parity, cross-competition conflict, plan conflict, formal emergency make-up, old and new weather evidence, correction, idempotency and lease fencing. Frozen v2 source fingerprint unchanged. No live sporting writes.
+- Registry typecheck and build passed. Migration and frontend staged for release review; no production migration, new official fixture, activation, or change to a live runner was performed during this task.

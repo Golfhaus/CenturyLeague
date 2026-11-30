@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import {makeupPreview} from '../../apps/player-registry/src/lib/makeup-preview.ts';
+import {sufficientFixtureRest,validateFixtureRest} from '../../supabase/functions/manage-matches/fixture-rest.ts';
 const job=(id,home,away,kickoffAt)=>({fixtureId:id,home,away,kickoffAt,phase:'match',round:1,stage:'Division One',status:'queued'});
 const target={...job('a','A','B','2026-12-09T00:00:00Z'),status:'blocked'};
 const other=job('b','A','C','2026-12-12T19:00:00Z');
 const options=makeupPreview(target,[target,other],'2026-12','2026-12-09');
-assert.ok(options.includes('2026-12-11T00:00:00.000Z'));
-assert.ok(options.every(t=>Date.parse(t)<Date.parse(other.kickoffAt)));
+assert.ok(options.includes('2026-12-10T07:00:00.000Z'));
+assert.ok(!options.includes('2026-12-10T07:30:00.000Z'));
+assert.ok(options.every(t=>Date.parse(other.kickoffAt)-Date.parse(t)>=60*3600000));
 assert.deepEqual(makeupPreview(target,[target,other],'2026-12','2026-12-12'),[]);
 const friday=job('c','B','D','2026-12-12T00:00:00Z');
 assert.ok(!makeupPreview(target,[target,friday],'2026-12','2026-12-09').includes('2026-12-10T00:00:00.000Z'));
 assert.deepEqual(makeupPreview(target,[target,other],'2026-12','2027-01-01'),[]);
-console.log(JSON.stringify({status:'passed',previewOnly:true,checks:5}));
+const prior=job('d','B','E','2026-12-06T00:00:00Z');
+assert.ok(makeupPreview(target,[target,prior,other],'2026-12','2026-12-09').every(t=>Date.parse(t)-Date.parse(prior.kickoffAt)>=60*3600000));
+const start=Date.parse('2026-12-09T19:00:00-05:00');
+assert.equal(sufficientFixtureRest(start,Date.parse('2026-12-12T07:00:00-05:00')),true);
+assert.equal(sufficientFixtureRest(start,Date.parse('2026-12-12T06:59:59-05:00')),false);
+assert.equal(sufficientFixtureRest(Date.parse('2027-03-12T19:00:00-05:00'),Date.parse('2027-03-15T07:00:00-04:00')),false); // DST spring-forward = 59 h
+assert.equal(sufficientFixtureRest(Date.parse('2027-03-12T19:00:00-05:00'),Date.parse('2027-03-15T08:00:00-04:00')),true);
+const slot=(homeTeamId,awayTeamId,startsAt)=>({homeTeamId,awayTeamId,startsAt});
+assert.throws(()=>validateFixtureRest([slot('A','B','2026-12-31T19:00:00-05:00'),slot('C','A','2027-01-02T19:00:00-05:00')]),/60-hour/);
+assert.doesNotThrow(()=>validateFixtureRest([slot('A','B','2026-12-31T19:00:00-05:00'),slot('C','A','2027-01-03T07:00:00-05:00')]));
+console.log(JSON.stringify({status:'passed',previewOnly:true,checks:13}));

@@ -1,0 +1,87 @@
+{
+  "status": "passed",
+  "qualification": "storage-only, not gameplay research",
+  "runtime": "v24.22.3",
+  "baseline": {
+    "releaseLabel": "v1.0",
+    "sourceCommit": "3bbf8814a521758252fb23bc1a52fbaa1e5573b6",
+    "protectedFiles": 64,
+    "gameplaySourceSHA256": "9513ba17bef8814027cc3408731f7d26db9c8ce8cd5a25f52c42175286db3521"
+  },
+  "evidence": {
+    "objects": 2,
+    "references": 3,
+    "compressedObjectBytes": 186
+  },
+  "weather": {
+    "syntheticHours": 8784,
+    "rawFixedBytes": 105408,
+    "packedBytes": 75180,
+    "exactRoundTrip": true,
+    "selectionParity": true,
+    "liveReadOnlySample": {
+      "hours": 168,
+      "packedBytes": 1868,
+      "bytesPerHour": 11.119047619047619,
+      "exactRoundTrip": true
+    }
+  },
+  "journal": {
+    "events": 553,
+    "incrementalBatches": 8,
+    "maxTail": 64,
+    "fullJournalBytes": 281147,
+    "checkpointBytes": 194768,
+    "scopedProjectionBeforeBytes": 5709,
+    "scopedProjectionAfterBytes": 5710,
+    "exactReducerParity": true
+  },
+  "engineEvidence": {
+    "v1": {
+      "totalBytes": 1354055,
+      "eventCount": 4896,
+      "eventBytes": 1264887,
+      "inputBytes": 67868,
+      "psychologyBytes": 0,
+      "weatherTelemetryBytes": 0,
+      "weatherInputBytes": 0,
+      "halftimeTelemetryBytes": 0,
+      "halftimeEventBytes": 0,
+      "exactHalftimeDuplication": false,
+      "otherBytes": 21281
+    },
+    "v2NoWeather": {
+      "totalBytes": 1452627,
+      "eventCount": 4898,
+      "eventBytes": 1313080,
+      "inputBytes": 68134,
+      "psychologyBytes": 2083,
+      "weatherTelemetryBytes": 0,
+      "weatherInputBytes": 0,
+      "halftimeTelemetryBytes": 48012,
+      "halftimeEventBytes": 48213,
+      "exactHalftimeDuplication": true,
+      "otherBytes": 21262
+    },
+    "v2Full": {
+      "totalBytes": 1778413,
+      "eventCount": 6150,
+      "eventBytes": 1633131,
+      "inputBytes": 72957,
+      "psychologyBytes": 2048,
+      "weatherTelemetryBytes": 1992,
+      "weatherInputBytes": 4812,
+      "halftimeTelemetryBytes": 46726,
+      "halftimeEventBytes": 46927,
+      "exactHalftimeDuplication": true,
+      "otherBytes": 21483
+    },
+    "storage": {
+      "objects": 3,
+      "references": 6,
+      "compressedObjectBytes": 523850
+    },
+    "note": "Single fixed synthetic pair; JS JSON bytes, not PostgreSQL physical storage or population estimates."
+  },
+  "rejectedFaults": 14
+}

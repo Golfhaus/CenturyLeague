@@ -11,7 +11,8 @@ export function localParts(at:Date){
  return Object.fromEntries(formatter.formatToParts(at).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
 }
 export function checkpoint(at:Date){
- const p=localParts(at); return {month:p.year+'-'+p.month+'-01',due:Number(p.day)>1||Number(p.hour)>=1};
+ const p=localParts(at); const repeated=Number(p.hour)===1 && localParts(new Date(at.getTime()+3600000)).hour==='01';
+ return {month:p.year+'-'+p.month+'-01',due:Number(p.day)>1||Number(p.hour)>=1&&!repeated};
 }
 export function overlapsMaintenance(start:Date,end:Date){
  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start)throw Error('Invalid match interval');
@@ -31,6 +32,6 @@ export function assessPopulation(pool:string,month:string,players:CheckpointPlay
   if(!ATTRIBUTE_KEYS.every(k=>Number.isFinite(p.ratings[k])&&p.ratings[k]>=1&&p.ratings[k]<=20))throw Error('Invalid baseline ratings');
   const result=advanceRatingsOneSeason(p.ratings,ageYearsOnDate(p.dateOfBirth,prior),p.profile,seed+':development:'+p.id);
   const ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(result.ratings[k]*10000)/10000])) as Ratings;
-  return {playerId:p.id,ageYears:ageYearsOnDate(p.dateOfBirth,month),ratings,roleRatings:calculateRoleRatings(ratings),breakoutAttributes:result.breakoutAttributes};
+  return {playerId:p.id,ageYears:ageYearsOnDate(p.dateOfBirth,month),ratings,roleRatings:calculateRoleRatings(ratings),overallAfter:result.overallRating,breakoutAttributes:result.breakoutAttributes};
  });
 }

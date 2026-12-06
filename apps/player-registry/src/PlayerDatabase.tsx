@@ -6,6 +6,8 @@ type PlayerRow = {
   first_name: string | null;
   last_name: string | null;
   competition_category: string | null;
+  player_database_key: string | null;
+  player_database_name: string | null;
   birthplace_city: string | null;
   birthplace_region_code: string | null;
   birthplace_country_code: string | null;
@@ -35,32 +37,59 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('men');
+  const [database, setDatabase] = useState('century-men');
+  const [databases, setDatabases] = useState<{database_key:string;display_name:string}[]>([]);
+  const [catalogError, setCatalogError] = useState('');
   const [status, setStatus] = useState(initialStatus);
   const [minOverall, setMinOverall] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
+    async function loadCatalog() {
+      if (!supabase) return;
+      const {data, error} = await supabase.from('player_databases')
+        .select('database_key,display_name').order('display_name');
+      if (cancelled) return;
+      if (error) setCatalogError(error.message);
+      else setDatabases(data ?? []);
+    }
+    void loadCatalog();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRows([]);
     async function load() {
       if (!supabase) return;
       setLoading(true);
       setError('');
-      const { data, error:queryError } = await supabase
-        .from('player_registry')
-        .select(
-          'id, first_name, last_name, competition_category, birthplace_city, birthplace_region_code, birthplace_country_code, primary_archetype, secondary_archetype, status, current_team_name, overall_rating, defensive_rating, central_rating, attacking_rating, best_role'
-        )
-        .order('overall_rating', { ascending:false })
-        .limit(5000);
-
-      setLoading(false);
-      if (queryError) {
-        setError(queryError.message);
-        return;
+      const all: PlayerRow[] = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error:queryError } = await supabase
+          .from('player_registry_scoped')
+          .select('id, first_name, last_name, competition_category, player_database_key, player_database_name, birthplace_city, birthplace_region_code, birthplace_country_code, primary_archetype, secondary_archetype, status, current_team_name, overall_rating, defensive_rating, central_rating, attacking_rating, best_role')
+          .eq('player_database_key', database)
+          .order('overall_rating', { ascending:false })
+          .order('id', { ascending:true })
+          .range(offset, offset + pageSize - 1);
+        if (cancelled) return;
+        if (queryError) {
+          setRows([]);
+          setError(queryError.message);
+          setLoading(false);
+          return;
+        }
+        all.push(...(data ?? []));
+        if ((data ?? []).length < pageSize) break;
       }
-      setRows((data ?? []) as PlayerRow[]);
+      setRows(all);
+      setLoading(false);
     }
     load();
-  }, []);
+    return () => { cancelled = true; };
+  }, [database]);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -68,22 +97,23 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
     return rows.filter((row) => {
       const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.toLowerCase();
       if (needle && !name.includes(needle)) return false;
-      if (category !== 'all' && row.competition_category !== category) return false;
       if (status !== 'all' && row.status !== status) return false;
       if (min !== null && Number.isFinite(min) && (row.overall_rating ?? 0) < min) return false;
       return true;
     });
-  }, [rows, search, category, status, minOverall]);
+  }, [rows, search, status, minOverall]);
 
   function exportCsv() {
     const headers = [
-      'Player','League','Status','Birthplace','Primary Archetype','Secondary Archetype',
+      'Player ID','Player','Database','Category','Status','Birthplace','Primary Archetype','Secondary Archetype',
       'Overall','Defensive','Central','Attacking','Best Role','Team'
     ];
     const lines = [
       headers.map(csvCell).join(','),
       ...filtered.map((row) => [
+        row.id,
         `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim(),
+        row.player_database_key,
         row.competition_category,
         row.status,
         [row.birthplace_city, row.birthplace_region_code ?? row.birthplace_country_code].filter(Boolean).join(', '),
@@ -101,7 +131,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = 'century-player-registry.csv';
+    anchor.download = `century-player-registry-${database}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -123,11 +153,9 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Player name" />
         </label>
         <label>
-          League
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="all">All</option>
-            <option value="men">Men</option>
-            <option value="women">Women</option>
+          Player database
+          <select value={database} onChange={(event) => setDatabase(event.target.value)}>
+            {databases.map(d => <option key={d.database_key} value={d.database_key}>{d.display_name}</option>)}
           </select>
         </label>
         <label>
@@ -150,7 +178,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
         </label>
       </div>
 
-      {error && <div className="notice warning">{error}</div>}
+      {(error || catalogError) && <div className="notice warning">{error || catalogError}</div>}
       {loading ? (
         <div className="table-empty">Loading player registry…</div>
       ) : filtered.length === 0 ? (
@@ -160,7 +188,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
           <table className="player-table">
             <thead>
               <tr>
-                <th>Player</th><th>League</th><th>Birthplace</th><th>Profile</th>
+                <th>Player</th><th>Database</th><th>Birthplace</th><th>Profile</th>
                 <th>OVR</th><th>DEF</th><th>CEN</th><th>ATT</th><th>Best Role</th><th>Team</th>
               </tr>
             </thead>
@@ -168,7 +196,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
               {filtered.map((row) => (
                 <tr key={row.id ?? `${row.first_name}-${row.last_name}`}>
                   <td><strong>{row.first_name} {row.last_name}</strong></td>
-                  <td className="capitalize">{row.competition_category}</td>
+                  <td className="capitalize">{row.player_database_name}</td>
                   <td>{row.birthplace_city}, {row.birthplace_region_code ?? row.birthplace_country_code}</td>
                   <td>
                     {label(row.primary_archetype)}
@@ -189,3 +217,4 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
     </section>
   );
 }
+

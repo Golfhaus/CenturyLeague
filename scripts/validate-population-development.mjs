@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {generatePlayerBatch} from '../supabase/functions/generate-players/simulation/batch.ts';
+import {handleTransitionAction} from '../supabase/functions/manage-matches/season-transition-service.ts';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+const db=new PGlite({extensions:{pgcrypto}});
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role; grant usage on schema auth to authenticated;");
+ const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')||x.startsWith('20261206090000')).sort();
+ for(const name of migrations){try{await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));}catch(e){throw Error(name+': '+e.message);}}
+ await db.exec('grant select,insert,update,delete on all tables in schema public to service_role; grant select on private.player_generation_metadata to service_role;');
+ assert.equal((await db.query("select private.transition_camel_v1('{\"vertical_leap\":12,\"career_persistence\":9}'::jsonb) data")).rows[0].data.verticalLeap,12);
+ assert.equal((await db.query("select count(*)::int n from private.season_transition_rehearsals")).rows[0].n,0);
+ const actor=crypto.randomUUID();await db.query("insert into auth.users values($1)",[actor]);await db.query("insert into app_users(user_id,role) values($1,'commissioner')",[actor]);
+ await db.exec('set role service_role');await assert.rejects(db.query('select public.season_transition_source_v1($1,$2)',[actor,crypto.randomUUID()]),/Save a season plan/);
+ await db.exec('reset role');
+ // Controlled closed predecessor evidence; canonical player, metadata, roster and receipt tables use actual migrations.
+ const prior=crypto.randomUUID(),plan=crypto.randomUUID(),fixture=crypto.randomUUID(),stream=crypto.randomUUID(),event=crypto.randomUUID();
+ const season=(await db.query("select id from seasons where competition_category='men' and season_number=1")).rows[0].id;
+ const gen=(await db.query("select active_generator_version_id id from league_state where competition_category='men'")).rows[0].id;
+ const batch=generatePlayerBatch({seed:'database-fixture',count:900,competitionCategory:'men',seasonStart:'2026-11-01',entryType:'founding_pool',entryClassLabel:'Founding Player Pool'});
+ await db.query('select public.commit_generated_players($1,$2,$3,$4,$5,$6)',[gen,season,'db-fixture',JSON.stringify(batch.players),actor,'{}']);
+ const ids=(await db.query('select id from players order by id')).rows.map(p=>p.id);
+ const teams=[],tactics=Object.fromEntries(['tempo','physicality','defensive_posture','pressure','transition_emphasis','width','aerial_emphasis','ball_risk','running_movement_emphasis','defensive_aggression'].map(k=>[k,3]));
+ const ri=crypto.randomUUID(),hash='a'.repeat(64);
+ await db.query("insert into roster_imports(id,season_id,competition_category,source_sha256,population_sha256,payload_sha256,summary) values($1,$2,'men',$3,$4,$4,'{}')",[ri,season,[hash,hash,hash],hash]);
+ for(let i=0;i<18;i++){
+  const id=crypto.randomUUID(),co=crypto.randomUUID(),name='Fixture club '+i,coach='Coach '+i;teams.push(id);
+  await db.query("insert into teams(id,name,competition_category) values($1,$2,'men')",[id,name]);
+  await db.query('insert into coaches(id,team_id,source_coach_id,name,tactical_sliders,profile) values($1,$2,$3,$4,$5,$6)',[co,id,co,coach,JSON.stringify(tactics),JSON.stringify({name:coach,coach_id:co,tactical_sliders:tactics})]);
+  await db.query('update players set current_team_id=$1 where id=any($2::uuid[])',[id,ids.slice(i*35,(i+1)*35)]);
+  await db.query('insert into team_season_rosters(season_id,team_id,coach_id,roster_import_id,match_team) values($1,$2,$3,$4,$5)',[season,id,co,ri,JSON.stringify({players:ids.slice(i*35,(i+1)*35).map(id=>({id}))})]);
+ }
+ const stages=['Championship','Division One','Division Two','Division Three','Division Four'];let offset=0;const membership=Object.fromEntries(stages.map((s,i)=>[s,teams.slice(offset,offset+=i===0?2:4)]));
+ const source={kind:'inaugural',id:prior,category:'men',complete:true};
+ // Only predecessor/scheduled match evidence is a controlled fixture, not actual tournament simulation.
+ await db.exec("create or replace function public.season_opening_source_v1(p_actor uuid,p_kind text,p_source uuid) returns jsonb language sql as $$ select jsonb_build_object('kind','inaugural','id',p_source,'category','men','complete',true) $$");
+ await db.exec("set session_replication_role=replica");
+ await db.query("insert into competitions(id,season_id,competition_category,player_database_key,classification,name,definition,definition_sha256,status,revision,created_by) values($1,$2,'men','century-men','competitive','Closed test predecessor','{}',$3,'complete',1,$4)",[prior,season,hash,actor]);
+ await db.exec("set session_replication_role=replica");
+ await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-04')",[fixture,prior,stream]);
+ await db.query("insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)",[fixture,stream,event]);
+ await db.exec("set session_replication_role=origin");
+ await db.query("insert into private.season_management_plans(id,league_key,player_pool_key,category,season_month,policy_id,policy_version,plan,opening_source,created_by) values($1,'century-league-men','century-men','men','2026-12','century-league-divisional',1,$2,$3,$4)",[plan,JSON.stringify({membership}),JSON.stringify(source),actor]);
+ const before=(await db.query('select jsonb_agg(to_jsonb(p) order by id) data from players p')).rows[0].data;
+ await db.exec('set role service_role');
+ const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
+ const request=action=>handleTransitionAction(adapter,{id:actor,role:'commissioner'},{action,id:plan});
+ const legacyInput=(await db.query('select public.season_transition_source_v1($1,$2) data',[actor,plan])).rows[0].data;
+ const legacyPreview=await request('season-transition-preview');
+ await db.exec('reset role');
+ await db.exec(await fs.readFile('supabase/migrations/20261206091000_population_development_v1.sql','utf8'));
+ await db.exec('set role service_role');
+ assert.deepEqual((await db.query('select public.season_transition_source_v1($1,$2) data',[actor,plan])).rows[0].data,legacyInput);
+ const preview=await request('season-transition-preview');assert.deepEqual(preview,legacyPreview);assert.equal(preview.summary.rostered,630);assert.equal(preview.summary.developed,900);assert.equal(preview.transactions.length,0);assert.equal(preview.saved,false);assert(!('players' in preview));assert.equal(await request('season-transition-read'),null);
+ const saved=await request('season-transition-save');assert.equal(saved.saved,true);assert.deepEqual(await request('season-transition-save'),saved);assert.deepEqual(await request('season-transition-read'),saved);await assert.rejects(db.exec('delete from private.season_transition_rehearsals'),/permission denied|immutable/);
+ await db.exec('reset role');assert.deepEqual((await db.query('select jsonb_agg(to_jsonb(p) order by id) data from players p')).rows[0].data,before);
+ await db.exec('set role service_role');await assert.rejects(db.query('select public.season_transition_register_v1($1,$2)',[actor,plan]),/not released/);
+ await db.exec("reset role;update private.season_transition_release_gate set enabled=true where pool_key='century-men';set role service_role");
+ const first=(await db.query('select public.season_transition_register_v1($1,$2) data',[actor,plan])).rows[0].data;
+ assert.deepEqual((await db.query('select public.season_transition_register_v1($1,$2) data',[actor,plan])).rows[0].data,first);
+ assert.equal((await db.query('select count(*)::int n from team_season_rosters where season_id=$1',[first.seasonId])).rows[0].n,18);
+ assert.equal((await db.query('select count(*)::int n from player_season_snapshots where season_id=$1',[first.seasonId])).rows[0].n,900);
+ assert.equal((await db.query('select count(*)::int n from retirements')).rows[0].n,0);
+ assert.equal((await db.query("select current_season_id from league_state where competition_category='men'")).rows[0].current_season_id,first.seasonId);
+ await db.exec('reset role');
+
+ const run=(await db.query('select player_database_key,assessment_month::text from development_runs where id=$1',[first.developmentRunId])).rows[0];
+ assert.equal(run.player_database_key,'century-men'); assert.equal(run.assessment_month,'2026-12-01');
+ await assert.rejects(db.query("insert into development_runs(from_season_id,to_season_id,model_version,seed,competition_category,player_database_key) values($1,$2,'1.1.0','repeat','men','century-men')",[season,first.seasonId]),/unique/);
+ assert.equal((await db.query('select count(*)::int n from development_runs')).rows[0].n,1);
+ console.log('PASS: 900 development snapshots, 630 rostered, no retirement, idempotent replay, population/month ownership');
+}finally{await db.close();}

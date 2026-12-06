@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+const base=process.env.CENTURY_BASELINE || '.';
+const db=new PGlite({extensions:{pgcrypto}});
+const sql=(q,p)=>db.query(q,p);
+const exec=q=>db.exec(q);
+const migration='20261206090000_player_database_catalog_v1.sql';
+try {
+ await exec(`create role anon; create role authenticated; create role service_role bypassrls;
+ create schema extensions; create schema auth; create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ grant usage on schema auth to authenticated,service_role;
+ alter default privileges in schema public grant all on tables to service_role;`);
+ for(const file of fs.readdirSync(path.join(base,'supabase/migrations')).sort()){
+   if(file>=migration || file>'20261101185535_competition_result_acceptance.sql') break;
+   await exec(fs.readFileSync(path.join(base,'supabase/migrations',file),'utf8'));
+ }
+ const actor='00000000-0000-4000-8000-000000000001';
+ const viewer='00000000-0000-4000-8000-000000000002';
+ await sql('insert into auth.users values($1),($2)',[actor,viewer]);
+ await sql("insert into app_users values($1,'commissioner'),($2,'viewer')",[actor,viewer]);
+ const s=(await sql("select id from seasons where competition_category='men' limit 1")).rows[0].id;
+ const c='00000000-0000-4000-8000-000000000003';
+ await sql("insert into competitions(id,season_id,competition_category,classification,name,definition,definition_sha256,created_by) values($1,$2,'men','exhibition','Test','{}','hash',$3)",[c,s,actor]);
+ const version=(await sql('select id from generator_versions limit 1')).rows[0].id;
+ const batch=(await sql("insert into generation_batches(generator_version_id,mode,requested_count,seed,competition_category) values($1,'actual',1,'test','men') returning id",[version])).rows[0].id;
+ const insertPlayer=(first,key)=>sql(`insert into players(first_name,last_name,competition_category,date_of_birth,birthplace_country_code,birthplace_country_name,height_cm,weight_kg,primary_archetype,generation_batch_id,generator_version_id,first_eligible_season_id${key?',player_database_key':''}) values($1,'Test','men','2000-01-01','US','United States',180,80,'test',$2,$3,$4${key?',$5':''}) returning id`, key?[first,batch,version,s,key]:[first,batch,version,s]);
+ const p=(await insertPlayer('Before')).rows[0].id;
+ await exec(fs.readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
+ assert.equal((await sql('select player_database_key from players where id=$1',[p])).rows[0].player_database_key,'century-men');
+ assert.equal((await sql('select player_database_key from competitions where id=$1',[c])).rows[0].player_database_key,'century-men');
+ await exec("insert into player_databases(database_key,display_name,competition_category) values('other-men','Other league','men')");
+ const after=(await insertPlayer('After')).rows[0].id;
+ assert.equal((await sql('select player_database_key from players where id=$1',[after])).rows[0].player_database_key,'century-men');
+ await assert.rejects(()=>insertPlayer('Other','other-men'),/cutover/);
+ await assert.rejects(()=>sql("update competitions set player_database_key='other-men' where id=$1",[c]),/cutover/);
+ await exec('set role service_role');
+ const preview=(await sql("select preview_player_database_combination_v1($1,'other-men','century-men') result",[actor])).rows[0].result;
+ assert.equal(preview.targetPlayers,2); assert.equal(preview.sourcePlayers,0); assert.equal(preview.executionEnabled,false);
+ await assert.rejects(()=>sql("select preview_player_database_combination_v1($1,'other-men','century-men')",[viewer]),/Commissioner/);
+ await assert.rejects(()=>sql("select preview_player_database_combination_v1($1,'century-women','century-men')",[actor]),/same category/);
+ await exec('reset role; set role authenticated');
+ await sql("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+ assert.equal((await sql('select count(*)::int n from player_databases')).rows[0].n,3);
+ await assert.rejects(()=>sql("delete from player_databases where database_key='other-men'"),/permission denied/);
+ await assert.rejects(()=>sql("select preview_player_database_combination_v1($1,'other-men','century-men')",[viewer]),/permission denied/);
+ console.log('PASS: backfill, legacy writes, nonlegacy isolation, combination preview and authorization');
+} finally { await db.close(); }

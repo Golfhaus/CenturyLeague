@@ -1,0 +1,13 @@
+# Calendar population development — implementation candidate
+
+Policy: 01:00 America/New_York on the first day of every month; reserve 00:00–03:00 ET on the first day across competitions sharing the population. Use local calendar month, not a fixed UTC hour. December's completed legacy development receipt is authoritative; never recalculate it. January is the first candidate standalone checkpoint. No December engine, ratings, or match schedule changes.
+
+The initial candidate supplies deterministic calculation primitives, an isolated 900-player test, a disabled schedule catalog, calendar receipts, a due-state projection recognizing the December legacy record, and overlap checks. **Not yet released.** No cron dispatcher or rating write path is enabled.
+
+Remaining implementation gates:
+1. Transactional immutable per-player before/after checkpoints, membership manifest, previous month continuity, stable seed and model version; lock population and all shared match/roster writers, recheck source revision, and commit each receipt atomically with ratings. Never skip a missing prior month or reuse a receipt from another population.
+2. Integrate matcher and makeup reservation with the same overlap check and explicit conservative match runtime; reconcile unaccepted or live matches before assessment. Defer and notify instead of mutating pinned match inputs.
+3. Resolve the ordinary recruitment timeline: existing policy starts recruitment after last match but before the incoming calendar month, and currently depends on freshly developed ratings. Do not silently move recruitment dates or change decisions. Preserve its current dates via a pinned preview of the next checkpoint or separately approve a new effective chronology; reconcile before January release.
+4. Change transition calculator and registration to consume the immutable calendar checkpoint; no rerating or duplicate development receipt; retirement and pool attrition remain separate. Validate full January transition including 630 rostered players, replacement eligibility and new entry class. Existing December history is preserved.
+5. Install authenticated worker + cron only when transaction and transition consumer pass isolated and hosted rollback rehearsals. Poll every minute with ET eligibility, no duplicate invocation or simultaneous population work; alert on failure, retry safely, don't run during matches. Verify calendar rollover/DST and recovery. Mark the schedule enabled only after qualification; production December is not affected.
+6. Update the authoritative Technical Apparatus at completion, preserving existing text except the revised lifecycle and scheduling provisions; record the effective date, operational confirmation and the legacy December exception.

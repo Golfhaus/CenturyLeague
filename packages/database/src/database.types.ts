@@ -24,6 +24,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      player_databases: {
+        Row: { database_key: string; display_name: string; competition_category: string; legacy_category: string | null; created_at: string }
+        Insert: { database_key: string; display_name: string; competition_category: string; legacy_category?: string | null; created_at?: string }
+        Update: { database_key?: string; display_name?: string; competition_category?: string; legacy_category?: string | null; created_at?: string }
+        Relationships: []
+      }
       venue_versions: {
         Row: VenueVersionRow
         Insert: Omit<VenueVersionRow, 'created_at' | 'founding_club_name' | 'founding_category'> & {created_at?: string; founding_club_name?: string | null; founding_category?: string | null}
@@ -268,6 +274,8 @@ export type Database = {
       }
       development_runs: {
         Row: {
+          player_database_key: string
+          assessment_month: string
           competition_category: string
           completed_at: string | null
           created_at: string
@@ -281,6 +289,8 @@ export type Database = {
           to_season_id: string
         }
         Insert: {
+          player_database_key: string
+          assessment_month?: string
           competition_category: string
           completed_at?: string | null
           created_at?: string
@@ -294,6 +304,8 @@ export type Database = {
           to_season_id: string
         }
         Update: {
+          player_database_key?: string
+          assessment_month?: string
           competition_category?: string
           completed_at?: string | null
           created_at?: string
@@ -1542,6 +1554,72 @@ export type Database = {
           },
         ]
       }
+      player_registry_scoped: {
+        Row: {
+          player_database_key: string | null
+          player_database_name: string | null
+          acceleration: number | null
+          aerial_marking: number | null
+          agility: number | null
+          anticipation: number | null
+          attacking_rating: number | null
+          awareness: number | null
+          ball_carrying: number | null
+          best_role: string | null
+          birthplace_city: string | null
+          birthplace_country_code: string | null
+          birthplace_country_name: string | null
+          birthplace_region_code: string | null
+          birthplace_region_name: string | null
+          central_rating: number | null
+          competition_category: string | null
+          composure: number | null
+          contested_possession: number | null
+          current_team_id: string | null
+          current_team_name: string | null
+          date_of_birth: string | null
+          decision_making: number | null
+          defensive_rating: number | null
+          defensive_spoiling: number | null
+          discipline: number | null
+          durability: number | null
+          evasion: number | null
+          first_name: string | null
+          ground_ball_skill: number | null
+          hand_passing: number | null
+          height_cm: number | null
+          id: string | null
+          kicking_accuracy: number | null
+          kicking_on_run: number | null
+          kicking_power: number | null
+          last_name: string | null
+          nationality_code: string | null
+          nationality_name: string | null
+          opposite_side_skill: number | null
+          overall_rating: number | null
+          preferred_side: string | null
+          primary_archetype: string | null
+          recovery: number | null
+          secondary_archetype: string | null
+          speed: number | null
+          stamina: number | null
+          status: string | null
+          strength: number | null
+          tackling: number | null
+          updated_at: string | null
+          vertical_leap: number | null
+          weight_kg: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "players_current_team_id_fkey"
+            columns: ["current_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_match_proposal_v1: {
@@ -1720,3 +1798,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

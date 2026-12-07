@@ -657,3 +657,5 @@ h1, h2, h3, h4 { margin-top: 0; }
 .notice-actions { flex-shrink:0; align-self:center; }
 #season-finalization,#season-transition,#competition-overview,#competition-discipline,#regular-runner-panel,[id^="discipline-"],[id^="runner-fixture-"] { scroll-margin-top:16px; }
 @media(max-width:700px){.notice-actions{align-self:flex-start;}.workflow-panel{padding:12px;}}
+
+.workspace-header-controls { display:grid; gap:8px; align-items:start; }

@@ -6,12 +6,16 @@ import { supabase, supabaseConfigured } from './lib/supabase';
 import GeneratePlayers from './GeneratePlayers';
 import PlayerDatabase from './PlayerDatabase';
 import Venues from './Venues';
+import {RegistryMark} from './Brand';
+import SportingDashboard from './SportingDashboard';
+import LeagueDirectory from './LeagueDirectory';
 
 const MatchCenter = lazy(() => import('./MatchCenter'));
 
+const SeasonCenter = lazy(() => import('./SeasonCenter'));
 const OfficialCenter = lazy(() => import('./OfficialCenter'));
 
-type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings';
+type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings' | 'clubs' | 'coaches' | 'history' | 'preparation';
 type NavItem = { id: View; label: string; description: string; commissionerOnly?: boolean };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
@@ -20,11 +24,15 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     { id: 'matches', label: 'Match Center', description: 'Match review, exhibitions and rehearsals' }
   ] },
   { label: 'Directory', items: [
+    { id: 'clubs', label: 'Clubs', description: 'Registered clubs and identities' },
     { id: 'database', label: 'Players', description: 'Search player populations, ratings and career status' },
-    { id: 'venues', label: 'Venues', description: 'Home grounds, geography and pitch orientations' }
+    { id: 'coaches', label: 'Coaches', description: 'Registered club coaches' },
+    { id: 'venues', label: 'Venues', description: 'Home grounds, geography and pitch orientations' },
+    { id: 'history', label: 'Historical Records', description: 'Accepted official competitive results' }
   ] },
   { label: 'Commissioner', items: [
     { id: 'inbox', label: 'Commissioner Inbox', description: 'Decisions and operational summaries', commissionerOnly: true },
+    { id: 'preparation', label: 'Season Preparation', description: 'Preview and register seasons under existing gates', commissionerOnly: true },
     { id: 'development', label: 'Recruitment & Development', description: 'Registered player movement and career changes' },
     { id: 'generate', label: 'Population Management', description: 'Authorized player generation', commissionerOnly: true },
     { id: 'settings', label: 'Technical Administration', description: 'Model information and technical administration', commissionerOnly: true }
@@ -69,7 +77,7 @@ function LoginPanel() {
   return (
     <main className="login-shell">
       <section className="login-card">
-        <p className="eyebrow">CenturyLeague</p>
+        <div className="registry-brand"><RegistryMark/><p className="eyebrow">Century League</p></div>
         <h1>Century Registry</h1>
         <p className="lede">
           The official record of Century players, clubs, competitions and sporting history.
@@ -236,7 +244,7 @@ function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div>
-          <p className="eyebrow">CenturyLeague</p>
+          <div className="registry-brand"><RegistryMark/><p className="eyebrow">Century League</p></div>
           <h1>Century Registry</h1>
         </div>
         <nav aria-label="Registry navigation">
@@ -258,7 +266,7 @@ function App() {
       <main className="main-content">
         <header className="page-header">
           <div>
-            <p className="eyebrow">Century Registry</p>
+            <div className="registry-brand mobile-brand"><RegistryMark/><p className="eyebrow">Century Registry</p></div>
             <h2>{selected.label}</h2>
             <p>{selected.description}</p>
           </div>
@@ -270,6 +278,7 @@ function App() {
 
         {selected.id === 'dashboard' ? (
           <>
+            <SportingDashboard key="dashboard" commissioner={role==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
             <section className="section-heading"><h3>Player population overview</h3><p>Established men's population · current recorded state</p></section>
             <section className="metric-grid">
               <article>
@@ -309,6 +318,12 @@ function App() {
           <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition}/></Suspense>
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={role} competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+        ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
+          <LeagueDirectory key={selected.id} mode={selected.id}/>
+        ) : selected.id === 'history' ? (
+          <SportingDashboard key='history' history commissioner={role==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
+        ) : selected.id === 'preparation' ? (
+          <Suspense fallback={<p>Loading season preparation…</p>}><SeasonCenter competition={competition} onCompetitionChange={setCompetition}/></Suspense>
         ) : selected.id === 'venues' ? (
           <Venues />
         ) : selected.id === 'generate' ? (
@@ -335,4 +350,5 @@ function App() {
 }
 
 export default App;
+
 

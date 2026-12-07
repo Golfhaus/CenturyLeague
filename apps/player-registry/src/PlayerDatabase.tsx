@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase';
+import {ClubBadge,PortraitPlaceholder} from './Brand';
 
 type PlayerRow = {
   id: string | null;
@@ -197,7 +198,7 @@ export default function PlayerDatabase({initialStatus='active',database:controll
             <tbody>
               {filtered.map((row) => (
                 <tr key={row.id ?? `${row.first_name}-${row.last_name}`}>
-                  <td><span className="player-identity"><span className="portrait-placeholder" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="11" r="6" fill="currentColor"/><path d="M3 32v-3a13 13 0 0 1 26 0v3z" fill="currentColor"/></svg></span><strong>{row.first_name} {row.last_name}</strong></span></td>
+                  <td><span className="player-identity"><PortraitPlaceholder club={row.current_team_name} branded={row.player_database_key==='century-men'}/><strong>{row.first_name} {row.last_name}</strong></span></td>
                   <td className="capitalize">{row.player_database_name}</td>
                   <td>{row.birthplace_city}, {row.birthplace_region_code ?? row.birthplace_country_code}</td>
                   <td>
@@ -209,7 +210,7 @@ export default function PlayerDatabase({initialStatus='active',database:controll
                   <td>{row.central_rating}</td>
                   <td>{row.attacking_rating}</td>
                   <td className="capitalize">{row.best_role}</td>
-                  <td>{row.current_team_name ?? (row.status==='retired'?'Retired':row.status==='exited_pool'?'Exited pool':'Free agent')}</td>
+                  <td>{row.current_team_name ? <ClubBadge name={row.current_team_name} branded={row.player_database_key==='century-men'}/> : (row.status==='retired'?'Retired':row.status==='exited_pool'?'Exited pool':'Free agent')}</td>
                 </tr>
               ))}
             </tbody>
@@ -219,5 +220,6 @@ export default function PlayerDatabase({initialStatus='active',database:controll
     </section>
   );
 }
+
 
 

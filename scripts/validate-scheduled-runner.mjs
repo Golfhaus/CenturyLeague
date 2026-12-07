@@ -119,5 +119,31 @@ try{
   const connections=[new pg.Client({connectionString:testURL}),new pg.Client({connectionString:testURL})];
   try{await Promise.all(connections.map(async c=>{await c.connect();await c.query('set role service_role');}));const replies=await Promise.all(connections.map(async c=>{const r=await rpcOn(c).rpc('claim_scheduled_official_v1',{p_token:token});if(r.error)throw Error(r.error.message);return r.data;}));eq(replies.filter(r=>r.status==='claimed').length,1);eq(replies.filter(r=>r.status==='busy').length,1);}finally{await Promise.all(connections.map(c=>c.end()));}
  }
- console.log(JSON.stringify({status:'passed',checks,database:url?'isolated PostgreSQL':'isolated PostgreSQL/WASM',liveWrites:0,concurrentClaims:Boolean(url),lostAcceptanceReplyRecovered:true,soleExpiredJobDispatch:true,acceptedJobReconciled:true,officialMatchesInDisposableDatabase:1}));
+ // Qualify the new viewer bracket against the actual inaugural fixture and
+ // journal used above. Only unrelated regular-season/profile dependencies are
+ // minimal test schema stubs; the tournament routing is the real algorithm.
+ await db.exec('reset role');
+ const priorBracket=(await db.query('select public.read_official_tournament_v1($1,$2) data',[actor,competition])).rows[0].data;
+ await db.exec(`alter table public.competitions add column player_database_key text default 'century-men';
+ alter table public.seasons add column label text default 'November 2026';
+ create table public.registry_account_roles_v1(user_id uuid,role text);
+ create table public.players(id uuid,player_database_key text);
+ create table private.season_management_plans(id uuid,league_key text,player_pool_key text,category text,season_month text,policy_id text,policy_version int,plan jsonb);
+ create table private.season_movement_finalizations(plan_id uuid,result_snapshot jsonb,public_draws jsonb);
+ create table private.regular_v2_jobs(fixture_id uuid,plan_id uuid,kickoff_at timestamptz,status text,phase text);
+ create table private.regular_v2_control(plan_id uuid,enabled bool,paused bool);
+ create function private.regular_emergency_held_v1(uuid) returns bool language sql as $$select false$$;`);
+ const reader=fs.readFileSync('supabase/migrations/20261207160000_registry_club_coach_profiles_v1.sql','utf8').split('-- Qualitative descriptions')[0];
+ await db.exec(reader);
+ await db.exec(fs.readFileSync('supabase/migrations/20261207170000_registry_competition_reference_v1.sql','utf8'));
+ eq((await db.query('select public.read_official_tournament_v1($1,$2) data',[actor,competition])).rows[0].data,priorBracket);
+ const viewer=randomUUID();await db.query("insert into public.app_users values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1 values($1,'viewer')",[viewer]);
+ await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+ const view=(await db.query('select public.registry_competition_profile_v1($1) data',[competition])).rows[0].data;
+ eq(view.bracket.slots.length,39);eq(view.bracket.slots.map(s=>[s.code,s.status,s.teamIds]),priorBracket.slots.map(s=>[s.code,s.status,s.teamIds]));
+ check(view.bracket.slots.some(s=>s.status==='awaiting-results'));check(!JSON.stringify(view).includes('entryRosters'));
+ await rejects(()=>db.query('select private.registry_inaugural_projection_v1($1)',[competition]),/permission denied/);
+ await rejects(()=>db.query('select public.read_official_tournament_v1($1,$2)',[actor,competition]),/permission denied/);
+ await db.exec('reset role');
+ console.log(JSON.stringify({status:'passed',checks,database:url?'isolated PostgreSQL':'isolated PostgreSQL/WASM',liveWrites:0,concurrentClaims:Boolean(url),lostAcceptanceReplyRecovered:true,soleExpiredJobDispatch:true,acceptedJobReconciled:true,officialMatchesInDisposableDatabase:1,viewerBracketProjection:true}));
 }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();if(admin){await admin.query('drop database '+database);await admin.end();}}

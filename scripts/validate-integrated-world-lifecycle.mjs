@@ -1,7 +1,7 @@
 import {handleOfficialAction} from '../supabase/functions/manage-matches/official-service.ts';
 import {runRegularSeason} from '../supabase/functions/manage-matches/regular-v2-worker.ts';
 import {runWorldProgression} from '../supabase/functions/manage-matches/world-progression-worker.ts';
-import {buildPlan} from '../supabase/functions/manage-matches/season-format.ts';
+import {buildPlan,projectSeason} from '../supabase/functions/manage-matches/season-format.ts';
 import {runAutonomousCompetitions} from '../supabase/functions/manage-matches/autonomous-competition-worker.ts';
 import {assessPopulation} from '../supabase/functions/manage-matches/population-calendar.ts';
 import assert from 'node:assert/strict';
@@ -166,17 +166,18 @@ try{
  await db.exec('reset role');
  // Integrate the calendar dispatcher/window guards with the Registry role and
  // notice migrations in actual migration order. The database is still isolated.
- for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql','20261207140000_registry_world_qualification_reconciliation_v1.sql']){
+ for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql','20261207140000_registry_world_qualification_reconciliation_v1.sql','20261207150000_registry_player_profiles_v1.sql','20261207160000_registry_club_coach_profiles_v1.sql','20261207170000_registry_competition_reference_v1.sql']){
   await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  }
 
+ const viewer=crypto.randomUUID();await db.query('insert into auth.users values($1)',[viewer]);await db.query("insert into public.app_users(user_id,role) values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1(user_id,role) values($1,'viewer')",[viewer]);
  // Only the disposable SQL clock and Vault schema are substituted. No host
  // endpoints are invoked. All transition and activation RPCs remain real.
  await db.exec("create schema vault;create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);");
  const clock='2027-01-01T06:01:00Z';
  await db.exec("create function private.qualification_now() returns timestamptz language sql stable as $$select current_setting('qualification.clock')::timestamptz$$");
  await db.query("select set_config('qualification.clock',$1,false)",[clock]);
- for(const name of ['world_progression_work_v1','world_progression_step_v1','world_progression_record_v1','world_progression_record_v2','world_population_record_v2','world_competition_work_v1','world_competition_step_v1','world_competition_record_v1','world_competition_record_v2','registry_world_progression_status_v1','registry_autonomous_status_v1','v2_fixture_context_v1','v2_weather_candidates_v1','v2_save_weather_v1','v2_pin_official_input_v1']){
+ for(const name of ['world_progression_work_v1','world_progression_step_v1','world_progression_record_v1','world_progression_record_v2','world_population_record_v2','world_competition_work_v1','world_competition_step_v1','world_competition_record_v1','world_competition_record_v2','registry_world_progression_status_v1','registry_autonomous_status_v1','registry_upcoming_fixtures_v1','v2_fixture_context_v1','v2_weather_candidates_v1','v2_save_weather_v1','v2_pin_official_input_v1']){
   const def=(await db.query("select pg_get_functiondef(p.oid) def from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=$1",[name])).rows[0].def;
   await db.exec(def.replace(/\bnow\(\)/g,'private.qualification_now()'));
  }
@@ -220,6 +221,19 @@ try{
  assert.equal(activated.find(x=>x.scopeId===jan&&x.stage==='activate')?.outcome,'completed',JSON.stringify(activated));
  assert.equal((await db.query('select status from competitions where id=$1',[jan])).rows[0].status,'active');
  assert.equal((await db.query('select count(*)::int n from private.regular_v2_jobs where plan_id=$1',[jan])).rows[0].n,100);
+ await db.exec('reset role;set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+ const upcoming=(await db.query('select public.registry_upcoming_fixtures_v1(12) data')).rows[0].data;
+ assert.equal(upcoming.length,12);assert(upcoming.every(x=>x.competition_id===jan&&x.sport_status==='Scheduled'));assert(!JSON.stringify(upcoming).includes('token'));
+ await db.exec('reset role');await db.query('update private.regular_v2_control set paused=true where plan_id=$1',[jan]);await db.exec('set role authenticated');
+ assert((await db.query('select public.registry_upcoming_fixtures_v1(12) data')).rows[0].data.every(x=>x.sport_status==='Paused'));
+ await db.exec('reset role');await db.query('update private.regular_v2_control set paused=false where plan_id=$1',[jan]);await db.exec('set role authenticated');
+ 
+ const activeReference=(await db.query('select public.registry_competition_profile_v1($1) data',[jan])).rows[0].data;
+ assert.equal(activeReference.competition.status,'active');assert.equal(activeReference.fixtures.length,50);assert.equal(activeReference.season.plan.slots.length,51);
+ assert.equal(activeReference.season.results.length,0);assert(activeReference.season.plan.slots.every(x=>!('seed' in x)));
+ assert.equal((await db.query('select public.registry_competition_match_v1($1,$2) data',[jan,upcoming[0].fixture_id])).rows[0].data,null);
+ await db.exec('reset role;set role service_role');
+
  assert.deepEqual(await runAutonomousCompetitions(adapter),[]);
  const firstKickoff=(await db.query('select min(due_at)::text at from private.regular_v2_jobs where plan_id=$1',[jan])).rows[0].at;
  await db.query("select set_config('qualification.clock',$1,false)",[firstKickoff]);
@@ -366,9 +380,6 @@ try{
  await db.exec('reset role');await db.exec('update private.population_calendar_dispatch set enabled=false');
  await db.query('select private.dispatch_population_calendar_v1()');assert.equal((await db.query('select count(*)::int n from net.qualification_calls')).rows[0].n,1);
 
- await db.exec(await fs.readFile('supabase/migrations/20261207150000_registry_player_profiles_v1.sql','utf8'));
- await db.exec(await fs.readFile('supabase/migrations/20261207160000_registry_club_coach_profiles_v1.sql','utf8'));
- const viewer=crypto.randomUUID();await db.query('insert into auth.users values($1)',[viewer]);await db.query("insert into public.app_users(user_id,role) values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1(user_id,role) values($1,'viewer')",[viewer]);
  await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
  const directory=(await db.query("select public.registry_player_directory_v1('century-men') data")).rows[0].data;
  assert.equal(directory.rows.length,50);assert.equal(directory.filteredCount,900);assert(directory.populationCount>=900);
@@ -384,7 +395,19 @@ try{
  assert(!('profile' in profile.player));assert(!('baseline' in profile));assert(profile.checkpoints.every(x=>!('baseline' in x)&&!('profile' in x)));
  const stats=(await db.query("select public.registry_player_competitive_stats_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
  assert.equal(stats.career.appearances,1);assert.equal(stats.career.seconds,actualPlayer.secondsPlayed);assert.equal(stats.career.points,actualPlayer.stats.points??0);
- assert.equal(stats.seasons[0].competition_id,jan); 
+ assert.equal(stats.seasons[0].competition_id,jan);
+ const catalog=(await db.query('select public.registry_competition_catalog_v1() data')).rows[0].data;
+ assert(catalog.some(x=>x.id===jan&&x.status==='complete'));assert(!catalog.some(x=>x.id===exhibition));
+ const ref=(await db.query('select public.registry_competition_profile_v1($1) data',[jan])).rows[0].data;
+ assert.equal(ref.season.results.length,50);
+ const recent=(await db.query('select public.registry_recent_competitive_results_v1(50) data')).rows[0].data;assert.equal(recent.length,50);assert(recent.every(x=>x.competition_id===jan));assert.equal(ref.season.finalizationStatus,'finalized');assert.equal(projectSeason(ref.season.plan,ref.season.results,ref.season.draws).finalizable,true);assert.equal(ref.fixtures.filter(x=>x.status==='accepted').length,50);
+ const detailMatch=(await db.query('select public.registry_competition_match_v1($1,$2) data',[jan,real.id])).rows[0].data;
+ assert.deepEqual(detailMatch.scores,real.result.scores);assert.equal(detailMatch.players.length,70);assert.equal(detailMatch.quarters.length,4);assert(detailMatch.winningPlay?.playerName);
+ assert(!('events' in detailMatch));assert(!('input' in detailMatch));assert(!('seed' in detailMatch));assert(detailMatch.players.every(p=>!('ratings' in p)));
+ assert.equal((await db.query('select public.registry_competition_match_v1($1,$2) data',[exhibition,real.id])).rows[0].data,null);
+ assert.equal((await db.query('select public.registry_competition_profile_v1($1) data',[exhibition])).rows[0].data,null);
+ assert.deepEqual((await db.query('select public.registry_upcoming_fixtures_v1(12) data')).rows[0].data,[]);
+  
  const actualClub=real.result.input.teams[0].id;
  const clubProfile=(await db.query('select public.registry_club_profile_v1($1) data',[actualClub])).rows[0].data;
  assert.equal(clubProfile.club.id,actualClub);assert.equal(clubProfile.rosterCount,35);assert.equal(clubProfile.roster.length,35);
@@ -403,8 +426,9 @@ try{
  await db.exec('reset role');await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[crypto.randomUUID()]);
  await assert.rejects(db.query("select public.registry_player_directory_v1('century-men')"),/Registered Registry access required/);
  await assert.rejects(db.query('select public.registry_coach_profile_v1($1)',[clubProfile.coach.id]),/Registered Registry access required/);
+ await assert.rejects(db.query('select public.registry_competition_catalog_v1()'),/Registered Registry access required/);
  await db.exec('reset role');
  await db.exec('set role authenticated');await assert.rejects(db.query('select public.season_transition_read_v1($1,$2)',[actor,crypto.randomUUID()]),/permission denied/);
  await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
- console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,viewerClubCoachProfiles:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
+ console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,viewerClubCoachProfiles:true,viewerCompetitionReference:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
 }finally{await db.close();}

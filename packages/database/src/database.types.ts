@@ -1628,6 +1628,11 @@ export type Database = {
       }
     }
     Functions: {
+      registry_competition_catalog_v1: { Args: Record<PropertyKey, never>; Returns: Json }
+      registry_recent_competitive_results_v1: { Args: { p_limit?: number }; Returns: Json }
+      registry_upcoming_fixtures_v1: { Args: { p_limit?: number }; Returns: Json }
+      registry_competition_profile_v1: { Args: { p_competition: string }; Returns: Json }
+      registry_competition_match_v1: { Args: { p_competition: string; p_fixture: string }; Returns: Json }
       registry_club_profile_v1: { Args: { p_club: string }; Returns: Json }
       registry_club_movement_page_v1: { Args: { p_club: string; p_offset?: number; p_limit?: number }; Returns: Json }
       registry_coach_profile_v1: { Args: { p_coach: string }; Returns: Json }

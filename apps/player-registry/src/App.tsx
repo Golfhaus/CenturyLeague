@@ -23,13 +23,14 @@ const SeasonCenter = lazy(() => import('./SeasonCenter'));
 const TechnicalCenter=lazy(()=>import('./TechnicalCenter'));
 const RehearsalCenter=lazy(()=>import('./RehearsalCenter'));
 const OfficialCenter = lazy(() => import('./OfficialCenter'));
+const CompetitionReference = lazy(() => import('./CompetitionReference'));
 
 type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings' | 'clubs' | 'coaches' | 'history' | 'preparation' | 'discipline';
 type NavItem = { id: View; label: string; description: string; scope?: 'commissioner'|'technical' };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
     { id: 'dashboard', label: 'Dashboard', description: 'Action items and current world status' },
-    { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings and season plans', scope: 'commissioner' },
+    { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings, fixtures and results' },
     { id: 'matches', label: 'Match Center', description: 'Exhibition approval and match records' }
   ] },
   { label: 'Directory', items: [
@@ -123,7 +124,9 @@ function LoginPanel() {
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View>('dashboard');
+  const [competitionOperations,setCompetitionOperations]=useState(false);
   const [directoryPath,setDirectoryPath]=useState<DirectoryTarget[]>([]);
+  const [directoryReturnView,setDirectoryReturnView]=useState<View|null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [attentionTarget,setAttentionTarget]=useState<NoticeTarget|undefined>();
   const [workspaceMessage,setWorkspaceMessage]=useState('');
@@ -237,10 +240,11 @@ function App() {
   const mode=effectiveWorkspace(role,preferredMode,roleGrants);
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
-  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setDirectoryPath([]);setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
+  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
   const directoryTarget=directoryPath.at(-1);
   const directoryView=(t:DirectoryTarget):View=>t.kind==='club'?'clubs':t.kind==='coach'?'coaches':'database';
   const openDirectory=(target:DirectoryTarget,origin?:DirectoryTarget)=>{
+    if(!directoryPath.length)setDirectoryReturnView(!origin&&view==='competitions'?'competitions':null);
     setDirectoryPath(path=>pushDirectoryPath(path,target,origin));
     if(target.kind==='player')setDatabase(target.pool);
     setView(directoryView(target));setMenuOpen(false);setAttentionTarget(undefined);
@@ -248,11 +252,11 @@ function App() {
   const backDirectory=()=>{
     const previous=directoryPath.at(-2);
     setDirectoryPath(path=>path.slice(0,-1));
-    if(previous){if(previous.kind==='player')setDatabase(previous.pool);setView(directoryView(previous));}
+    if(previous){if(previous.kind==='player')setDatabase(previous.pool);setView(directoryView(previous));}else if(directoryReturnView){setView(directoryReturnView);setDirectoryReturnView(null);}
   };
   const switchMode=(next:WorkspaceMode)=>{
     if(!workspaceModes(role,roleGrants).includes(next))return;
-    setDirectoryPath([]);setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
+    setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
   };
   const openAttention = (target?:NoticeTarget) => {
     if(!workspaceModes(role,roleGrants).includes('commissioner'))return;
@@ -261,11 +265,11 @@ function App() {
     if(!workspaceModes(role,roleGrants).includes(desired)){setWorkspaceMessage('This notice requires an assigned Technical Administration role. Refer it to a technical administrator.');return;}
     setWorkspaceMessage('');
     setPreferredMode(desired);
-    setDirectoryPath([]);setView(dest);setMenuOpen(false);
+    setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(dest==='competitions');setView(dest);setMenuOpen(false);
     if(target?.competitionId)setCompetition(target.competitionId);
     setAttentionTarget(target);
   };
-  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
+  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
@@ -364,7 +368,7 @@ function App() {
             </section>
           </>
         ) : selected.id === 'competitions' ? (
-          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/></Suspense>
+          <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{setCompetitionOperations(false);setAttentionTarget(undefined);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>setCompetitionOperations(true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory}/>}</Suspense>
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (

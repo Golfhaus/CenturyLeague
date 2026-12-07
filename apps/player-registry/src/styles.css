@@ -757,3 +757,25 @@ h1, h2, h3, h4 { margin-top: 0; }
  .profile-results article>div:first-child {grid-column:1/-1;}
  .club-result-opponent {min-width:0;}
 }
+
+/* Public competition reference experience. */
+.competition-reference {min-width:0;display:grid;gap:14px;}
+.competition-selector {display:grid;gap:6px;font-weight:700;color:var(--c-8fa1b2);}
+.competition-selector select {width:100%;min-width:0;border:1px solid var(--c-334a60);border-radius:9px;padding:12px;background:var(--c-0b1118);color:var(--c-e8edf2);font:inherit;}
+.competition-standings {min-width:620px;}
+.competition-fixtures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;}
+.competition-fixture {display:grid;gap:10px;padding:12px;}
+.competition-fixture-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.competition-fixture-heading small {color:var(--c-8fa1b2);}
+.competition-fixture-teams>div {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.competition-fixture-teams strong {font-size:21px;font-variant-numeric:tabular-nums;}
+.match-score-hero {display:grid;gap:7px;}
+.match-score-hero>div {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--c-223649);padding:8px 0;}
+.match-score-hero strong {font-size:30px;font-variant-numeric:tabular-nums;}
+.bracket-stage {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px;}
+.bracket-match {display:grid;gap:6px;border:1px solid var(--c-334a60);border-radius:9px;padding:10px;background:var(--c-0b1118);}
+.bracket-match small {color:var(--c-8fa1b2);}
+.bracket-match>div {display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--c-223649);}
+.competition-mode-switch {display:flex;gap:10px;flex-wrap:wrap;}
+@media(max-width:720px){.competition-reference {padding:12px;}.competition-fixtures {grid-template-columns:1fr;}.competition-standings {min-width:575px;}.bracket-stage {grid-template-columns:1fr 1fr;}}
+@media(max-width:380px){.bracket-stage {grid-template-columns:1fr;}}

@@ -121,10 +121,12 @@ function App() {
   const [view, setView] = useState<View>('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [attentionTarget,setAttentionTarget]=useState<NoticeTarget|undefined>();
+  const [workspaceMessage,setWorkspaceMessage]=useState('');
   const [competition, setCompetition] = useState('');
   const [database, setDatabase] = useState('century-men');
   const [authorization, setAuthorization] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
   const [role, setRole] = useState<string | null>(null);
+  const [roleGrants,setRoleGrants]=useState<string[]>([]);
   const [preferredMode,setPreferredMode]=useState<WorkspaceMode>('commissioner');
   const [activeGenerator, setActiveGenerator] = useState<string>('Century Player Generator v1.0');
   const [currentSeason, setCurrentSeason] = useState<{
@@ -151,10 +153,12 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let cancelled=false;
     async function loadAuthorization() {
+      setAuthorization('checking');setRole(null);setRoleGrants([]);
       if (!supabase || !session) {
         setAuthorization('checking');
-        setRole(null);
+        setRole(null);setRoleGrants([]);
         return;
       }
 
@@ -164,13 +168,16 @@ function App() {
         .eq('user_id', session.user.id)
         .maybeSingle();
 
+      if(cancelled)return;
       if (!userRow) {
         setAuthorization('unauthorized');
         return;
       }
 
-      setRole(userRow.role);
-      setAuthorization('authorized');
+      const {data:grants,error:grantError}=await supabase.from('registry_account_roles_v1').select('role').eq('user_id',session.user.id);
+      if(cancelled)return;
+      if(grantError||!grants?.length){setRole(null);setRoleGrants([]);setAuthorization('unauthorized');return;}
+      setRoleGrants(grants.map(g=>g.role));setRole(userRow.role);setAuthorization('authorized');
 
       const { data: leagueState } = await supabase
         .from('league_state')
@@ -218,21 +225,25 @@ function App() {
       }
     }
 
-    loadAuthorization();
+    void loadAuthorization();
+    return ()=>{cancelled=true;};
   }, [session]);
 
-  const mode=effectiveWorkspace(role,preferredMode);
+  const mode=effectiveWorkspace(role,preferredMode,roleGrants);
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
-  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); setAttentionTarget(undefined); } };
+  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
   const switchMode=(next:WorkspaceMode)=>{
-    if(!workspaceModes(role).includes(next))return;
-    setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
+    if(!workspaceModes(role,roleGrants).includes(next))return;
+    setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
   };
   const openAttention = (target?:NoticeTarget) => {
-    if(role!=='commissioner')return;
+    if(!workspaceModes(role,roleGrants).includes('commissioner'))return;
     const dest=target?.view??'competitions';
-    setPreferredMode(dest==='settings'?'technical':'commissioner');
+    const desired=dest==='settings'?'technical':'commissioner';
+    if(!workspaceModes(role,roleGrants).includes(desired)){setWorkspaceMessage('This notice requires an assigned Technical Administration role. Refer it to a technical administrator.');return;}
+    setWorkspaceMessage('');
+    setPreferredMode(desired);
     setView(dest);setMenuOpen(false);
     if(target?.competitionId)setCompetition(target.competitionId);
     setAttentionTarget(target);
@@ -291,9 +302,10 @@ function App() {
             <h2>{selected.label}</h2>
             <p>{selected.description}</p>
           </div>
-          <div className="workspace-header-controls"><ThemeControl/>{role==='commissioner'&&<label className="theme-control">Workspace <select value={mode} onChange={e=>switchMode(e.target.value as WorkspaceMode)}><option value="viewer">Viewer</option><option value="commissioner">Commissioner</option><option value="technical">Technical Administration</option></select></label>}</div>
+          <div className="workspace-header-controls"><ThemeControl/>{workspaceModes(role,roleGrants).length>1&&<label className="theme-control">Workspace <select value={mode} onChange={e=>switchMode(e.target.value as WorkspaceMode)}>{workspaceModes(role,roleGrants).map(m=><option key={m} value={m}>{m==='technical'?'Technical Administration':m==='commissioner'?'Commissioner':'Viewer'}</option>)}</select></label>}</div>
         </header>
 
+        {workspaceMessage&&<p role="alert">{workspaceMessage}</p>}
         {mode==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></div>}
 
         {selected.id === 'dashboard' ? (
@@ -372,6 +384,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

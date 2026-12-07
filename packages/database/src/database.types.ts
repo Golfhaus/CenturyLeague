@@ -63,6 +63,12 @@ export type Database = {
         }
         Relationships: []
       }
+      registry_account_roles_v1: {
+        Row: { user_id: string; role: string; granted_at: string }
+        Insert: { user_id: string; role: string; granted_at?: string }
+        Update: { user_id?: string; role?: string; granted_at?: string }
+        Relationships: [{ foreignKeyName: 'registry_account_roles_v1_user_id_fkey'; columns: ['user_id']; isOneToOne: false; referencedRelation: 'app_users'; referencedColumns: ['user_id'] }]
+      }
       coaches: {
         Row: {
           created_at: string
@@ -1798,4 +1804,5 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
 

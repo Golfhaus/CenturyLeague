@@ -1,0 +1,23 @@
+import {authorizeRegistryAction} from './registry-access.ts';
+import {RequestError} from './shared.ts';
+type DB={rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<{data:any;error:any}>};
+type Actor={id:string;role:string};
+async function receipt(db:DB,name:string,args:Record<string,unknown>,message:string){
+ try{const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
+ catch{throw new RequestError(message,503);}
+}
+export async function dispatchRegistryRequest(db:DB,actor:Actor,grants:string[],body:unknown,handle:()=>Promise<any>){
+ const access=authorizeRegistryAction(actor.role,grants,body);
+ if(access.action==='registry-technical-history')return receipt(db,'registry_technical_history_v1',{p_actor:actor.id},'Technical audit history unavailable');
+ if(!access.audit)return handle();
+ const attempt=crypto.randomUUID();
+ await receipt(db,'registry_technical_begin_v1',{p_actor:actor.id,p_id:attempt,p_action:access.action,p_reason:access.reason,p_target:access.target},'Technical audit receipt unavailable; operation not started');
+ let result:any;
+ try{result=await handle();}
+ catch(error){
+  await receipt(db,'registry_technical_finish_v1',{p_actor:actor.id,p_id:attempt,p_outcome:'failed'},'Technical outcome not recorded; inspect retained attempt before retrying');
+  throw error;
+ }
+ await receipt(db,'registry_technical_finish_v1',{p_actor:actor.id,p_id:attempt,p_outcome:'succeeded'},'Operation may have completed; inspect the retained attempt before retrying');
+ return result;
+}

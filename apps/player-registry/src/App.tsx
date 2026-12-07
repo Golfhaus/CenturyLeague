@@ -10,19 +10,23 @@ import {RegistryMark} from './Brand';
 import SportingDashboard from './SportingDashboard';
 import LeagueDirectory from './LeagueDirectory';
 import type {NoticeTarget} from './lib/commissioner-workflow';
+import {effectiveWorkspace,workspaceModes,workspaceAllows} from './lib/registry-workspace';
+import type {WorkspaceMode} from './lib/registry-workspace';
 
 const MatchCenter = lazy(() => import('./MatchCenter'));
 
 const SeasonCenter = lazy(() => import('./SeasonCenter'));
+const TechnicalCenter=lazy(()=>import('./TechnicalCenter'));
+const RehearsalCenter=lazy(()=>import('./RehearsalCenter'));
 const OfficialCenter = lazy(() => import('./OfficialCenter'));
 
-type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings' | 'clubs' | 'coaches' | 'history' | 'preparation';
-type NavItem = { id: View; label: string; description: string; commissionerOnly?: boolean };
+type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings' | 'clubs' | 'coaches' | 'history' | 'preparation' | 'discipline';
+type NavItem = { id: View; label: string; description: string; scope?: 'commissioner'|'technical' };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
     { id: 'dashboard', label: 'Dashboard', description: 'Action items and current world status' },
-    { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings and season plans', commissionerOnly: true },
-    { id: 'matches', label: 'Match Center', description: 'Match review, exhibitions and rehearsals' }
+    { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings and season plans', scope: 'commissioner' },
+    { id: 'matches', label: 'Match Center', description: 'Exhibition approval and match records' }
   ] },
   { label: 'Directory', items: [
     { id: 'clubs', label: 'Clubs', description: 'Registered clubs and identities' },
@@ -32,12 +36,13 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     { id: 'history', label: 'Historical Records', description: 'Accepted official competitive results' }
   ] },
   { label: 'Commissioner', items: [
-    { id: 'inbox', label: 'Commissioner Inbox', description: 'Decisions and operational summaries', commissionerOnly: true },
-    { id: 'preparation', label: 'Season Preparation', description: 'Preview and register seasons under existing gates', commissionerOnly: true },
+    { id: 'inbox', label: 'Commissioner Inbox', description: 'Decisions and operational summaries', scope: 'commissioner' },
+    { id: 'preparation', label: 'Season Preparation', description: 'Preview and register seasons under existing gates', scope: 'commissioner' },
     { id: 'development', label: 'Recruitment & Development', description: 'Registered player movement and career changes' },
-    { id: 'generate', label: 'Population Management', description: 'Authorized player generation', commissionerOnly: true },
-    { id: 'settings', label: 'Technical Administration', description: 'Model information and technical administration', commissionerOnly: true }
-  ] }
+    { id: 'generate', label: 'Population Management', description: 'Authorized player generation', scope: 'commissioner' },
+    { id: 'discipline', label: 'Discipline', description: 'Exceptional cases and recorded decisions', scope: 'commissioner' }
+  ] },
+  { label: 'Technical', items: [{ id: 'settings', label: 'Technical Administration', description: 'Execution, recovery, rehearsal and audit evidence', scope: 'technical' }] }
 ];
 const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items);
 const MOBILE_PRIMARY: View[] = ['dashboard','competitions','matches','database'];
@@ -120,6 +125,7 @@ function App() {
   const [database, setDatabase] = useState('century-men');
   const [authorization, setAuthorization] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
   const [role, setRole] = useState<string | null>(null);
+  const [preferredMode,setPreferredMode]=useState<WorkspaceMode>('commissioner');
   const [activeGenerator, setActiveGenerator] = useState<string>('Century Player Generator v1.0');
   const [currentSeason, setCurrentSeason] = useState<{
     seasonNumber: number;
@@ -215,15 +221,23 @@ function App() {
     loadAuthorization();
   }, [session]);
 
-  const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>!item.commissionerOnly || role==='commissioner'), [role]);
+  const mode=effectiveWorkspace(role,preferredMode);
+  const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
   const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); setAttentionTarget(undefined); } };
+  const switchMode=(next:WorkspaceMode)=>{
+    if(!workspaceModes(role).includes(next))return;
+    setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
+  };
   const openAttention = (target?:NoticeTarget) => {
-    navigate(target?.view??'competitions');
+    if(role!=='commissioner')return;
+    const dest=target?.view??'competitions';
+    setPreferredMode(dest==='settings'?'technical':'commissioner');
+    setView(dest);setMenuOpen(false);
     if(target?.competitionId)setCompetition(target.competitionId);
     setAttentionTarget(target);
   };
-  useEffect(()=>{setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
+  useEffect(()=>{setPreferredMode('commissioner');setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
@@ -255,7 +269,7 @@ function App() {
           <h1>Century Registry</h1>
         </div>
         <nav aria-label="Registry navigation">
-          {NAV_GROUPS.map(group=><section key={group.label} className="nav-group">
+          {NAV_GROUPS.filter(group=>group.items.some(item=>allowedItems.some(a=>a.id===item.id))).map(group=><section key={group.label} className="nav-group">
             <h2>{group.label}</h2>
             {group.items.filter(item=>allowedItems.some(a=>a.id===item.id)).map(item=>
               <button key={item.id} className={selected.id===item.id?'nav-item active':'nav-item'} aria-current={selected.id===item.id?'page':undefined} onClick={()=>navigate(item.id)}><strong>{item.label}</strong></button>)}
@@ -263,7 +277,7 @@ function App() {
         </nav>
         <div className="sidebar-footer">
           <span>{session.user.email}</span>
-          <span className="pill">{role}</span>
+          <span className="pill">{mode} workspace</span>
           <button className="link-button" onClick={() => supabase?.auth.signOut()}>
             Sign out
           </button>
@@ -277,15 +291,14 @@ function App() {
             <h2>{selected.label}</h2>
             <p>{selected.description}</p>
           </div>
-          <ThemeControl/>
-
+          <div className="workspace-header-controls"><ThemeControl/>{role==='commissioner'&&<label className="theme-control">Workspace <select value={mode} onChange={e=>switchMode(e.target.value as WorkspaceMode)}><option value="viewer">Viewer</option><option value="commissioner">Commissioner</option><option value="technical">Technical Administration</option></select></label>}</div>
         </header>
 
-        {role==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></div>}
+        {mode==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></div>}
 
         {selected.id === 'dashboard' ? (
           <>
-            <SportingDashboard key="dashboard" commissioner={role==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
+            <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
             <section className="section-heading"><h3>Player population overview</h3><p>Established men's population · current recorded state</p></section>
             <section className="metric-grid">
               <article>
@@ -322,13 +335,13 @@ function App() {
             </section>
           </>
         ) : selected.id === 'competitions' ? (
-          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})}/></Suspense>
+          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/></Suspense>
         ) : selected.id === 'matches' ? (
-          <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={role} competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+          <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
           <LeagueDirectory key={selected.id} mode={selected.id}/>
         ) : selected.id === 'history' ? (
-          <SportingDashboard key='history' history commissioner={role==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
+          <SportingDashboard key='history' history commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
         ) : selected.id === 'preparation' ? (
           <Suspense fallback={<p>Loading season preparation…</p>}><SeasonCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})}/></Suspense>
         ) : selected.id === 'venues' ? (
@@ -339,8 +352,10 @@ function App() {
           <MovementHistory />
         ) : selected.id === 'database' ? (
           <PlayerDatabase database={database} onDatabaseChange={setDatabase}/>
+        ) : selected.id === 'discipline' ? (
+          <Suspense fallback={<p>Loading discipline…</p>}><RehearsalCenter mode="official" surface="discipline" competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (
-          <section className="generator-panel"><h3>Active player generator</h3><p>{activeGenerator}</p><p>Model settings are not editable in this interface. Existing match operations remain available in Competitions and Match Center until the audited technical administration workflow is qualified.</p></section>
+          <Suspense fallback={<p>Loading technical administration…</p>}><TechnicalCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} activeGenerator={activeGenerator}/></Suspense>
         ) : null}
       </main>
       <nav className="mobile-nav" aria-label="Primary mobile navigation">
@@ -357,6 +372,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

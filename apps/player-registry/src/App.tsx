@@ -9,6 +9,7 @@ import Venues from './Venues';
 import {RegistryMark} from './Brand';
 import SportingDashboard from './SportingDashboard';
 import LeagueDirectory from './LeagueDirectory';
+import type {NoticeTarget} from './lib/commissioner-workflow';
 
 const MatchCenter = lazy(() => import('./MatchCenter'));
 
@@ -114,6 +115,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View>('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [attentionTarget,setAttentionTarget]=useState<NoticeTarget|undefined>();
   const [competition, setCompetition] = useState('');
   const [database, setDatabase] = useState('century-men');
   const [authorization, setAuthorization] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
@@ -215,8 +217,13 @@ function App() {
 
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>!item.commissionerOnly || role==='commissioner'), [role]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
-  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); } };
-  useEffect(()=>{setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
+  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); setAttentionTarget(undefined); } };
+  const openAttention = (target?:NoticeTarget) => {
+    navigate(target?.view??'competitions');
+    if(target?.competitionId)setCompetition(target.competitionId);
+    setAttentionTarget(target);
+  };
+  useEffect(()=>{setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
@@ -274,7 +281,7 @@ function App() {
 
         </header>
 
-        {role==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={()=>navigate('competitions')}/></div>}
+        {role==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></div>}
 
         {selected.id === 'dashboard' ? (
           <>
@@ -315,7 +322,7 @@ function App() {
             </section>
           </>
         ) : selected.id === 'competitions' ? (
-          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})}/></Suspense>
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={role} competition={competition} onCompetitionChange={setCompetition}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
@@ -323,7 +330,7 @@ function App() {
         ) : selected.id === 'history' ? (
           <SportingDashboard key='history' history commissioner={role==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
         ) : selected.id === 'preparation' ? (
-          <Suspense fallback={<p>Loading season preparation…</p>}><SeasonCenter competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+          <Suspense fallback={<p>Loading season preparation…</p>}><SeasonCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})}/></Suspense>
         ) : selected.id === 'venues' ? (
           <Venues />
         ) : selected.id === 'generate' ? (
@@ -350,5 +357,6 @@ function App() {
 }
 
 export default App;
+
 
 

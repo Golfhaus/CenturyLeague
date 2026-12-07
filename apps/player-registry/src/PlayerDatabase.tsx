@@ -10,7 +10,7 @@ function Club({player}:{player:DirectoryPlayer}){return player.current_team_name
 export default function PlayerDatabase({initialStatus='active',database:controlledDatabase,onDatabaseChange,onOpenClub}:{initialStatus?:string;database?:string;onDatabaseChange?:(id:string)=>void;onOpenClub?:(id:string,playerId:string,pool:string)=>void}={}){
  const [localDatabase,setLocalDatabase]=useState('century-men'),database=controlledDatabase??localDatabase,setDatabase=onDatabaseChange??setLocalDatabase;
  const [filters,setFilters]=useState(()=>defaults(database,initialStatus)),[query,setQuery]=useState(''),[page,setPage]=useState(0),[data,setData]=useState<DirectoryPage|null>(null),[clubs,setClubs]=useState<DirectoryPage['clubs']>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[catalog,setCatalog]=useState<{database_key:string;display_name:string}[]>([]),[catalogError,setCatalogError]=useState(''),[selected,setSelected]=useState<{pool:string;id:string}|null>(null),[retry,setRetry]=useState(0),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState('');
- const sectionRef=useRef<HTMLElement|null>(null),returnId=useRef<string|null>(null);
+ const sectionRef=useRef<HTMLElement|null>(null),returnId=useRef<string|null>(null),resetKey=useRef(database+':'+initialStatus);
  const filtersForPool=filters.pool===database?filters:defaults(database,initialStatus);
  const isProfile=selected?.pool===database;
  const setFilter=(key:keyof DirectoryFilters,value:string)=>{setFilters(prev=>({...prev,pool:database,[key]:value}));setPage(0);};
@@ -18,13 +18,13 @@ export default function PlayerDatabase({initialStatus='active',database:controll
   void supabase.from('player_databases').select('database_key,display_name').order('display_name').then(({data,error})=>{if(!live)return;if(error)setCatalogError(error.message);else setCatalog(data??[]);},()=>{if(live)setCatalogError('Player database catalog unavailable.');});
   return()=>{live=false;};
  },[]);
- useEffect(()=>{setFilters(defaults(database,initialStatus));setQuery('');setPage(0);setSelected(null);returnId.current=null;setClubs([]);setData(null);setExportError('');},[database,initialStatus]);
- useEffect(()=>{const timer=setTimeout(()=>{setFilters(prev=>({...prev,query}));setPage(0);},250);return()=>clearTimeout(timer);},[query]);
- useEffect(()=>{let live=true;if(filters.pool!==database||isProfile)return;
+ useEffect(()=>{const nextKey=database+':'+initialStatus;if(resetKey.current===nextKey)return;resetKey.current=nextKey;setFilters(defaults(database,initialStatus));setQuery('');setPage(0);setSelected(null);returnId.current=null;setClubs([]);setData(null);setExportError('');},[database,initialStatus]);
+ useEffect(()=>{if(query===filters.query)return;const timer=setTimeout(()=>{setFilters(prev=>prev.query===query?prev:{...prev,query});setPage(0);},250);return()=>clearTimeout(timer);},[query]);
+ useEffect(()=>{let live=true;if(filters.pool!==database)return;
   setLoading(true);setError('');setData(null);if(!supabase){setLoading(false);setError('Registry connection unavailable.');return;}
   void supabase.rpc('registry_player_directory_v1',directoryArgs(filters,page*PAGE_SIZE)).then(({data,error})=>{if(!live)return;if(error){setError(error.message);setLoading(false);return;}const result=data as unknown as DirectoryPage;if(!result){setError('Directory response unavailable.');setLoading(false);return;}setClubs(result.clubs);if(page>0&&page*PAGE_SIZE>=result.filteredCount){setPage(Math.max(0,Math.ceil(result.filteredCount/PAGE_SIZE)-1));return;}setData(result);setLoading(false);},()=>{if(live){setError('Directory connection unavailable.');setLoading(false);}});
   return()=>{live=false;};
- },[database,filters,page,retry,isProfile]);
+ },[database,filters,page,retry]);
  useEffect(()=>{if(!isProfile&&data&&!loading&&returnId.current){const id=returnId.current;returnId.current=null;const buttons=sectionRef.current?.querySelectorAll<HTMLButtonElement>('[data-player-profile]');const target=Array.from(buttons??[]).find(b=>b.dataset.playerProfile===id&&b.offsetParent!==null);target?.focus();}},[isProfile,data,loading]);
  function selectPlayer(p:DirectoryPlayer){returnId.current=p.id;setSelected({pool:database,id:p.id});}
  async function exportCsv(){if(!supabase||!data||exporting)return;setExporting(true);setExportError('');const captured=filtersForPool;try{

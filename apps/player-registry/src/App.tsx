@@ -1,22 +1,23 @@
-import CommissionerInbox from './CommissionerInbox';
-import MovementHistory from './MovementHistory';
-import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from './lib/supabase';
-import GeneratePlayers from './GeneratePlayers';
-import PlayerDatabase from './PlayerDatabase';
-import Venues from './Venues';
 import {RegistryMark} from './Brand';
 import SportingDashboard from './SportingDashboard';
-import LeagueDirectory from './LeagueDirectory';
-import ClubCoachProfile from './ClubCoachProfile';
-import PlayerProfile from './PlayerProfile';
 import type {DirectoryTarget} from './lib/club-profile';
 import {pushDirectoryPath,selectDirectorySection} from './lib/club-profile';
 import type {NoticeTarget} from './lib/commissioner-workflow';
 import {effectiveWorkspace,workspaceModes,workspaceAllows} from './lib/registry-workspace';
 import type {WorkspaceMode} from './lib/registry-workspace';
+import {competitionLocation, emptyCompetitionLocation, type CompetitionLocation, type DirectoryFilter} from './lib/registry-navigation';
 
+const CommissionerInbox = lazy(() => import('./CommissionerInbox'));
+const MovementHistory = lazy(() => import('./MovementHistory'));
+const GeneratePlayers = lazy(() => import('./GeneratePlayers'));
+const PlayerDatabase = lazy(() => import('./PlayerDatabase'));
+const Venues = lazy(() => import('./Venues'));
+const LeagueDirectory = lazy(() => import('./LeagueDirectory'));
+const ClubCoachProfile = lazy(() => import('./ClubCoachProfile'));
+const PlayerProfile = lazy(() => import('./PlayerProfile'));
 const MatchCenter = lazy(() => import('./MatchCenter'));
 
 const SeasonCenter = lazy(() => import('./SeasonCenter'));
@@ -29,7 +30,7 @@ type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | '
 type NavItem = { id: View; label: string; description: string; scope?: 'commissioner'|'technical' };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
-    { id: 'dashboard', label: 'Dashboard', description: 'Action items and current world status' },
+    { id: 'dashboard', label: 'Dashboard', description: 'Action items, recent results and upcoming matches' },
     { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings, fixtures and results' },
     { id: 'matches', label: 'Match Center', description: 'Exhibition approval and match records' }
   ] },
@@ -136,18 +137,18 @@ function App() {
   const [role, setRole] = useState<string | null>(null);
   const [roleGrants,setRoleGrants]=useState<string[]>([]);
   const [preferredMode,setPreferredMode]=useState<WorkspaceMode>('commissioner');
-  const [activeGenerator, setActiveGenerator] = useState<string>('Century Player Generator v1.0');
-  const [currentSeason, setCurrentSeason] = useState<{
-    seasonNumber: number;
-    label: string;
-    eventName: string | null;
-  } | null>(null);
-  const [metrics, setMetrics] = useState({
-    activePlayers:0,
-    assignedPlayers:0,
-    freeAgents:0,
-    retiredPlayers:0
-  });
+  const [referenceLocation,setReferenceLocation]=useState<CompetitionLocation>(emptyCompetitionLocation(''));
+  const [directoryFilters,setDirectoryFilters]=useState<Record<'clubs'|'coaches',DirectoryFilter>>({clubs:{query:'',scope:'all'},coaches:{query:'',scope:'all'}});
+  useEffect(()=>{setReferenceLocation(prev=>competitionLocation(prev,competition));},[competition]);
+  const moreButton=useRef<HTMLButtonElement>(null);
+  const menuRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(!menuOpen)return;
+    menuRef.current?.querySelector('button')?.focus();
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenuOpen(false);moreButton.current?.focus();}};
+    document.addEventListener('keydown',escape);
+    return()=>document.removeEventListener('keydown',escape);
+  },[menuOpen]);
 
   useEffect(() => {
     if (!supabase) {
@@ -187,50 +188,7 @@ function App() {
       if(grantError||!grants?.length){setRole(null);setRoleGrants([]);setAuthorization('unauthorized');return;}
       setRoleGrants(grants.map(g=>g.role));setRole(userRow.role);setAuthorization('authorized');
 
-      const { data: leagueState } = await supabase
-        .from('league_state')
-        .select('active_generator_version_id, current_season_id, league_status')
-        .eq('competition_category', 'men')
-        .maybeSingle();
 
-      if (leagueState?.current_season_id) {
-        const { data: season } = await supabase
-          .from('seasons')
-          .select('season_number, label, event_name')
-          .eq('id', leagueState.current_season_id)
-          .maybeSingle();
-
-        if (season?.season_number && season.label) {
-          setCurrentSeason({
-            seasonNumber: season.season_number,
-            label: season.label,
-            eventName: season.event_name
-          });
-        }
-      }
-
-      const [activeResult, assignedResult, freeAgentResult, retiredResult] = await Promise.all([
-        supabase.from('players').select('id', { count:'exact', head:true }).eq('competition_category', 'men').eq('status', 'active'),
-        supabase.from('players').select('id', { count:'exact', head:true }).eq('competition_category', 'men').eq('status', 'active').not('current_team_id', 'is', null),
-        supabase.from('players').select('id', { count:'exact', head:true }).eq('competition_category', 'men').eq('status', 'active').is('current_team_id', null),
-        supabase.from('players').select('id', { count:'exact', head:true }).eq('competition_category', 'men').eq('status', 'retired')
-      ]);
-
-      setMetrics({
-        activePlayers:activeResult.count ?? 0,
-        assignedPlayers:assignedResult.count ?? 0,
-        freeAgents:freeAgentResult.count ?? 0,
-        retiredPlayers:retiredResult.count ?? 0
-      });
-
-      if (leagueState?.active_generator_version_id) {
-        const { data: version } = await supabase
-          .from('generator_versions')
-          .select('version_name')
-          .eq('id', leagueState.active_generator_version_id)
-          .maybeSingle();
-        if (version?.version_name) setActiveGenerator(version.version_name);
-      }
     }
 
     void loadAuthorization();
@@ -269,7 +227,7 @@ function App() {
     if(target?.competitionId)setCompetition(target.competitionId);
     setAttentionTarget(target);
   };
-  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
+  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setReferenceLocation(emptyCompetitionLocation(''));setDirectoryFilters({clubs:{query:'',scope:'all'},coaches:{query:'',scope:'all'}});setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
@@ -285,7 +243,7 @@ function App() {
           <h1>Access not yet authorized</h1>
           <p className="lede">
             This Supabase account is valid, but it has not yet been added to the CenturyLeague
-            commissioner/viewer registry.
+            Registry role catalog.
           </p>
           <button onClick={() => supabase?.auth.signOut()}>Sign out</button>
         </section>
@@ -327,39 +285,12 @@ function App() {
         </header>
 
         {workspaceMessage&&<p role="alert">{workspaceMessage}</p>}
-        {mode==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></div>}
+        {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></Suspense></div>}
 
+        <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
         {selected.id === 'dashboard' ? (
           <>
             <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
-            <section className="section-heading"><h3>Player population overview</h3><p>Established men's population · current recorded state</p></section>
-            <section className="metric-grid">
-              <article>
-                <span>Active Players</span>
-                <strong>{metrics.activePlayers.toLocaleString()}</strong>
-                <small>{metrics.freeAgents.toLocaleString()} free agents</small>
-              </article>
-              <article>
-                <span>Assigned to Teams</span>
-                <strong>{metrics.assignedPlayers.toLocaleString()}</strong>
-                <small>Currently assigned</small>
-              </article>
-              <article>
-                <span>Retired Players</span>
-                <strong>{metrics.retiredPlayers.toLocaleString()}</strong>
-                <small>Historical archive</small>
-              </article>
-              <article>
-                <span>Current Season</span>
-                <strong>{currentSeason ? `S${currentSeason.seasonNumber}` : '—'}</strong>
-                <small>
-                  {currentSeason
-                    ? `${currentSeason.eventName ?? 'Century season'} · ${currentSeason.label.replace(/^Season \\d+ — /, '')}`
-                    : 'Not initialized'}
-                </small>
-              </article>
-            </section>
-
             <section>
               <div className="section-heading"><h3>Explore the league</h3><p>Official competition operations and player records.</p></div>
               <div className="action-grid">
@@ -368,11 +299,11 @@ function App() {
             </section>
           </>
         ) : selected.id === 'competitions' ? (
-          <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{setCompetitionOperations(false);setAttentionTarget(undefined);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>setCompetitionOperations(true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory}/>}</Suspense>
+          <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{setCompetitionOperations(false);setAttentionTarget(undefined);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>setCompetitionOperations(true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory} location={competitionLocation(referenceLocation,competition)} onLocationChange={setReferenceLocation}/>}</Suspense>
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
-          directoryTarget&&directoryTarget.kind!=='player'&&directoryView(directoryTarget)===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>setDirectoryPath(path=>selectDirectorySection(path,section))}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory}/>
+          directoryTarget&&directoryTarget.kind!=='player'&&directoryView(directoryTarget)===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>setDirectoryPath(path=>selectDirectorySection(path,section))}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory} filter={directoryFilters[selected.id]} onFilter={filter=>setDirectoryFilters(prev=>({...prev,[selected.id]:filter}))}/>
         ) : selected.id === 'history' ? (
           <SportingDashboard key='history' history commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
         ) : selected.id === 'preparation' ? (
@@ -388,16 +319,17 @@ function App() {
         ) : selected.id === 'discipline' ? (
           <Suspense fallback={<p>Loading discipline…</p>}><RehearsalCenter mode="official" surface="discipline" competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (
-          <Suspense fallback={<p>Loading technical administration…</p>}><TechnicalCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} activeGenerator={activeGenerator}/></Suspense>
+          <Suspense fallback={<p>Loading technical administration…</p>}><TechnicalCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : null}
+        </Suspense>
       </main>
       <nav className="mobile-nav" aria-label="Primary mobile navigation">
         {MOBILE_PRIMARY.flatMap(id=>allowedItems.filter(item=>item.id===id)).map(item=><button key={item.id} aria-current={selected.id===item.id?'page':undefined} className={selected.id===item.id?'active':''} onClick={()=>navigate(item.id)}>{item.id==='matches'?'Matches':item.label}</button>)}
-        <button aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={()=>setMenuOpen(v=>!v)}>More</button>
+        <button ref={moreButton} className={!MOBILE_PRIMARY.includes(selected.id)?'active':undefined} aria-expanded={menuOpen} aria-controls={menuOpen?'mobile-menu':undefined} onClick={()=>setMenuOpen(v=>!v)}>More</button>
       </nav>
-      {menuOpen&&<section className="mobile-menu" id="mobile-menu" aria-label="More navigation">
-        <button className="link-button" onClick={()=>setMenuOpen(false)}>Close menu</button>
-        {allowedItems.filter(item=>!MOBILE_PRIMARY.includes(item.id)).map(item=><button key={item.id} className={selected.id===item.id?'nav-item active':'nav-item'} onClick={()=>navigate(item.id)}>{item.label}</button>)}
+      {menuOpen&&<section ref={menuRef} className="mobile-menu" id="mobile-menu" aria-label="More navigation">
+        <button className="link-button" onClick={()=>{setMenuOpen(false);moreButton.current?.focus();}}>Close menu</button>
+        {allowedItems.filter(item=>!MOBILE_PRIMARY.includes(item.id)).map(item=><button key={item.id} className={selected.id===item.id?'nav-item active':'nav-item'} aria-current={selected.id===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
         <button className="link-button" onClick={()=>supabase?.auth.signOut()}>Sign out</button>
       </section>}
     </div>

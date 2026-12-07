@@ -1,11 +1,14 @@
 import {useEffect,useState} from 'react';
 import {supabase} from './lib/supabase';
+import type {DirectoryFilter} from './lib/registry-navigation';
 import type {DirectoryTarget} from './lib/club-profile';
 import {ClubBadge,PortraitPlaceholder} from './Brand';
 type Club={id:string;name:string;short_name:string|null;competition_category:string;active:boolean};
 type Coach={id:string;name:string;team_id:string};
-export default function LeagueDirectory({mode,onOpen}:{mode:'clubs'|'coaches';onOpen:(t:DirectoryTarget)=>void}){
- const [clubs,setClubs]=useState<Club[]>([]),[coaches,setCoaches]=useState<Coach[]>([]),[query,setQuery]=useState(''),[scope,setScope]=useState('all'),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+export default function LeagueDirectory({mode,onOpen,filter,onFilter}:{mode:'clubs'|'coaches';onOpen:(t:DirectoryTarget)=>void;filter:DirectoryFilter;onFilter:(filter:DirectoryFilter)=>void}){
+ const [clubs,setClubs]=useState<Club[]>([]),[coaches,setCoaches]=useState<Coach[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+ const {query,scope}=filter;
+ const setQuery=(query:string)=>onFilter({...filter,query}),setScope=(scope:string)=>onFilter({...filter,scope});
  useEffect(()=>{let live=true;async function load(){
    if(!supabase)throw Error('Registry not configured.');
    const all:Club[]=[];const staff:Coach[]=[];

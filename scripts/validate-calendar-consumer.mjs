@@ -1,3 +1,4 @@
+import {runAutonomousCompetitions} from '../supabase/functions/manage-matches/autonomous-competition-worker.ts';
 import {assessPopulation} from '../supabase/functions/manage-matches/population-calendar.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -153,13 +154,36 @@ try{
  await db.exec('reset role');
  // Integrate the calendar dispatcher/window guards with the Registry role and
  // notice migrations in actual migration order. The database is still isolated.
- for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql']){
+ for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql']){
   await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  }
  await db.exec('set role service_role');
  const world=(await db.query('select public.registry_world_progression_status_v1($1) data',[actor])).rows[0].data;
  assert.equal(world.dispatcherEnabled,false);assert.equal(world.plans.length,0);assert(Array.isArray(world.populations));
+ assert.deepEqual((await db.query('select public.world_competition_work_v1() data')).rows[0].data,[]);
+ assert.deepEqual((await db.query('select public.registry_autonomous_status_v1($1) data',[actor])).rows[0].data,[]); 
+ // A newly approved exhibition uses the actual canonical roster snapshots,
+ // production-shaped v1 engine and the existing staging/acceptance RPCs.
+ const exhibition=crypto.randomUUID(),fx=crypto.randomUUID();
+ const snapshots=(await db.query('select match_team from team_season_rosters where season_id=$1 and team_id=any($2::uuid[]) order by team_id',[second.seasonId,teams.slice(0,2)])).rows.map(x=>x.match_team);
+ const definition={id:exhibition,name:'Isolated approved exhibition',seasonKey:'2027-01',category:'men',classification:'exhibition',engineVersion:'0.1.0-exhibition',engineSourceSHA256:'9513ba17bef8814027cc3408731f7d26db9c8ce8cd5a25f52c42175286db3521',teams:snapshots,fixtures:[{id:fx,roundId:'Exhibition',teamIds:snapshots.map(t=>t.id),seed:exhibition+':'+fx}]};
+ await db.query('select public.create_exhibition_competition_v1($1,$2,$3)',[actor,second.seasonId,JSON.stringify(definition)]);
+ assert.deepEqual((await db.query('select public.world_competition_work_v1() data')).rows[0].data,[]);
+ await assert.rejects(db.query("select public.world_competition_step_v1($1,$2,'exhibition','load','{}')",[exhibition,actor]),/not eligible/);
+ await db.query('select public.approve_world_exhibition_v1($1,$2,0)',[actor,exhibition]);
+ const replay=(await db.query('select public.approve_world_exhibition_v1($1,$2,0) data',[actor,exhibition])).rows[0].data;
+ assert.equal(replay.added,false);
+ assert.equal((await db.query('select public.world_competition_work_v1() data')).rows[0].data[0].stage,'exhibition');
+ await assert.rejects(db.query("select public.world_competition_step_v1($1,$2,'exhibition','load','{}')",[exhibition,crypto.randomUUID()]),/not eligible/);
+ const done=await runAutonomousCompetitions(adapter);
+ assert.equal(done[0].outcome,'completed');
+ assert.equal((await db.query('select status from competitions where id=$1',[exhibition])).rows[0].status,'complete');
+ assert.equal((await db.query('select count(*)::int n from match_results where fixture_id=$1',[fx])).rows[0].n,1);
+ assert.deepEqual(await runAutonomousCompetitions(adapter),[]);
+ assert.equal((await db.query('select public.registry_autonomous_status_v1($1) data',[actor])).rows[0].data[0].outcome,'completed');
+ 
  await db.exec('reset role');
  await db.exec('set role authenticated');await assert.rejects(db.query('select public.season_transition_read_v1($1,$2)',[actor,crypto.randomUUID()]),/permission denied/);
- console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration'}));
+ await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
+ console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe'}));
 }finally{await db.close();}

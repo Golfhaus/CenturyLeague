@@ -9,6 +9,7 @@ async function receipt(db:DB,name:string,args:Record<string,unknown>,message:str
 export async function dispatchRegistryRequest(db:DB,actor:Actor,grants:string[],body:unknown,handle:()=>Promise<any>){
  const access=authorizeRegistryAction(actor.role,grants,body);
  if(access.action==='registry-technical-history')return receipt(db,'registry_technical_history_v1',{p_actor:actor.id},'Technical audit history unavailable');
+ if(access.action==='registry-autonomous-status')return receipt(db,'registry_autonomous_status_v1',{p_actor:actor.id},'Autonomous competition status unavailable');
  if(access.action==='registry-world-progression-status')return receipt(db,'registry_world_progression_status_v1',{p_actor:actor.id},'World progression status unavailable');
  if(access.action==='registry-world-plan-status'){
   const id=(body as Record<string,unknown>).id;

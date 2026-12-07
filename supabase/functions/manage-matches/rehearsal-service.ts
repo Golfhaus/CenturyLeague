@@ -67,8 +67,17 @@ function detail(saved: Saved) {
   const players=new Map(saved.fixtures.flatMap(f=>f.match_input.teams.flatMap(t=>t.players.map(p=>[p.id,p.name] as const))));
   const teams=new Map(saved.fixtures.flatMap(f=>f.match_input.teams.map(t=>[t.id,t.name] as const)));
   const records=operationsTeamRecords(state,saved.competitionId);
+  // Scope completion evidence to this competition; the category journal can contain
+  // multiple independent contests. Match leaf semantics are identical to the command guard.
+  const competitionId=saved.competitionId??saved.id;
+  const required=saved.fixtures.filter(f=>leaf(saved,f));
+  const activeCompetition=view.active.filter(r=>r.competitionId===competitionId);
+  const closureReadiness={requiredFixtures:required.length,acceptedFixtures:required.filter(f=>activeCompetition.some(r=>r.fixtureId===f.id)).length,
+    pendingIncidents:activeCompetition.flatMap(r=>r.discipline).filter(c=>!view.decisions.some(d=>d.caseId===c.id)).length,
+    pendingReviews:view.reviews.filter(r=>!r.resolvedBy&&view.results.find(x=>x.id===r.resultId)?.competitionId===competitionId).length};
+
   return {id:saved.competitionId??saved.id,name:saved.name,classification:saved.competitionId?'competitive':'competitive-rehearsal',revision:state.revision,status:view.closedCompetitionIds.includes(saved.competitionId??saved.id)?'closed':saved.status??'active',
-    policy:state.policy,records:[...teams].map(([teamId,name])=>({... (records.find(r=>r.teamId===teamId)??{teamId,played:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0}),name})),
+    closureReadiness,policy:state.policy,records:[...teams].map(([teamId,name])=>({... (records.find(r=>r.teamId===teamId)??{teamId,played:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0}),name})),
     fixtures:saved.fixtures.map(f=>{
       const accepted=view.results.find(r=>r.fixtureId===f.id),current=availabilityFor(state,f.match_input,f.match_date,f.replaces_result_id??undefined);
       const availability=accepted&&f.pinned_input?f.pinned_input.availability:current;
@@ -179,3 +188,4 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
   }
   return {id:p.id,fixtureId:f.id,sha256:p.sha256,result:p.result,briefing:matchBriefing(p.result)};
 }
+

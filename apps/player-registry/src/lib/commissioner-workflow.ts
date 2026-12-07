@@ -1,5 +1,5 @@
 /** Presentation and navigation only; the authoritative operations journal decides sporting outcomes. */
-export type NoticeTarget={view:'competitions'|'preparation'|'settings';section:'overview'|'closure'|'discipline'|'runner'|'finalization'|'transition'|'technical';competitionId?:string;fixtureId?:string;caseId?:string};
+export type NoticeTarget={view:'competitions'|'preparation'|'settings'|'discipline';section:'overview'|'closure'|'discipline'|'runner'|'finalization'|'transition'|'technical';competitionId?:string;fixtureId?:string;caseId?:string};
 export type NoticeRef={kind:string;urgency:string;detail:{planId?:string;competitionId?:string;fixtureId?:string;caseId?:string}};
 const uuid=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
 export function noticeClass(n:NoticeRef):'decision'|'attention'|'summary'{
@@ -13,8 +13,9 @@ export function noticeTarget(n:NoticeRef):NoticeTarget|undefined{
  if(competitionId){
    if(['season-complete','competition-complete'].includes(n.kind))return {view:'competitions',section:'closure',competitionId};
    if(n.kind==='season-finalization')return {view:'preparation',section:'finalization',competitionId};
-   if(n.kind==='discipline')return {view:'competitions',section:'discipline',competitionId,caseId,fixtureId};
-   if(['execution','eligibility','emergency'].includes(n.kind))return {view:'competitions',section:'runner',competitionId,fixtureId};
+   if(n.kind==='discipline')return {view:'discipline',section:'discipline',competitionId,caseId,fixtureId};
+   if(n.kind==='execution')return {view:'settings',section:'runner',competitionId,fixtureId};
+   if(['eligibility','emergency'].includes(n.kind))return {view:'competitions',section:'runner',competitionId,fixtureId};
    if(n.kind==='movement')return {view:'preparation',section:'transition',competitionId};
    return {view:'competitions',section:'overview',competitionId};
  }
@@ -32,3 +33,4 @@ export function closurePresentation(status:string,evidence:ClosureEvidence|undef
  if(formatComplete!==true)return {label:'Pending closure · format verification required',tone:'waiting',blocked:false};
  return {label:'Pending closure · ready for commissioner certification',tone:'action',blocked:false};
 }
+

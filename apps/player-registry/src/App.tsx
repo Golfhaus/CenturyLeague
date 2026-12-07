@@ -9,33 +9,43 @@ import Venues from './Venues';
 
 const MatchCenter = lazy(() => import('./MatchCenter'));
 
-type View =
-  | 'dashboard'
-  | 'matches'
-  | 'venues'
-  | 'generate'
-  | 'database'
-  | 'development'
-  | 'retirements'
-  | 'settings';
+const OfficialCenter = lazy(() => import('./OfficialCenter'));
 
-const NAV_ITEMS: { id: View; label: string; description: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', description: 'Population and season overview' },
-  { id: 'matches', label: 'Match Center', description: 'Exhibitions, result review and matchday briefings' },
-  { id: 'venues', label: 'Venues', description: 'Home grounds, geography and pitch orientations' },
-  { id: 'generate', label: 'Generate Players', description: 'Single player or population batch' },
-  { id: 'database', label: 'Player Database', description: 'Search, filter, inspect and export' },
-  { id: 'development', label: 'Development', description: 'Monthly season advancement and career changes' },
-  { id: 'retirements', label: 'Retired Players', description: 'Career archive' },
-  { id: 'settings', label: 'Generator Settings', description: 'Universal trends for future players' }
+type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings';
+type NavItem = { id: View; label: string; description: string; commissionerOnly?: boolean };
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  { label: 'Overview', items: [
+    { id: 'dashboard', label: 'Dashboard', description: 'Action items and current world status' },
+    { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings and season plans', commissionerOnly: true },
+    { id: 'matches', label: 'Match Center', description: 'Match review, exhibitions and rehearsals' }
+  ] },
+  { label: 'Directory', items: [
+    { id: 'database', label: 'Players', description: 'Search player populations, ratings and career status' },
+    { id: 'venues', label: 'Venues', description: 'Home grounds, geography and pitch orientations' }
+  ] },
+  { label: 'Commissioner', items: [
+    { id: 'inbox', label: 'Commissioner Inbox', description: 'Decisions and operational summaries', commissionerOnly: true },
+    { id: 'development', label: 'Recruitment & Development', description: 'Registered player movement and career changes' },
+    { id: 'generate', label: 'Population Management', description: 'Authorized player generation', commissionerOnly: true },
+    { id: 'settings', label: 'Technical Administration', description: 'Model information and technical administration', commissionerOnly: true }
+  ] }
 ];
+const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items);
+const MOBILE_PRIMARY: View[] = ['dashboard','competitions','matches','database'];
 
-const PLANNED_CARDS = [
-  ['Generate One Player', 'Create one permanent player and inspect the complete generated profile.', 'Available'],
-  ['Generate Population', 'Create a large entry pool using the active universe model.', 'Available'],
-  ['Advance Season', 'Apply one month of development, aging and retirement as one recorded transaction.', 'Registration gated'],
-  ['Export Population', 'Download current player data for spreadsheet analysis.', 'Available']
-];
+function ThemeControl() {
+  const [theme, setTheme] = useState<'system'|'light'|'dark'>(() => {
+    try { const value = localStorage.getItem('century-theme'); return value === 'light' || value === 'dark' ? value : 'system'; } catch { return 'system'; }
+  });
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    function apply() { document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme; }
+    apply(); media.addEventListener('change', apply);
+    try { localStorage.setItem('century-theme', theme); } catch { /* Theme still applies for this session. */ }
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+  return <label className="theme-control">Appearance <select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="system">Device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>;
+}
 
 function LoginPanel() {
   const [email, setEmail] = useState('');
@@ -60,10 +70,9 @@ function LoginPanel() {
     <main className="login-shell">
       <section className="login-card">
         <p className="eyebrow">CenturyLeague</p>
-        <h1>Player Registry</h1>
+        <h1>Century Registry</h1>
         <p className="lede">
-          The persistent registry for generated Century players, career development,
-          team assignments and historical ratings.
+          The official record of Century players, clubs, competitions and sporting history.
         </p>
 
         {!supabaseConfigured ? (
@@ -73,7 +82,7 @@ function LoginPanel() {
         ) : (
           <form onSubmit={submit} className="login-form">
             <label>
-              Commissioner email
+              Email address
               <input
                 type="email"
                 value={email}
@@ -96,6 +105,9 @@ function LoginPanel() {
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View>('dashboard');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [competition, setCompetition] = useState('');
+  const [database, setDatabase] = useState('century-men');
   const [authorization, setAuthorization] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
   const [role, setRole] = useState<string | null>(null);
   const [activeGenerator, setActiveGenerator] = useState<string>('Century Player Generator v1.0');
@@ -193,9 +205,12 @@ function App() {
     loadAuthorization();
   }, [session]);
 
-  const selected = useMemo(() => NAV_ITEMS.find((item) => item.id === view)!, [view]);
+  const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>!item.commissionerOnly || role==='commissioner'), [role]);
+  const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
+  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); } };
+  useEffect(()=>{setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
-  if (!session) return <LoginPanel />;
+  if (!session) return <><ThemeControl/><LoginPanel/></>;
 
   if (authorization === 'checking') {
     return <main className="center-message">Checking CenturyLeague authorization…</main>;
@@ -222,19 +237,14 @@ function App() {
       <aside className="sidebar">
         <div>
           <p className="eyebrow">CenturyLeague</p>
-          <h1>Player Registry</h1>
+          <h1>Century Registry</h1>
         </div>
-        <nav>
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              className={view === item.id ? 'nav-item active' : 'nav-item'}
-              onClick={() => setView(item.id)}
-            >
-              <strong>{item.label}</strong>
-              <span>{item.description}</span>
-            </button>
-          ))}
+        <nav aria-label="Registry navigation">
+          {NAV_GROUPS.map(group=><section key={group.label} className="nav-group">
+            <h2>{group.label}</h2>
+            {group.items.filter(item=>allowedItems.some(a=>a.id===item.id)).map(item=>
+              <button key={item.id} className={selected.id===item.id?'nav-item active':'nav-item'} aria-current={selected.id===item.id?'page':undefined} onClick={()=>navigate(item.id)}><strong>{item.label}</strong></button>)}
+          </section>)}
         </nav>
         <div className="sidebar-footer">
           <span>{session.user.email}</span>
@@ -248,20 +258,19 @@ function App() {
       <main className="main-content">
         <header className="page-header">
           <div>
-            <p className="eyebrow">Men’s League · Registry v0.1</p>
+            <p className="eyebrow">Century Registry</p>
             <h2>{selected.label}</h2>
             <p>{selected.description}</p>
           </div>
-          <div className="model-chip">
-            <span>Active model</span>
-            <strong>{activeGenerator}</strong>
-          </div>
+          <ThemeControl/>
+
         </header>
 
-        {role==='commissioner'&&<CommissionerInbox actorId={session.user.id} onReview={()=>setView('matches')}/>}
+        {role==='commissioner'&&<div className="inbox-host"><CommissionerInbox actorId={session.user.id} onReview={()=>navigate('competitions')}/></div>}
 
-        {view === 'dashboard' ? (
+        {selected.id === 'dashboard' ? (
           <>
+            <section className="section-heading"><h3>Player population overview</h3><p>Established men's population · current recorded state</p></section>
             <section className="metric-grid">
               <article>
                 <span>Active Players</span>
@@ -271,7 +280,7 @@ function App() {
               <article>
                 <span>Assigned to Teams</span>
                 <strong>{metrics.assignedPlayers.toLocaleString()}</strong>
-                <small>18 × 35 target = 630</small>
+                <small>Currently assigned</small>
               </article>
               <article>
                 <span>Retired Players</span>
@@ -290,48 +299,40 @@ function App() {
             </section>
 
             <section>
-              <div className="section-heading">
-                <div>
-                  <h3>Commissioner operations</h3>
-                  <p>Abilities are generated and developed by the simulation; there is no manual-rating editor.</p>
-                </div>
-              </div>
+              <div className="section-heading"><h3>Explore the league</h3><p>Official competition operations and player records.</p></div>
               <div className="action-grid">
-                {PLANNED_CARDS.map(([title, description, status]) => (
-                  <article className="action-card" key={title}>
-                    <h4>{title}</h4>
-                    <p>{description}</p>
-                    <span className="status-tag">{status}</span>
-                  </article>
-                ))}
+                {allowedItems.filter(item=>['competitions','matches','database','development'].includes(item.id)).map(item=><button key={item.id} className="action-card dashboard-link" onClick={()=>navigate(item.id)}><h4>{item.label}</h4><p>{item.description}</p><span className="status-tag">Open section</span></button>)}
               </div>
             </section>
           </>
-        ) : view === 'matches' ? (
-          <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={role} /></Suspense>
-        ) : view === 'venues' ? (
+        ) : selected.id === 'competitions' ? (
+          <Suspense fallback={<p>Loading competitions…</p>}><OfficialCenter competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+        ) : selected.id === 'matches' ? (
+          <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={role} competition={competition} onCompetitionChange={setCompetition}/></Suspense>
+        ) : selected.id === 'venues' ? (
           <Venues />
-        ) : view === 'generate' ? (
+        ) : selected.id === 'generate' ? (
           <GeneratePlayers />
-        ) : view === 'development' ? (
+        ) : selected.id === 'development' ? (
           <MovementHistory />
-        ) : view === 'retirements' ? (
-          <PlayerDatabase key="retired" initialStatus="retired" />
-        ) : view === 'database' ? (
-          <PlayerDatabase key="database" />
-        ) : (
-          <section className="placeholder-panel">
-            <span className="status-tag">Planned surface</span>
-            <h3>{selected.label}</h3>
-            <p>
-              The shared simulation model and live database are ready. This screen will be wired to
-              privileged registry operations in the next implementation stage.
-            </p>
-          </section>
-        )}
+        ) : selected.id === 'database' ? (
+          <PlayerDatabase database={database} onDatabaseChange={setDatabase}/>
+        ) : selected.id === 'settings' ? (
+          <section className="generator-panel"><h3>Active player generator</h3><p>{activeGenerator}</p><p>Model settings are not editable in this interface. Existing match operations remain available in Competitions and Match Center until the audited technical administration workflow is qualified.</p></section>
+        ) : null}
       </main>
+      <nav className="mobile-nav" aria-label="Primary mobile navigation">
+        {MOBILE_PRIMARY.flatMap(id=>allowedItems.filter(item=>item.id===id)).map(item=><button key={item.id} aria-current={selected.id===item.id?'page':undefined} className={selected.id===item.id?'active':''} onClick={()=>navigate(item.id)}>{item.id==='matches'?'Matches':item.label}</button>)}
+        <button aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={()=>setMenuOpen(v=>!v)}>More</button>
+      </nav>
+      {menuOpen&&<section className="mobile-menu" id="mobile-menu" aria-label="More navigation">
+        <button className="link-button" onClick={()=>setMenuOpen(false)}>Close menu</button>
+        {allowedItems.filter(item=>!MOBILE_PRIMARY.includes(item.id)).map(item=><button key={item.id} className={selected.id===item.id?'nav-item active':'nav-item'} onClick={()=>navigate(item.id)}>{item.label}</button>)}
+        <button className="link-button" onClick={()=>supabase?.auth.signOut()}>Sign out</button>
+      </section>}
     </div>
   );
 }
 
 export default App;
+

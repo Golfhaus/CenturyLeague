@@ -32,12 +32,14 @@ function csvCell(value: unknown): string {
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
-export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:string}={}) {
+export default function PlayerDatabase({initialStatus='active',database:controlledDatabase,onDatabaseChange}:{initialStatus?:string;database?:string;onDatabaseChange?:(id:string)=>void}={}) {
   const [rows, setRows] = useState<PlayerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [database, setDatabase] = useState('century-men');
+  const [localDatabase, setLocalDatabase] = useState('century-men');
+  const database=controlledDatabase??localDatabase;
+  const setDatabase=onDatabaseChange??setLocalDatabase;
   const [databases, setDatabases] = useState<{database_key:string;display_name:string}[]>([]);
   const [catalogError, setCatalogError] = useState('');
   const [status, setStatus] = useState(initialStatus);
@@ -195,7 +197,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
             <tbody>
               {filtered.map((row) => (
                 <tr key={row.id ?? `${row.first_name}-${row.last_name}`}>
-                  <td><strong>{row.first_name} {row.last_name}</strong></td>
+                  <td><span className="player-identity"><span className="portrait-placeholder" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="11" r="6" fill="currentColor"/><path d="M3 32v-3a13 13 0 0 1 26 0v3z" fill="currentColor"/></svg></span><strong>{row.first_name} {row.last_name}</strong></span></td>
                   <td className="capitalize">{row.player_database_name}</td>
                   <td>{row.birthplace_city}, {row.birthplace_region_code ?? row.birthplace_country_code}</td>
                   <td>
@@ -207,7 +209,7 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
                   <td>{row.central_rating}</td>
                   <td>{row.attacking_rating}</td>
                   <td className="capitalize">{row.best_role}</td>
-                  <td>{row.current_team_name ?? 'Free Agent'}</td>
+                  <td>{row.current_team_name ?? (row.status==='retired'?'Retired':row.status==='exited_pool'?'Exited pool':'Free agent')}</td>
                 </tr>
               ))}
             </tbody>
@@ -217,4 +219,5 @@ export default function PlayerDatabase({initialStatus='active'}:{initialStatus?:
     </section>
   );
 }
+
 

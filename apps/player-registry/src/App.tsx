@@ -64,7 +64,7 @@ function ThemeControl() {
     try { localStorage.setItem('century-theme', theme); } catch { /* Theme still applies for this session. */ }
     return () => media.removeEventListener('change', apply);
   }, [theme]);
-  return <label className="theme-control">Appearance <select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="system">Device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>;
+  return <label className="theme-control">Appearance <select aria-label="Appearance" value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="system">Device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>;
 }
 
 function LoginPanel() {
@@ -281,7 +281,7 @@ function App() {
             <h2>{selected.label}</h2>
             <p>{selected.description}</p>
           </div>
-          <div className="workspace-header-controls"><ThemeControl/>{workspaceModes(role,roleGrants).length>1&&<label className="theme-control">Workspace <select value={mode} onChange={e=>switchMode(e.target.value as WorkspaceMode)}>{workspaceModes(role,roleGrants).map(m=><option key={m} value={m}>{m==='technical'?'Technical Administration':m==='commissioner'?'Commissioner':'Viewer'}</option>)}</select></label>}</div>
+          <div className="workspace-header-controls"><ThemeControl/>{workspaceModes(role,roleGrants).length>1&&<label className="theme-control">Workspace <select aria-label="Workspace" value={mode} onChange={e=>switchMode(e.target.value as WorkspaceMode)}>{workspaceModes(role,roleGrants).map(m=><option key={m} value={m}>{m==='technical'?'Technical Administration':m==='commissioner'?'Commissioner':'Viewer'}</option>)}</select></label>}</div>
         </header>
 
         {workspaceMessage&&<p role="alert">{workspaceMessage}</p>}

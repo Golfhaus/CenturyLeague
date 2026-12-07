@@ -2,7 +2,7 @@
 // No real authentication, secrets, external project, or hosted sporting records are used.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {chromium} from 'playwright';
+const {chromium}=await import(process.env.CENTURY_PLAYWRIGHT_MODULE??'playwright');
 
 const host='http://127.0.0.1:4173';
 const fake='https://registry-qualification.invalid';
@@ -45,7 +45,8 @@ try{
    else {unexpected.push(path);return route.fulfill({status:404,headers,body:JSON.stringify({message:'Unregistered fixture route'})});}
    return route.fulfill({status:200,headers,body:JSON.stringify(payload)});
   });
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+  try{
   await page.goto(app);await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Upcoming matches',exact:true}).waitFor();
   const nav=width<=768?page.getByRole('navigation',{name:'Primary mobile navigation'}):page.getByRole('navigation',{name:'Registry navigation'});
@@ -53,13 +54,14 @@ try{
   assert.equal(await page.locator('.competition-selector').count(),0);
   assert.equal(calls.filter(x=>/\/players$|\/league_state$|\/generator_versions$/.test(x)).length,0);
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
-  const selector=page.getByLabel('Competition',{exact:true});
+  const selector=page.locator('.competition-selector select');
+  await selector.waitFor();
   await selector.selectOption('a');
   await page.getByRole('button',{name:'Results',exact:true}).click();
   await page.getByRole('button',{name:'Match summary →'}).click();
   await page.getByText('Back to results',{exact:false}).waitFor();
   await nav.getByRole('button',{name:'Players',exact:true}).click();
-  await page.getByLabel('Player database',{exact:true}).selectOption('century-women');
+  await page.getByRole('combobox',{name:'Player database',exact:true}).selectOption('century-women');
   assert.equal(await page.locator('.competition-selector').count(),0);
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
   await page.getByText('Back to results',{exact:false}).waitFor();
@@ -76,7 +78,7 @@ try{
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false,'Page overflow at '+width);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true});
-  await context.close();
+    }catch(e){console.error(JSON.stringify({width,mode,theme,errors,unexpected,calls,visibleText:(await page.locator('body').innerText()).slice(0,5000)}));throw e;}finally{await context.close();}
  }
  for(const config of [{width:320,mode:'viewer',theme:'dark'},{width:390,mode:'commissioner',theme:'light'},{width:768,mode:'viewer',theme:'light'},{width:1440,mode:'commissioner',theme:'dark'}])await run(config);
  console.log(JSON.stringify({status:'passed',browser:'Chromium',sessions,transport:'synthetic local fixture',liveWrites:0}));

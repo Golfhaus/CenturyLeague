@@ -367,6 +367,7 @@ try{
  await db.query('select private.dispatch_population_calendar_v1()');assert.equal((await db.query('select count(*)::int n from net.qualification_calls')).rows[0].n,1);
 
  await db.exec(await fs.readFile('supabase/migrations/20261207150000_registry_player_profiles_v1.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/migrations/20261207160000_registry_club_coach_profiles_v1.sql','utf8'));
  const viewer=crypto.randomUUID();await db.query('insert into auth.users values($1)',[viewer]);await db.query("insert into public.app_users(user_id,role) values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1(user_id,role) values($1,'viewer')",[viewer]);
  await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
  const directory=(await db.query("select public.registry_player_directory_v1('century-men') data")).rows[0].data;
@@ -383,12 +384,27 @@ try{
  assert(!('profile' in profile.player));assert(!('baseline' in profile));assert(profile.checkpoints.every(x=>!('baseline' in x)&&!('profile' in x)));
  const stats=(await db.query("select public.registry_player_competitive_stats_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
  assert.equal(stats.career.appearances,1);assert.equal(stats.career.seconds,actualPlayer.secondsPlayed);assert.equal(stats.career.points,actualPlayer.stats.points??0);
- assert.equal(stats.seasons[0].competition_id,jan);
+ assert.equal(stats.seasons[0].competition_id,jan); 
+ const actualClub=real.result.input.teams[0].id;
+ const clubProfile=(await db.query('select public.registry_club_profile_v1($1) data',[actualClub])).rows[0].data;
+ assert.equal(clubProfile.club.id,actualClub);assert.equal(clubProfile.rosterCount,35);assert.equal(clubProfile.roster.length,35);
+ assert(clubProfile.roster.every(x=>x.player_database_key==='century-men'));assert.equal(clubProfile.venue.name,'Disposable venue');
+ assert.equal(clubProfile.records.career.played,actualPlan.slots.filter(s=>!s.conditional&&[s.homeTeamId,s.awayTeamId].includes(actualClub)).length);
+ assert(clubProfile.records.competitions.every(x=>x.competition_id===jan));
+ const div=clubProfile.divisions.find(x=>x.planId===jan);assert.equal(div.finalizationStatus,'finalized');assert(Number.isInteger(div.finish));
+ const coachProfile=(await db.query('select public.registry_coach_profile_v1($1) data',[clubProfile.coach.id])).rows[0].data;
+ assert.equal(coachProfile.coach.clubId,actualClub);assert.equal(coachProfile.coach.tendencies.length,10);
+ assert(coachProfile.coach.tendencies.every(x=>x.tendency==='Balanced'));assert.deepEqual(coachProfile.records.career,clubProfile.records.career);
+ assert(coachProfile.appointments.some(x=>x.seasonId===second.seasonId));assert(!('tactical_sliders' in coachProfile.coach));assert(!('profile' in coachProfile.coach));
+ assert(clubProfile.movements.every(x=>!('notes' in x)));
+ assert.equal((await db.query('select public.registry_club_profile_v1($1) data',[crypto.randomUUID()])).rows[0].data,null);
+ 
  assert.equal((await db.query("select public.registry_player_profile_v1('century-women',$1) data",[actualPlayer.id])).rows[0].data,null);
  await db.exec('reset role');await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[crypto.randomUUID()]);
  await assert.rejects(db.query("select public.registry_player_directory_v1('century-men')"),/Registered Registry access required/);
+ await assert.rejects(db.query('select public.registry_coach_profile_v1($1)',[clubProfile.coach.id]),/Registered Registry access required/);
  await db.exec('reset role');
  await db.exec('set role authenticated');await assert.rejects(db.query('select public.season_transition_read_v1($1,$2)',[actor,crypto.randomUUID()]),/permission denied/);
  await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
- console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
+ console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,viewerClubCoachProfiles:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
 }finally{await db.close();}

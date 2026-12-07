@@ -9,6 +9,10 @@ import Venues from './Venues';
 import {RegistryMark} from './Brand';
 import SportingDashboard from './SportingDashboard';
 import LeagueDirectory from './LeagueDirectory';
+import ClubCoachProfile from './ClubCoachProfile';
+import PlayerProfile from './PlayerProfile';
+import type {DirectoryTarget} from './lib/club-profile';
+import {pushDirectoryPath,selectDirectorySection} from './lib/club-profile';
 import type {NoticeTarget} from './lib/commissioner-workflow';
 import {effectiveWorkspace,workspaceModes,workspaceAllows} from './lib/registry-workspace';
 import type {WorkspaceMode} from './lib/registry-workspace';
@@ -119,6 +123,7 @@ function LoginPanel() {
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View>('dashboard');
+  const [directoryPath,setDirectoryPath]=useState<DirectoryTarget[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [attentionTarget,setAttentionTarget]=useState<NoticeTarget|undefined>();
   const [workspaceMessage,setWorkspaceMessage]=useState('');
@@ -232,10 +237,22 @@ function App() {
   const mode=effectiveWorkspace(role,preferredMode,roleGrants);
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
-  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
+  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setDirectoryPath([]);setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
+  const directoryTarget=directoryPath.at(-1);
+  const directoryView=(t:DirectoryTarget):View=>t.kind==='club'?'clubs':t.kind==='coach'?'coaches':'database';
+  const openDirectory=(target:DirectoryTarget,origin?:DirectoryTarget)=>{
+    setDirectoryPath(path=>pushDirectoryPath(path,target,origin));
+    if(target.kind==='player')setDatabase(target.pool);
+    setView(directoryView(target));setMenuOpen(false);setAttentionTarget(undefined);
+  };
+  const backDirectory=()=>{
+    const previous=directoryPath.at(-2);
+    setDirectoryPath(path=>path.slice(0,-1));
+    if(previous){if(previous.kind==='player')setDatabase(previous.pool);setView(directoryView(previous));}
+  };
   const switchMode=(next:WorkspaceMode)=>{
     if(!workspaceModes(role,roleGrants).includes(next))return;
-    setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
+    setDirectoryPath([]);setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
   };
   const openAttention = (target?:NoticeTarget) => {
     if(!workspaceModes(role,roleGrants).includes('commissioner'))return;
@@ -244,11 +261,11 @@ function App() {
     if(!workspaceModes(role,roleGrants).includes(desired)){setWorkspaceMessage('This notice requires an assigned Technical Administration role. Refer it to a technical administrator.');return;}
     setWorkspaceMessage('');
     setPreferredMode(desired);
-    setView(dest);setMenuOpen(false);
+    setDirectoryPath([]);setView(dest);setMenuOpen(false);
     if(target?.competitionId)setCompetition(target.competitionId);
     setAttentionTarget(target);
   };
-  useEffect(()=>{setPreferredMode('commissioner');setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
+  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
 
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
@@ -351,7 +368,7 @@ function App() {
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
-          <LeagueDirectory key={selected.id} mode={selected.id}/>
+          directoryTarget&&directoryTarget.kind!=='player'&&directoryView(directoryTarget)===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>setDirectoryPath(path=>selectDirectorySection(path,section))}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory}/>
         ) : selected.id === 'history' ? (
           <SportingDashboard key='history' history commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
         ) : selected.id === 'preparation' ? (
@@ -363,7 +380,7 @@ function App() {
         ) : selected.id === 'development' ? (
           <MovementHistory />
         ) : selected.id === 'database' ? (
-          <PlayerDatabase database={database} onDatabaseChange={setDatabase}/>
+          directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={setDatabase} onOpenClub={(id,playerId,pool)=>openDirectory({kind:'club',id},{kind:'player',id:playerId,pool})}/>
         ) : selected.id === 'discipline' ? (
           <Suspense fallback={<p>Loading discipline…</p>}><RehearsalCenter mode="official" surface="discipline" competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (

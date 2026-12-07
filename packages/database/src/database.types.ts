@@ -1628,6 +1628,9 @@ export type Database = {
       }
     }
     Functions: {
+      registry_club_profile_v1: { Args: { p_club: string }; Returns: Json }
+      registry_club_movement_page_v1: { Args: { p_club: string; p_offset?: number; p_limit?: number }; Returns: Json }
+      registry_coach_profile_v1: { Args: { p_coach: string }; Returns: Json }
       registry_player_directory_v1: {
         Args: { p_pool: string; p_query?: string; p_status?: string; p_club?: string; p_role?: string; p_min?: number; p_sort?: string; p_offset?: number; p_limit?: number }
         Returns: Json

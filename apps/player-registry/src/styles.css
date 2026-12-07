@@ -732,3 +732,28 @@ h1, h2, h3, h4 { margin-top: 0; }
  .role-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 @media(max-width:350px){.directory-filters {grid-template-columns:1fr;}.profile-facts {grid-template-columns:1fr;}.profile-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.role-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Club/coach profile additions, shared with the player profile theme. */
+.club-coach-profile {min-width:0;}
+.club-profile-hero {border-top-width:5px;border-bottom-width:3px;}
+.profile-crest {display:inline-flex;align-items:center;justify-content:center;flex:0 0 104px;width:104px;height:104px;border:3px solid var(--c-334a60);border-radius:14px;background:var(--c-111c27);overflow:hidden;}
+.profile-crest img {width:96px;height:96px;object-fit:contain;}
+.profile-crest>span {font-size:30px;font-weight:800;color:var(--c-9fc8ea);}
+.club-color-swatches {display:flex;gap:4px;align-self:flex-start;}
+.club-color-swatches span {width:18px;height:18px;border:1px solid var(--c-334a60);border-radius:4px;}
+.profile-inline-link {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;text-align:left;background:transparent;border:0;padding:4px 2px;color:var(--c-9fc8ea);font:inherit;font-weight:700;overflow-wrap:anywhere;}
+.profile-inline-link:hover {text-decoration:underline;}
+.profile-results {display:grid;gap:8px;}
+.profile-results article {display:grid;grid-template-columns:minmax(90px,1fr) minmax(120px,1.5fr) auto auto;gap:10px;align-items:center;border:1px solid var(--c-223649);border-radius:9px;padding:10px;min-width:0;}
+.profile-results article small,.profile-results article>div:first-child strong {display:block;}
+.profile-results article small {font-size:12px;color:var(--c-8fa1b2);}
+.club-result-score {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:17px;}
+.club-roster-table {min-width:680px;}
+@media(max-width:720px){
+ .profile-crest {width:76px;height:76px;flex-basis:76px;}
+ .profile-crest img {width:70px;height:70px;}
+ .club-color-swatches {margin-left:auto;}
+ .profile-results article {grid-template-columns:minmax(0,1fr) auto auto;gap:7px;}
+ .profile-results article>div:first-child {grid-column:1/-1;}
+ .club-result-opponent {min-width:0;}
+}

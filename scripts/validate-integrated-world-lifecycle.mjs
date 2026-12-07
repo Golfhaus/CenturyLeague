@@ -366,7 +366,29 @@ try{
  await db.exec('reset role');await db.exec('update private.population_calendar_dispatch set enabled=false');
  await db.query('select private.dispatch_population_calendar_v1()');assert.equal((await db.query('select count(*)::int n from net.qualification_calls')).rows[0].n,1);
 
+ await db.exec(await fs.readFile('supabase/migrations/20261207150000_registry_player_profiles_v1.sql','utf8'));
+ const viewer=crypto.randomUUID();await db.query('insert into auth.users values($1)',[viewer]);await db.query("insert into public.app_users(user_id,role) values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1(user_id,role) values($1,'viewer')",[viewer]);
+ await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+ const directory=(await db.query("select public.registry_player_directory_v1('century-men') data")).rows[0].data;
+ assert.equal(directory.rows.length,50);assert.equal(directory.filteredCount,900);assert(directory.populationCount>=900);
+ const page2=(await db.query("select public.registry_player_directory_v1('century-men',p_offset=>50) data")).rows[0].data;
+ assert.equal(page2.rows.length,50);assert(!page2.rows.some(r=>directory.rows.some(q=>q.id===r.id)));
+ const signed=(await db.query("select public.registry_player_directory_v1('century-men',p_status=>'signed') data")).rows[0].data;
+ assert.equal(signed.filteredCount,630);
+ const unsigned=(await db.query("select public.registry_player_directory_v1('century-men',p_status=>'unsigned') data")).rows[0].data;
+ assert.equal(unsigned.filteredCount,270);
+ const actualPlayer=real.result.players.find(x=>x.secondsPlayed>0);
+ const profile=(await db.query("select public.registry_player_profile_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
+ assert.equal(profile.player.id,actualPlayer.id);assert(Number.isInteger(profile.player.overall_rating));assert(profile.snapshots.length>0);
+ assert(!('profile' in profile.player));assert(!('baseline' in profile));assert(profile.checkpoints.every(x=>!('baseline' in x)&&!('profile' in x)));
+ const stats=(await db.query("select public.registry_player_competitive_stats_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
+ assert.equal(stats.career.appearances,1);assert.equal(stats.career.seconds,actualPlayer.secondsPlayed);assert.equal(stats.career.points,actualPlayer.stats.points??0);
+ assert.equal(stats.seasons[0].competition_id,jan);
+ assert.equal((await db.query("select public.registry_player_profile_v1('century-women',$1) data",[actualPlayer.id])).rows[0].data,null);
+ await db.exec('reset role');await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[crypto.randomUUID()]);
+ await assert.rejects(db.query("select public.registry_player_directory_v1('century-men')"),/Registered Registry access required/);
+ await db.exec('reset role');
  await db.exec('set role authenticated');await assert.rejects(db.query('select public.season_transition_read_v1($1,$2)',[actor,crypto.randomUUID()]),/permission denied/);
  await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
- console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
+ console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
 }finally{await db.close();}

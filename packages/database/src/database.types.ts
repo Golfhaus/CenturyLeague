@@ -1628,6 +1628,18 @@ export type Database = {
       }
     }
     Functions: {
+      registry_player_directory_v1: {
+        Args: { p_pool: string; p_query?: string; p_status?: string; p_club?: string; p_role?: string; p_min?: number; p_sort?: string; p_offset?: number; p_limit?: number }
+        Returns: Json
+      }
+      registry_player_profile_v1: {
+        Args: { p_pool: string; p_player: string }
+        Returns: Json
+      }
+      registry_player_competitive_stats_v1: {
+        Args: { p_pool: string; p_player: string }
+        Returns: Json
+      }
       accept_match_proposal_v1: {
         Args: {
           p_actor: string

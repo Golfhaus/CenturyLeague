@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/registry-qualification.yml'
       - 'scripts/validate-registry-browser.mjs'
+      - 'scripts/validate-registry-supabase-local.mjs'
       - 'apps/player-registry/**'
       - 'supabase/**'
       - 'scripts/validate-integrated-world-lifecycle.mjs'
@@ -26,7 +27,7 @@ jobs:
           POSTGRES_DB: century_qualification_ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd pg_isready --health-interval 5s
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +51,7 @@ jobs:
           POSTGRES_DB: century_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd pg_isready --health-interval 5s
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +63,7 @@ jobs:
         env:
           COMPETITION_TEST_DATABASE_URL: postgres://postgres:qualification-only@127.0.0.1:5432/century_test
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -78,3 +79,43 @@ jobs:
           VITE_SUPABASE_URL: https://registry-qualification.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: qualification-fixture-only
       - run: node scripts/validate-registry-browser.mjs
+
+  supabase-local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - run: npm ci
+      - name: Prepare independent local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/century-qualification"
+          cd "$RUNNER_TEMP/century-qualification"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          cat "$GITHUB_WORKSPACE/supabase/config.toml" >> supabase/config.toml
+          docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 century-qualification
+          supabase start --network-id century-qualification
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/century-qualification.env"
+      - name: Verify real local Auth, REST and Edge services
+        run: node scripts/validate-registry-supabase-local.mjs
+        env:
+          CENTURY_LOCAL_SUPABASE_ENV: ${{ runner.temp }}/century-qualification.env
+          CENTURY_LOCAL_SUPABASE_DISPOSABLE: '1'
+      - name: Tear down disposable local stack
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/century-qualification" || exit 0
+          supabase stop --no-backup || true
+          docker network rm century-qualification || true
+          rm -f "$RUNNER_TEMP/century-qualification.env"

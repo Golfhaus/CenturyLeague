@@ -16,7 +16,7 @@ const mk=(stage,scopeId=p)=>({scopeId,actorId:a,stage,planId:n,openingTuesday:'2
 async function test(work,accepted){
  const calls=[];const adapter={async rpc(name,args){calls.push([name,args]);
  if(name==='world_competition_work_v1')return {data:work,error:null};
- if(name==='world_competition_record_v1')return {data:null,error:null};
+ if(name==='world_competition_record_v2')return {data:args.p_outcome,error:null};
  const r=args.p_rpc;
  if(r==='season_plan_detail_v1')return {data:{plan,snapshot:{officialStatus:'complete',results:accepted},finalization:null},error:null};
  if(r==='finalize_season_movement_v1'){assert.equal(args.p_args.p_projection.finalizable,true);assert.deepEqual(args.p_args.p_draws,[]);return {data:{added:true},error:null};}

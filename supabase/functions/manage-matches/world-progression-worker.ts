@@ -22,7 +22,7 @@ export async function runWorldProgression(db:MatchDB){
     outcome=/predecessor changed|previous season official result snapshot changed|canonical source changed|final standings required/i.test(e instanceof Error?e.message:'')?'review-required':'technical-attention';
    }
   }
-  try{await matchRPC(db,'world_progression_record_v1',{p_plan:item.planId,p_status:outcome});}
+  try{outcome=await matchRPC(db,'world_progression_record_v2',{p_plan:item.planId,p_status:outcome});}
   catch{outcome='technical-attention';}
   result.push({planId:item.planId,pool:item.pool,month:item.month,status:outcome});
  }

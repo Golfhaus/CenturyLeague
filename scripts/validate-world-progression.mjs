@@ -74,11 +74,11 @@ const calls=[];
 const work=[{planId:'blocked',actorId:a,pool:'one',month:'2027-01-01',status:'decision-required'},{planId:'bad',actorId:a,pool:'two',month:'2027-01-01',status:'ready'},{planId:p,actorId:a,pool:'three',month:'2027-01-01',status:'ready'}];
 // use UUID for failed plan too, ensuring the handler reaches scoped RPC.
 work[1].planId=pred;
-const adapter={async rpc(name,args){calls.push([name,args]);if(name==='world_progression_work_v1')return {data:work,error:null};if(name==='world_progression_step_v1'){if(args.p_plan===pred)return {data:null,error:{message:'unavailable'}};return {data:args.p_rpc==='season_transition_read_v1'?{version:'v1',rosters:[],players:[],rounds:[]}: {},error:null};}return {data:null,error:null};}};
+const adapter={async rpc(name,args){calls.push([name,args]);if(name==='world_progression_work_v1')return {data:work,error:null};if(name==='world_progression_record_v2')return {data:args.p_status,error:null};if(name==='world_progression_step_v1'){if(args.p_plan===pred)return {data:null,error:{message:'unavailable'}};return {data:args.p_rpc==='season_transition_read_v1'?{version:'v1',rosters:[],players:[],rounds:[]}: {},error:null};}return {data:null,error:null};}};
 assert.deepEqual((await runWorldProgression(adapter)).map(x=>x.status),['decision-required','technical-attention','registered']);
 assert(!calls.some(([n,x])=>n==='world_progression_step_v1'&&x.p_plan==='blocked'));
 assert(calls.some(([n,x])=>n==='world_progression_step_v1'&&x.p_plan===p&&x.p_rpc==='register_official_v2_season_v1'));
-const calendar={async rpc(n,x){if(n==='population_calendar_work_v1')return {data:[{pool:'one',month:'2027-01-01',clear:false,players:[]},{pool:'two',month:'2027-01-01',clear:true,players:[{id:'bad'}]},{pool:'three',month:'2027-01-01',clear:true,players:[]}],error:null};return {data:{status:'completed'},error:null};}};
+const calendar={async rpc(n,x){if(n==='world_population_record_v2')return {data:x.p_outcome,error:null};if(n==='population_calendar_work_v1')return {data:[{pool:'one',month:'2027-01-01',clear:false,players:[]},{pool:'two',month:'2027-01-01',clear:true,players:[{id:'bad'}]},{pool:'three',month:'2027-01-01',clear:true,players:[]}],error:null};return {data:{status:'completed'},error:null};}};
 assert.deepEqual((await runPopulationCalendar(calendar)).map(x=>x.status),['deferred-match-activity','technical-attention','completed']);
 let ran=false;
 const gate={async rpc(){return {data:{automatic:true},error:null};}};

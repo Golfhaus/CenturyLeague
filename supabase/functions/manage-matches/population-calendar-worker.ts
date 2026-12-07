@@ -13,7 +13,7 @@ export async function runPopulationCalendar(db:MatchDB){
     status=receipt.status;
    }catch{status='technical-attention';}
   }
-  try{await matchRPC(db,'world_population_record_v1',{p_pool:item.pool,p_month:item.month,p_outcome:status});}
+  try{status=await matchRPC(db,'world_population_record_v2',{p_pool:item.pool,p_month:item.month,p_outcome:status});}
   catch{status='technical-attention';}
   receipts.push({pool:item.pool,month:item.month,status});
  }

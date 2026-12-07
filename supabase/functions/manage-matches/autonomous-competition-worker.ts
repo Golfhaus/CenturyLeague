@@ -10,7 +10,7 @@ export async function runAutonomousCompetitions(db:MatchDB){
  if(!Array.isArray(work)||work.length>12)throw Error('Invalid autonomous work list');
  const receipts=[];
  for(const w of work){
-  let outcome='completed';
+  let outcome='completed',fixtureId:string|null=null;
   const scoped:MatchDB={rpc:(name,args)=>db.rpc('world_competition_step_v1',{p_scope:w.scopeId,p_actor:w.actorId,p_stage:w.stage,p_rpc:name,p_args:args})};
   const actor={id:w.actorId,role:'commissioner'};
   try{
@@ -31,7 +31,7 @@ export async function runAutonomousCompetitions(db:MatchDB){
    }else if(w.stage==='activate'){
     await matchRPC(scoped,'activate',{});
    }else if(w.stage==='exhibition'){
-    const fixture=await matchRPC(scoped,'load',{});
+    const fixture=await matchRPC(scoped,'load',{});fixtureId=fixture.fixtureId;
     let result;
     if(!fixture.proposalId){result=simulateMatch(fixture.input);validateCompetitionFixtureResult(fixture.definition,result,false);}
     await matchRPC(scoped,'accept',{fixtureId:fixture.fixtureId,result:result??null});
@@ -40,7 +40,7 @@ export async function runAutonomousCompetitions(db:MatchDB){
    const msg=e instanceof Error?e.message:'';
    outcome=/predecessor changed|snapshot differs|canonical source changed|approved successor scope/i.test(msg)?'review-required':/public draw|review required|unresolved incident/i.test(msg)?'decision-required':'technical-attention';
   }
-  try{await matchRPC(db,'world_competition_record_v1',{p_scope:w.scopeId,p_stage:w.stage,p_outcome:outcome});}catch{outcome='technical-attention';}
+  try{outcome=await matchRPC(db,'world_competition_record_v2',{p_scope:w.scopeId,p_stage:w.stage,p_outcome:outcome,p_fixture:fixtureId});}catch{outcome='technical-attention';}
   receipts.push({scopeId:w.scopeId,stage:w.stage,outcome});
  }
  return receipts;

@@ -632,3 +632,28 @@ h1, h2, h3, h4 { margin-top: 0; }
 @media(max-width:700px) { .sporting-columns { grid-template-columns:minmax(0,1fr); } .sporting-panel { padding:14px; } }
 
 .fixture-clubs { display:grid; gap:4px; }
+
+
+/* Commissioner controls distinguish evidence, discretionary decisions and exceptions. */
+.workflow-panel { border:1px solid var(--c-334a60); border-radius:12px; padding:16px; background:var(--c-101c27); margin:8px 0 16px; scroll-margin-top:16px; display:grid; gap:10px; }
+.workflow-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.workflow-heading h4 { margin:0; }
+.workflow-panel p { margin:0; line-height:1.45; }
+.workflow-tag { display:inline-flex; align-items:center; border-radius:999px; padding:4px 8px; background:var(--c-1f3446); color:var(--c-9ec8e9); font-size:11px; font-weight:800; width:fit-content; }
+.workflow-tag.action,.workflow-tag.decision { background:var(--c-282311); color:var(--c-f0d98a); border:1px solid var(--c-6b5b2c); }
+.workflow-tag.attention { background:var(--c-282311); color:var(--c-f0d98a); border:1px solid var(--c-6b5b2c); }
+.workflow-tag.complete { background:var(--c-10271d); color:var(--c-b5e5c9); border:1px solid var(--c-345f4a); }
+.workflow-checklist { list-style:none; padding:0; margin:0; display:grid; gap:0; }
+.workflow-checklist li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--c-223649); padding:10px 0; margin:0; }
+.workflow-panel label { display:grid; gap:6px; }
+.workflow-panel textarea { width:100%; min-height:70px; color:var(--c-e8edf2); background:var(--c-0b1118); border:1px solid var(--c-334a60); padding:10px; border-radius:8px; font:inherit; resize:vertical; }
+.workflow-panel label.workflow-confirm,.workflow-confirm { display:flex; align-items:flex-start; gap:8px; margin:4px 0; }
+.notice-filters { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.notice-filters button { padding:7px 10px; border:1px solid var(--c-334a60); border-radius:8px; color:var(--c-e8edf2); background:var(--c-0b1118); }
+.notice-filters button.active { background:var(--c-17314a); }
+.notice-labels,.notice-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px; }
+.notice-content { min-width:0; display:grid; gap:4px; }
+.notice-content small { color:var(--c-8fa1b2); }
+.notice-actions { flex-shrink:0; align-self:center; }
+#season-finalization,#season-transition,#competition-overview,#competition-discipline,#regular-runner-panel,[id^="discipline-"],[id^="runner-fixture-"] { scroll-margin-top:16px; }
+@media(max-width:700px){.notice-actions{align-self:flex-start;}.workflow-panel{padding:12px;}}

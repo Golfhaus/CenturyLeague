@@ -19,12 +19,14 @@ type Detail={disciplinePolicy?:string|null;disciplineTariffs?:Tariff[];id:string
   injuries:{id:string;name:string;recoveredOn:string}[];suspensions:{id:string;name:string;remaining:number}[];
   incidents:{id:string;name:string;reason:string;eventIds:number[];tariff?:Tariff|null}[];reviews:{id:string;resultId:string}[];
   audit:{id:string;at:string;operation:{type:string;reason?:string}}[]};
-export default function RehearsalCenter({mode='rehearsal'}:{mode?:'rehearsal'|'official'}){
+export default function RehearsalCenter({mode='rehearsal', competition, onCompetitionChange}:{mode?:'rehearsal'|'official';competition?:string;onCompetitionChange?:(id:string)=>void}){
   const official=mode==='official',label=official?'competition':'rehearsal';
   async function request<T>(body:Record<string,unknown>):Promise<T>{
     return requestMatch<T>(official?{...body,action:String(body.action).replace('rehearsal-','official-'),competitionId:body.rehearsalId}:body);
   }
-  const [list,setList]=useState<{id:string;name:string}[]>([]),[selected,setSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null);
+  const [list,setList]=useState<{id:string;name:string}[]>([]),[localSelected,setLocalSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null);
+  const selected=official && competition!==undefined ? competition : localSelected;
+  const setSelected=(id:string)=>{if(official&&onCompetitionChange)onCompetitionChange(id);else setLocalSelected(id);};
   const [conditions,setConditions]=useState<any>(null);
   const [review,setReview]=useState<Review|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [seasons,setSeasons]=useState<{id:string;label:string;starts_on:string|null}[]>([]),[season,setSeason]=useState(''),[teams,setTeams]=useState<Team[]>([]);
@@ -65,7 +67,7 @@ export default function RehearsalCenter({mode='rehearsal'}:{mode?:'rehearsal'|'o
     <p>{official?'Official results share injury recovery and suspension service across competitions and monthly seasons.':'Test persistent injury recovery, bans and corrections. These matches do not count toward official league records.'}</p>
     <p className="match-note">{recoveryPolicy.id===APPROVED_RECOVERY_POLICY.id?'Adopted recovery policy':'Pinned historical recovery policy'}: {recoveryPolicy.bands.map(b=>`${100*b.weight/totalWeight}% take ${b.minimumDays}–${b.maximumDays} calendar days`).join(', ')}. Serious or repeated conduct goes to commissioner review; there are no automatic bans.</p>
     <div role="status" aria-live="polite">{busy?`Working on ${label}…`:message}</div>{error?<p role="alert" className="notice warning">{error}</p>:null}
-    <div className="match-controls"><label>Saved {label}<select aria-label={`Saved ${label}`} value={selected} disabled={busy} onChange={e=>setSelected(e.target.value)}><option value="">Choose {label}</option>{list.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><button className="primary-button" disabled={busy} onClick={()=>run(async()=>{await Promise.all([reload(),loadList()]);})}>Refresh {label}</button></div>
+    <div className="match-controls"><label>{official?"Selected competition":"Saved rehearsal"}<select aria-label={`Saved ${label}`} value={selected} disabled={busy} onChange={e=>setSelected(e.target.value)}><option value="">Choose {label}</option>{list.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><button className="primary-button" disabled={busy} onClick={()=>run(async()=>{await Promise.all([reload(),loadList()]);})}>Refresh {label}</button></div>
     {detail?<>
       <h3>{detail.name} <span className="status-tag">{official?'official':'rehearsal'} · {detail.status}</span></h3>
       {official&&detail.fixtures.some(f=>f.engineSourceSHA256==='951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7')&&<button disabled={busy} onClick={()=>run(async()=>{const r=await requestMatch<{status:string;added:boolean}>({action:'official-v2-advance',competitionId:selected});await reload();setMessage('Championship series: '+r.status+(r.added?' · final match registered':''));})}>Check championship series</button>}
@@ -111,3 +113,4 @@ export default function RehearsalCenter({mode='rehearsal'}:{mode?:'rehearsal'|'o
     </details>:null}
   </section>;
 }
+

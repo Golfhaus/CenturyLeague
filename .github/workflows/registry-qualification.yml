@@ -95,6 +95,9 @@ jobs:
         with:
           version: 3.0.0
       - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/registry-browser" --no-save --package-lock=false playwright@1.57.0
+      - run: |
+          "$RUNNER_TEMP/registry-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Prepare independent local stack
         shell: bash
         run: |
@@ -102,6 +105,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/century-qualification"
           cd "$RUNNER_TEMP/century-qualification"
           supabase init
+          sed -i 's@^site_url = .*@site_url = "http://127.0.0.1:4173/CenturyLeague/"@' supabase/config.toml
+          grep -Fx 'site_url = "http://127.0.0.1:4173/CenturyLeague/"' supabase/config.toml
           cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
           cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
           cat "$GITHUB_WORKSPACE/supabase/config.toml" >> supabase/config.toml
@@ -114,6 +119,7 @@ jobs:
         env:
           CENTURY_LOCAL_SUPABASE_ENV: ${{ runner.temp }}/century-qualification.env
           CENTURY_LOCAL_SUPABASE_DISPOSABLE: '1'
+          CENTURY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/registry-browser/node_modules/playwright/index.mjs
       - name: Tear down disposable local stack
         if: always()
         shell: bash

@@ -12,7 +12,7 @@ type Fixture = { id:string; round_id:string; teams:{id:string;name:string}[]; pr
 type RecordRow = { team_id:string; name:string; played:number; wins:number; losses:number; points_for:number; points_against:number };
 type Detail = { competition:Competition; fixtures:Fixture[]; records:RecordRow[] };
 type PlannedFixture = { id:string; roundId:string; teamIds:[string,string] };
-export default function MatchCenter({role}:{role:string|null}) {
+export default function MatchCenter({role,competition,onCompetitionChange}:{role:string|null;competition?:string;onCompetitionChange?:(id:string)=>void}) {
   const [competitions,setCompetitions]=useState<Competition[]>([]),[selected,setSelected]=useState('');
   const [detail,setDetail]=useState<Detail|null>(null),[round,setRound]=useState(''),[review,setReview]=useState<Review|null>(null);
   const [seasons,setSeasons]=useState<{id:string;label:string;competition_category:string}[]>([]),[seasonId,setSeasonId]=useState('');
@@ -48,10 +48,10 @@ export default function MatchCenter({role}:{role:string|null}) {
     setPlan(p=>[...p,{id:crypto.randomUUID(),roundId:roundName.trim(),teamIds:[first,second]}]);setError('');
   }
   return <div className="generate-stack match-center" aria-busy={Boolean(busy)}>
-    <p className="match-note">The inaugural uses an 18-club double-elimination bracket, November 3–December 4, 2026. Commissioner controls show official readiness, dated fixtures and bracket progression.</p>
+    <p className="match-note">Review matches or prepare exhibitions and isolated rehearsals. Official competition results and standings are also available in Competitions.</p>
     <div role="status" aria-live="polite">{busy||message}</div>{error?<div role="alert" className="notice warning">{error}<button className="link-button" disabled={Boolean(busy)} onClick={()=>{setError('');setRefresh(n=>n+1);}}>Refresh match data</button></div>:null}
     <section className="generator-panel">
-      <div className="match-controls"><label>Competition<select aria-label="Competition" value={selected} disabled={Boolean(busy)||loading} onChange={e=>{setSelected(e.target.value);setError('');setMessage('');}}><option value="">{loading?'Loading…':'Choose an exhibition'}</option>{competitions.map(c=><option key={c.id} value={c.id}>{c.name} · {c.competition_category} · {c.status}</option>)}</select></label><button className="primary-button" disabled={Boolean(busy)} onClick={()=>setRefresh(n=>n+1)}>Refresh</button></div>
+      <div className="match-controls"><label>Exhibition<select aria-label="Exhibition" value={selected} disabled={Boolean(busy)||loading} onChange={e=>{setSelected(e.target.value);setError('');setMessage('');}}><option value="">{loading?'Loading…':'Choose an exhibition'}</option>{competitions.map(c=><option key={c.id} value={c.id}>{c.name} · {c.competition_category} · {c.status}</option>)}</select></label><button className="primary-button" disabled={Boolean(busy)} onClick={()=>setRefresh(n=>n+1)}>Refresh</button></div>
       {!loading&&!competitions.length?<p>No exhibitions yet. A commissioner can prepare one below from the imported season rosters.</p>:null}
       {selected&&!detail?<p>Loading competition…</p>:null}
       {detail?<>
@@ -67,7 +67,7 @@ export default function MatchCenter({role}:{role:string|null}) {
       <button className="primary-button" disabled={Boolean(busy)} onClick={()=>run('Replaying saved match…',async()=>{const {replay}=await request<{replay:ReplayReport}>({action:'verify',proposalId:review.id});setMessage(replay.exact?`Exact event and statistic replay passed (${replay.policy}).`:`Replay passed with ${replay.coordinateDifferences} bounded coordinate rounding differences (${replay.policy}). Scores, events, timing and statistics match exactly.`);})}>Verify replay</button>
       <button className="primary-button" disabled={Boolean(busy)} onClick={()=>download(`century-${review.fixtureId}.json`,{classification:'exhibition',status:reviewedFixture?.accepted_at?'accepted':'proposed',...review})}>Export match data</button>
     </div></>:null}
-    {commissioner?<details className="generator-panel" onToggle={e=>setShowOfficial(e.currentTarget.open)}><summary>Official competition · release readiness</summary>{showOfficial?<Suspense fallback={<p>Loading official competition…</p>}><OfficialCenter/></Suspense>:null}</details>:null}
+    {commissioner?<details className="generator-panel" onToggle={e=>setShowOfficial(e.currentTarget.open)}><summary>Official competition · release readiness</summary>{showOfficial?<Suspense fallback={<p>Loading official competition…</p>}><OfficialCenter competition={competition} onCompetitionChange={onCompetitionChange}/></Suspense>:null}</details>:null}
     {commissioner?<details className="generator-panel" onToggle={e=>setShowRehearsal(e.currentTarget.open)}><summary>Competitive rehearsal · persistent availability</summary>{showRehearsal?<Suspense fallback={<p>Loading competitive rehearsal…</p>}><RehearsalCenter/></Suspense>:null}</details>:null}
     {commissioner?<details className="generator-panel"><summary>Prepare an exhibition</summary><p>Choose a season and add the fixtures you want to test. Team rosters and original coaching preferences are loaded from that season.</p>
       <div className="match-controls"><label>Season<select aria-label="Season" value={seasonId} disabled={Boolean(busy)} onChange={e=>setSeasonId(e.target.value)}><option value="">Choose season</option>{seasons.map(s=><option key={s.id} value={s.id}>{s.label} · {s.competition_category}</option>)}</select></label><label>Exhibition name<input value={name} maxLength={160} disabled={Boolean(busy)} onChange={e=>setName(e.target.value)}/></label></div>
@@ -78,3 +78,4 @@ export default function MatchCenter({role}:{role:string|null}) {
     </details>:null}
   </div>;
 }
+

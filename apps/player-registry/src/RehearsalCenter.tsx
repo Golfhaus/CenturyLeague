@@ -6,6 +6,8 @@ import type {ReplayReport,CompetitiveMatchInput} from '@century-league/simulatio
 import {APPROVED_RECOVERY_POLICY} from '@century-league/simulation-core/competitive/policies';
 import MatchReview from './MatchReview';
 import {ClubBadge} from './Brand';
+import {closurePresentation} from './lib/commissioner-workflow';
+import type {ClosureEvidence,FormatStatus,NoticeTarget} from './lib/commissioner-workflow';
 
 type Team={id:string;name:string};
 type Planned={id:string;seasonId:string;roundId:string;matchDate:string;teamIds:[string,string];names:string[]};
@@ -13,14 +15,14 @@ type Fixture={id:string;engineSourceSHA256?:string;seasonId:string;roundId:strin
   scores:number[]|null;status:string;eligibilityChanged:boolean;blocked:boolean;eligibleCounts:number[];
   availability:{playerId:string;name:string;eligible:boolean;injuryIds:string[];suspensionIds:string[]}[]};
 type Tariff={caseId:string;kind:string;matches:number|null;reason:string;ordinary:number;serious:number;priorWarnings:number;priorSuspensions:number;reviewRange?:[number,number];name:string;matchDate:string|null;disposition:{matches:number;reason:string}|null};
-type Detail={disciplinePolicy?:string|null;disciplineTariffs?:Tariff[];id:string;name:string;status:string;revision:number;fixtures:Fixture[];policy:typeof APPROVED_RECOVERY_POLICY;
+type Detail={closureReadiness?:ClosureEvidence;disciplinePolicy?:string|null;disciplineTariffs?:Tariff[];id:string;name:string;status:string;revision:number;fixtures:Fixture[];policy:typeof APPROVED_RECOVERY_POLICY;
   tournament?:{rosterPolicy:string;complete:boolean;champion:string|null;seeds:{teamId:string;seed:number;name:string}[];divisions:Record<string,(string|null)[]>;
     slots:{code:string;matchDate:string;startsAt:string;stage:string;routes:string[];teamIds:(string|null)[];status:string}[]}|null;
   records:{teamId:string;name:string;played:number;wins:number;losses:number;pointsFor:number;pointsAgainst:number}[];
   injuries:{id:string;name:string;recoveredOn:string}[];suspensions:{id:string;name:string;remaining:number}[];
   incidents:{id:string;name:string;reason:string;eventIds:number[];tariff?:Tariff|null}[];reviews:{id:string;resultId:string}[];
   audit:{id:string;at:string;operation:{type:string;reason?:string}}[]};
-export default function RehearsalCenter({mode='rehearsal', competition, onCompetitionChange}:{mode?:'rehearsal'|'official';competition?:string;onCompetitionChange?:(id:string)=>void}){
+export default function RehearsalCenter({mode='rehearsal', competition, onCompetitionChange,attentionTarget,formatStatus,onOfficialChange}:{mode?:'rehearsal'|'official';competition?:string;onCompetitionChange?:(id:string)=>void;attentionTarget?:NoticeTarget;formatStatus?:FormatStatus;onOfficialChange?:()=>void}){
   const official=mode==='official',label=official?'competition':'rehearsal';
   async function request<T>(body:Record<string,unknown>):Promise<T>{
     return requestMatch<T>(official?{...body,action:String(body.action).replace('rehearsal-','official-'),competitionId:body.rehearsalId}:body);
@@ -28,6 +30,7 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
   const [list,setList]=useState<{id:string;name:string}[]>([]),[localSelected,setLocalSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null);
   const selected=official && competition!==undefined ? competition : localSelected;
   const setSelected=(id:string)=>{if(official&&onCompetitionChange)onCompetitionChange(id);else setLocalSelected(id);};
+  const [closureReason,setClosureReason]=useState(''),[closureConfirm,setClosureConfirm]=useState(false);
   const [conditions,setConditions]=useState<any>(null);
   const [review,setReview]=useState<Review|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [seasons,setSeasons]=useState<{id:string;label:string;starts_on:string|null}[]>([]),[season,setSeason]=useState(''),[teams,setTeams]=useState<Team[]>([]);
@@ -39,13 +42,13 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
   const reviewed=detail?.fixtures.find(f=>f.id===review?.fixtureId);
   function key(value:unknown){const k=JSON.stringify(value);if(!requests.current.has(k))requests.current.set(k,crypto.randomUUID());return requests.current.get(k)!;}
   async function loadList(){setList(await request({action:'rehearsal-list'}));}
-  async function reload(){if(selected)setDetail(await request({action:'rehearsal-detail',rehearsalId:selected}));}
+  async function reload(){if(selected){setDetail(await request({action:'rehearsal-detail',rehearsalId:selected}));if(official)onOfficialChange?.();}}
   useEffect(()=>{let ignore=false;
     Promise.all([request<{id:string;name:string}[]>({action:'rehearsal-list'}),official?Promise.resolve({data:[],error:null}):supabase!.from('seasons').select('id,label,starts_on').neq('status','complete').order('starts_on',{ascending:false})])
       .then(([items,s])=>{if(ignore)return;if(s.error)throw s.error;setList(items);setSeasons(s.data??[]);setSeason(s.data?.[0]?.id??'');setDate(s.data?.[0]?.starts_on??'');}).catch(e=>{if(!ignore)setError(e.message);});
     return()=>{ignore=true;};
   },[mode]);
-  useEffect(()=>{let ignore=false;setDetail(null);setReview(null);setConditions(null);if(!selected)return;
+  useEffect(()=>{let ignore=false;setDetail(null);setReview(null);setConditions(null);setClosureReason('');setClosureConfirm(false);if(!selected)return;
     request<Detail>({action:'rehearsal-detail',rehearsalId:selected}).then(d=>{if(!ignore)setDetail(d);}).catch(e=>{if(!ignore)setError(e.message);});return()=>{ignore=true;};
   },[selected,mode]);
   useEffect(()=>{let ignore=false;setTeams([]);setFirst('');setSecond('');if(!season)return;
@@ -60,17 +63,42 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
     });return()=>{ignore=true;};
   },[reviewed?.id,reviewed?.seasonId]);
   async function run(work:()=>Promise<void>){setBusy(true);setError('');setMessage('');try{await work();}catch(e){setError(e instanceof Error?e.message:'Rehearsal operation failed');}finally{setBusy(false);}}
-  async function operate(operation:Record<string,unknown>){await request({action:'rehearsal-command',rehearsalId:selected,commandId:key(operation),expectedRevision:detail!.revision,operation});await reload();setMessage('Commissioner decision recorded.');}
+  async function operate(operation:Record<string,unknown>){if(detail?.id!==selected)throw Error('Selected competition changed; refresh before authorizing a decision.');await request({action:'rehearsal-command',rehearsalId:selected,commandId:key(operation),expectedRevision:detail!.revision,operation});await reload();setMessage('Commissioner decision recorded.');}
   async function reviewMatch(f:Fixture){setReview(await request({action:'rehearsal-proposal',rehearsalId:selected,proposalId:f.proposalId}));}
   const reasonReady=reason.trim().length>=10;
+  const format=formatStatus?.competitionId===selected?formatStatus:undefined;
+  const formatComplete=detail?.tournament?.complete??format?.complete;
+  const knownV2=Boolean(detail?.fixtures.some(f=>f.engineSourceSHA256==='951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7'));
+  const closure=detail?closurePresentation(detail.status,detail.closureReadiness,formatComplete):undefined;
+  useEffect(()=>{
+    if(!official||!detail||detail.id!==attentionTarget?.competitionId)return;
+    const anchor=attentionTarget.section==='closure'?'competition-closure':attentionTarget.section==='discipline'?(attentionTarget.caseId?'discipline-'+attentionTarget.caseId:'competition-discipline'):attentionTarget.section==='overview'?'competition-overview':undefined;
+    if(anchor){const el=document.getElementById(anchor)??document.getElementById('competition-discipline');el?.scrollIntoView({block:'start'});}
+  },[official,detail?.id,attentionTarget]);
+
   const recoveryPolicy=detail?.policy??APPROVED_RECOVERY_POLICY,totalWeight=recoveryPolicy.bands.reduce((s,b)=>s+b.weight,0);
   return <section className="generate-stack rehearsal-center" aria-label={official?'Official competition':'Competitive rehearsal'} aria-busy={busy}>
     <p>{official?'Official results share injury recovery and suspension service across competitions and monthly seasons.':'Test persistent injury recovery, bans and corrections. These matches do not count toward official league records.'}</p>
-    <p className="match-note">{recoveryPolicy.id===APPROVED_RECOVERY_POLICY.id?'Adopted recovery policy':'Pinned historical recovery policy'}: {recoveryPolicy.bands.map(b=>`${100*b.weight/totalWeight}% take ${b.minimumDays}–${b.maximumDays} calendar days`).join(', ')}. Serious or repeated conduct goes to commissioner review; there are no automatic bans.</p>
+    <p className="match-note">{recoveryPolicy.id===APPROVED_RECOVERY_POLICY.id?'Adopted recovery policy':'Pinned historical recovery policy'}: {recoveryPolicy.bands.map(b=>`${100*b.weight/totalWeight}% take ${b.minimumDays}–${b.maximumDays} calendar days`).join(', ')}. Disciplinary outcomes follow the applicable competition tariff; exceptional referrals require commissioner review.</p>
     <div role="status" aria-live="polite">{busy?`Working on ${label}…`:message}</div>{error?<p role="alert" className="notice warning">{error}</p>:null}
     <div className="match-controls"><label>{official?"Selected competition":"Saved rehearsal"}<select aria-label={`Saved ${label}`} value={selected} disabled={busy} onChange={e=>setSelected(e.target.value)}><option value="">Choose {label}</option>{list.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><button className="primary-button" disabled={busy} onClick={()=>run(async()=>{await Promise.all([reload(),loadList()]);})}>Refresh {label}</button></div>
-    {detail?<>
-      <h3>{detail.name} <span className="status-tag">{official?'official':'rehearsal'} · {detail.status}</span></h3>
+    {detail&&detail.id===selected?<>
+      <h3 id="competition-overview">{detail.name} <span className="status-tag">{official?'official':'rehearsal'} · {detail.status}</span></h3>
+      {official&&closure&&<section id="competition-closure" className="workflow-panel" aria-label="Competition certification">
+        <div className="workflow-heading"><h4>Competition lifecycle</h4><span className={'workflow-tag '+closure.tone}>{closure.label}</span></div>
+        {detail.closureReadiness?<ul className="workflow-checklist">
+          <li><span>Accepted materialized fixtures</span><strong>{detail.closureReadiness.acceptedFixtures} / {detail.closureReadiness.requiredFixtures}</strong></li>
+          <li><span>Disciplinary decisions in this competition</span><strong>{detail.closureReadiness.pendingIncidents} outstanding</strong></li>
+          <li><span>Affected-match reviews in this competition</span><strong>{detail.closureReadiness.pendingReviews} outstanding</strong></li>
+          <li><span>Full competition format</span><strong>{formatComplete===true?'Complete':formatComplete===false?'Outstanding matches':'Not verified'}</strong></li>
+          {format&&<li><span>Boundary draws / movement</span><strong>{format.pendingDraws?format.pendingDraws+' draws required':format.finalized?'Finalized':'Not finalized'}</strong></li>}
+        </ul>:<p>Scoped closure evidence is not available from this backend. Refresh after the qualified adapter is released.</p>}
+        {format?.stale&&<p role="alert">Historical movement finalization differs from current results. Review is required; do not overwrite history.</p>}
+        <p>Certification is an explicit commissioner decision. The official command rechecks the journal revision and all sporting prerequisites. Regular-season movement finalization remains a separate recorded operation in Season Preparation.</p>
+        {(detail.status==='active'||detail.status==='closed')&&<><label>Certification reason<textarea value={closureReason} onChange={e=>{setClosureReason(e.target.value);setClosureConfirm(false);}} maxLength={1000} disabled={busy} placeholder="Record at least 10 characters"/></label>
+        <label className="workflow-confirm"><input type="checkbox" checked={closureConfirm} onChange={e=>setClosureConfirm(e.target.checked)} disabled={busy}/> {detail.status==='closed'?'Confirm explicit reopening for review':'Confirm competition results and authorize closure'}</label>
+        <button className="primary-button" disabled={busy||!closureConfirm||closureReason.trim().length<10||(detail.status!=='closed'&&(closure.blocked||!detail.closureReadiness||(knownV2&&formatComplete!==true)))} onClick={()=>run(async()=>{await operate({type:detail.status==='closed'?'reopen':'close',reason:closureReason});setClosureReason('');setClosureConfirm(false);})}>{detail.status==='closed'?'Reopen competition':'Certify and close competition'}</button></>}
+      </section>}
       {official&&detail.fixtures.some(f=>f.engineSourceSHA256==='951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7')&&<button disabled={busy} onClick={()=>run(async()=>{const r=await requestMatch<{status:string;added:boolean}>({action:'official-v2-advance',competitionId:selected});await reload();setMessage('Championship series: '+r.status+(r.added?' · final match registered':''));})}>Check championship series</button>}
       {detail.tournament?<details><summary>Inaugural bracket · all match slots</summary>
         <p>{detail.tournament.rosterPolicy}. Starts: 7 p.m. Eastern. W / L means winner / loser of the named match; A / B identifies a placement pool ranked by original seed.</p>
@@ -87,9 +115,10 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
       <details><summary>Injuries and outstanding bans</summary>{!detail.injuries.length&&!detail.suspensions.length?<p>No recorded absences.</p>:<ul>{detail.injuries.map(i=><li key={i.id}>{i.name}: recovered on {i.recoveredOn}.</li>)}{detail.suspensions.map(s=><li key={s.id}>{s.name}: {s.remaining} eligible match(es) remaining.</li>)}</ul>}</details>
       <label>Commissioner reason<textarea value={reason} maxLength={1000} disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Describe the decision in at least 10 characters"/></label>
       {detail.disciplinePolicy&&<section className="preview-panel"><h4>Post-match disciplinary tariff</h4><p>Routine warnings and one-match suspensions are recorded automatically when an official result is accepted. Exceptional referrals remain for the commissioner.</p>{!!detail.disciplineTariffs?.length&&<div className="match-table-wrap"><table><caption>Recorded tariff decisions</caption><thead><tr><th>Date / player</th><th>Disposition</th><th>Reason</th></tr></thead><tbody>{detail.disciplineTariffs.map(t=><tr key={t.caseId}><td>{t.matchDate}<br/>{t.name}</td><td>{t.kind==='warning'?'Recorded warning':t.kind==='automatic-suspension'?'Automatic one-match suspension':t.disposition?(t.disposition.matches?'Commissioner: '+t.disposition.matches+' match(es)':'Commissioner: no additional suspension'):'Commissioner review pending'}</td><td>{t.reason}{t.kind==='commissioner-review'&&t.disposition&&<p>Decision: {t.disposition.reason}</p>}</td></tr>)}</tbody></table></div>}</section>}
-      {detail.incidents.map(c=><section className="preview-panel" key={c.id}><h4>{c.name} · incident review</h4><p>{c.reason.replaceAll('_',' ')}. Source events: {c.eventIds.join(', ')}.</p>{c.tariff&&<p>{c.tariff.reason} {c.tariff.reviewRange&&<>Suggested suspension: {c.tariff.reviewRange[0]}–{c.tariff.reviewRange[1]} matches. </>}Recent warnings: {c.tariff.priorWarnings}; prior suspensions: {c.tariff.priorSuspensions}.</p>}<label>Ban length for {c.name}<input type="number" min={1} max={20} value={bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1)} disabled={busy} onChange={e=>setBans(v=>({...v,[c.id]:Number(e.target.value)}))}/></label><div className="generator-actions"><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1),reason}))}>Record suspension</button><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:0,reason}))}>Dismiss incident</button></div></section>)}
+      <div id="competition-discipline"/>
+      {detail.incidents.map(c=><section id={'discipline-'+c.id} className="preview-panel" key={c.id}><h4>{c.name} · incident review</h4><p>{c.reason.replaceAll('_',' ')}. Source events: {c.eventIds.join(', ')}.</p>{c.tariff&&<p>{c.tariff.reason} {c.tariff.reviewRange&&<>Suggested suspension: {c.tariff.reviewRange[0]}–{c.tariff.reviewRange[1]} matches. </>}Recent warnings: {c.tariff.priorWarnings}; prior suspensions: {c.tariff.priorSuspensions}.</p>}<label>Ban length for {c.name}<input type="number" min={1} max={20} value={bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1)} disabled={busy} onChange={e=>setBans(v=>({...v,[c.id]:Number(e.target.value)}))}/></label><div className="generator-actions"><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1),reason}))}>Record suspension</button><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:0,reason}))}>Dismiss incident</button></div></section>)}
       {detail.reviews.map(r=><p key={r.id}>Affected match {r.resultId}. <button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'resolve-review',reviewId:r.id,reason}))}>Uphold reviewed match</button></p>)}
-      <div className="generator-actions"><button className="primary-button" disabled={busy||!reasonReady} onClick={()=>run(()=>operate({type:detail.status==='closed'?'reopen':'close',reason}))}>{detail.status==='closed'?`Reopen ${label}`:`Close ${label}`}</button>
+      <div className="generator-actions">{!official&&<button className="primary-button" disabled={busy||!reasonReady} onClick={()=>run(()=>operate({type:detail.status==='closed'?'reopen':'close',reason}))}>{detail.status==='closed'?`Reopen ${label}`:`Close ${label}`}</button>}
       {[...new Set(detail.fixtures.map(f=>f.roundId))].map(r=><button key={r} className="primary-button" disabled={busy} onClick={()=>run(async()=>{download(`century-${mode}-${selected}-${r.replaceAll(/[^a-zA-Z0-9-]/g,'_')}.json`,await request({action:'rehearsal-briefing',rehearsalId:selected,roundId:r}));setMessage('Briefing exported from active accepted results.');})}>Export {label} {r}</button>)}</div>
       <details><summary>Commissioner audit ({detail.audit.length})</summary><ul>{detail.audit.map(a=><li key={a.id}>{a.at}: {a.operation.type}{a.operation.reason?` — ${a.operation.reason}`:''}</li>)}</ul></details>
     </>:null}
@@ -114,5 +143,6 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
     </details>:null}
   </section>;
 }
+
 
 

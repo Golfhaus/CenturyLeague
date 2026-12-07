@@ -7,7 +7,7 @@ assert.equal(noticeClass(n('execution')),'attention');
 assert.equal(noticeClass(n('matchday','summary')),'summary');
 assert.deepEqual(noticeTarget(n('season-complete')),{view:'competitions',section:'closure',competitionId:id});
 assert.deepEqual(noticeTarget(n('season-finalization')),{view:'preparation',section:'finalization',competitionId:id});
-assert.deepEqual(noticeTarget(n('execution')),{view:'competitions',section:'runner',competitionId:id,fixtureId});
+assert.deepEqual(noticeTarget(n('execution')),{view:'settings',section:'runner',competitionId:id,fixtureId});
 assert.equal(noticeTarget(n('discipline','urgent',{planId:id,caseId:'case-1'})).caseId,'case-1');
 assert.equal(noticeTarget(n('matchday','summary')).section,'overview');
 assert.equal(noticeTarget(n('season-complete','urgent',{planId:'untrusted-not-an-id'})),undefined);
@@ -23,3 +23,4 @@ assert.equal(closurePresentation('closed',e,true).label,'Closed');
 assert.equal(closurePresentation('draft',e,true).blocked,true);
 assert.match(closurePresentation('active',undefined,undefined).label,/not verified/);
 console.log('Commissioner navigation and closure readiness checks passed (19 assertions).');
+

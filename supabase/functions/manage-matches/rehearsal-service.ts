@@ -91,9 +91,9 @@ function detail(saved: Saved) {
     }),
     injuries:view.injuries.map(i=>({...i,name:players.get(i.playerId)})),
     suspensions:view.suspensions.filter(s=>s.servedBy.length<s.matches).map(s=>({...s,name:players.get(s.playerId),remaining:s.matches-s.servedBy.length})),
-    incidents:view.active.flatMap(r=>r.discipline).filter(c=>!view.decisions.some(d=>d.caseId===c.id)).map(c=>({...c,name:players.get(c.playerId),tariff:saved.disciplineTariffs?.find(t=>t.caseId===c.id)??null})),
+    incidents:view.active.flatMap(r=>r.discipline.map(c=>({...c,competitionId:r.competitionId,fixtureId:r.fixtureId}))).filter(c=>!view.decisions.some(d=>d.caseId===c.id)).map(c=>({...c,name:players.get(c.playerId),tariff:saved.disciplineTariffs?.find(t=>t.caseId===c.id)??null})),
     disciplinePolicy:saved.disciplinePolicy??null,disciplineTariffs:(saved.disciplineTariffs??[]).map(t=>({...t,name:players.get(t.playerId),matchDate:view.active.find(r=>r.id===t.sourceResultId)?.matchDate??null,disposition:view.decisions.find(d=>d.caseId===t.caseId)??null})),
-    reviews:view.reviews.filter(r=>!r.resolvedBy),audit:state.events.map(e=>({id:e.id,at:e.at,actor:e.actor,operation:e.operation})),
+    reviews:view.reviews.filter(r=>!r.resolvedBy).map(r=>({...r,competitionId:view.results.find(x=>x.id===r.resultId)?.competitionId??null})),audit:state.events.map(e=>({id:e.id,at:e.at,actor:e.actor,operation:e.operation})),
     evidencePolicy:saved.competitionId?'Official competitive results. Injury recovery and bans follow player IDs across competitions and monthly seasons.':'Rehearsal results only. Fatigue resets; injury recovery and bans persist within this rehearsal. No official league records are changed.'};
 }
 export type Workflow = {
@@ -129,6 +129,20 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
     else if(raw.type==='resolve-review')operation={type:'resolve-review',reviewId:text(raw.reviewId),reason:text(raw.reason)};
     else if(raw.type==='close'||raw.type==='reopen')operation={type:raw.type,competitionId:competition,reason:text(raw.reason)};
     else throw new RequestError('Unsupported commissioner operation');
+    // Shared category journals can contain cases from other competitions. A sporting
+    // decision must be recorded through its originating competition's interface.
+    if(saved.competitionId){
+      if(operation.type==='discipline'){
+        const caseId=operation.caseId;
+        if(!view.results.some(r=>r.competitionId===competition&&r.discipline.some(c=>c.id===caseId)))throw new RequestError('Select the originating competition for this disciplinary decision',409);
+      }else if(operation.type==='resolve-review'){
+        const reviewId=operation.reviewId,review=view.reviews.find(r=>r.id===reviewId);
+        if(!review||!view.results.some(r=>r.id===review.resultId&&r.competitionId===competition))throw new RequestError('Select the originating competition for this match review',409);
+      }else if(operation.type==='correct'){
+        const resultId=operation.resultId;
+        if(!view.results.some(r=>r.id===resultId&&r.competitionId===competition))throw new RequestError('Select the originating competition for this result correction',409);
+      }
+    }
     const complete=saved.fixtures.filter(f=>leaf(saved,f)).every(f=>view.active.some(r=>r.fixtureId===f.id));
     return append(db,actor,saved,id(body.commandId),revision(body.expectedRevision),operation,{competitionComplete:complete});
   }
@@ -188,4 +202,5 @@ export async function handleCompetitiveWorkflow(db: MatchDB, actor: {id:string;r
   }
   return {id:p.id,fixtureId:f.id,sha256:p.sha256,result:p.result,briefing:matchBriefing(p.result)};
 }
+
 

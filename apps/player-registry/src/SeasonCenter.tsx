@@ -15,6 +15,7 @@ export default function SeasonCenter({competition,onCompetitionChange,attentionT
  const [formats,setFormats]=useState<Format[]>([]),[plans,setPlans]=useState<Summary[]>([]),[sources,setSources]=useState<Source[]>([]),[names,setNames]=useState<Record<string,string>>({});
  const [sourceKind,setSourceKind]=useState('previous-season'),[sourceId,setSourceId]=useState(''),[format,setFormat]=useState('century-league-divisional:1'),[month,setMonth]=useState(''),[league,setLeague]=useState('century-league-men'),[pool,setPool]=useState('century-men'),[category,setCategory]=useState('men'),[openingTuesday,setOpeningTuesday]=useState(''),[customCalendar,setCustomCalendar]=useState(false),[calendar,setCalendar]=useState('{}'),[members,setMembers]=useState('{}');
  const [confirmMovement,setConfirmMovement]=useState(false);
+ const [automaticPlan,setAutomaticPlan]=useState<boolean|null>(null);
  const [draftId,setDraftId]=useState(()=>crypto.randomUUID()),[selected,setSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null),[draws,setDraws]=useState('[]'),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  async function refresh(){const [fs,ps,os]=await Promise.all([request<Format[]>({action:'season-formats'}),request<Summary[]>({action:'season-plan-list'}),request<Source[]>({action:'official-list'})]);setFormats(fs);setPlans(ps);setSources(os);}
  useEffect(()=>{refresh().catch(e=>setError(e.message));import('./lib/supabase').then(async({supabase})=>{if(supabase){const {data}=await supabase.from('teams').select('id,name');if(data)setNames(Object.fromEntries(data.map(t=>[t.id,t.name])));}});},[]);
@@ -25,8 +26,9 @@ export default function SeasonCenter({competition,onCompetitionChange,attentionT
    if(competition){setSelected(matchingPlan??'');if(!matchingPlan)setDetail(null);}
  },[competition,matchingPlan]);
  useEffect(()=>{
-   if(!selected)return;
-   let live=true;setDetail(null);setDraws('[]');setConfirmMovement(false);
+   setAutomaticPlan(null);if(!selected)return;
+   let live=true;
+   request<{automatic:boolean}>({action:'registry-world-plan-status',id:selected}).then(d=>{if(live)setAutomaticPlan(d.automatic);}).catch(()=>{});setDetail(null);setDraws('[]');setConfirmMovement(false);
    request<Detail>({action:'season-detail',id:selected}).then(d=>{if(live)setDetail(d);}).catch(e=>{if(live)setError(e.message);});
    return()=>{live=false;};
  },[selected,refreshRevision]);
@@ -70,9 +72,11 @@ export default function SeasonCenter({competition,onCompetitionChange,attentionT
  {detail.projection.moves.length>0&&<ul>{detail.projection.moves.map(m=><li key={m.teamId}>{short(m.teamId,names)}: {m.from} → {m.to}</li>)}</ul>}
  </>}
  {selected&&<div id="season-transition"><TransitionCenter key={selected} planId={selected}/></div>}
- {selected&&<button disabled={busy} onClick={()=>run(async()=>{const r=await request<{id:string;added:boolean}>({action:'official-v2-register',planId:selected});setMessage(r.added?'Official v2 competition registered as draft; activate separately.':'Official competition already registered.');})}>Register official v2 competition (release gated)</button>}
+ {selected&&automaticPlan===true&&<p>Official competition registration is governed by the standing automatic policy.</p>}
+ {selected&&automaticPlan===false&&<button disabled={busy} onClick={()=>run(async()=>{const r=await request<{id:string;added:boolean}>({action:'official-v2-register',planId:selected});setMessage(r.added?'Official v2 competition registered as draft; activate separately.':'Official competition already registered.');})}>Register official v2 competition (release gated)</button>}
  </section>;
 }
+
 
 
 

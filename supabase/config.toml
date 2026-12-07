@@ -10,3 +10,7 @@ verify_jwt = false
 
 [functions.run-regular-season]
 verify_jwt = false
+
+# Dedicated calendar worker verifies its own scoped Vault bearer.
+[functions.run-population-calendar]
+verify_jwt = false

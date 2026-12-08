@@ -1,3 +1,4 @@
+import {handleMatchAction} from '../supabase/functions/manage-matches/service.ts';
 import {handleOfficialAction} from '../supabase/functions/manage-matches/official-service.ts';
 import {runRegularSeason} from '../supabase/functions/manage-matches/regular-v2-worker.ts';
 import {runWorldProgression} from '../supabase/functions/manage-matches/world-progression-worker.ts';
@@ -279,8 +280,10 @@ try{
  await db.query('select public.create_exhibition_competition_v1($1,$2,$3)',[actor,second.seasonId,JSON.stringify(definition)]);
  assert.deepEqual((await db.query('select public.world_competition_work_v1() data')).rows[0].data,[]);
  await assert.rejects(db.query("select public.world_competition_step_v1($1,$2,'exhibition','load','{}')",[exhibition,actor]),/not eligible/);
- await db.query('select public.approve_world_exhibition_v1($1,$2,0)',[actor,exhibition]);
- const replay=(await db.query('select public.approve_world_exhibition_v1($1,$2,0) data',[actor,exhibition])).rows[0].data;
+ const approvalActor={id:actor,role:'commissioner'};
+ const approval=await handleMatchAction(adapter,approvalActor,{action:'activate',competitionId:exhibition,expectedRevision:0});
+ assert.equal(approval.added,true);
+ const replay=await handleMatchAction(adapter,approvalActor,{action:'activate',competitionId:exhibition,expectedRevision:0});
  assert.equal(replay.added,false);
  assert.equal((await db.query('select public.world_competition_work_v1() data')).rows[0].data[0].stage,'exhibition');
  await assert.rejects(db.query("select public.world_competition_step_v1($1,$2,'exhibition','load','{}')",[exhibition,crypto.randomUUID()]),/not eligible/);

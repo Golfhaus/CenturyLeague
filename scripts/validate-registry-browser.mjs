@@ -12,11 +12,13 @@ let browser;
 const sessions=[];
 try{
  for(let i=0;i<60;i++){try{if((await fetch(app)).ok)break;}catch{}if(i===59)throw Error('Local Registry preview unavailable');await new Promise(r=>setTimeout(r,500));}
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.CENTURY_CHROMIUM_EXECUTABLE?{executablePath:process.env.CENTURY_CHROMIUM_EXECUTABLE}:{})});
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'};
  const jwt=(obj)=>Buffer.from(JSON.stringify(obj)).toString('base64url');
  const token=jwt({alg:'HS256',typ:'JWT'})+'.'+jwt({sub:user.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fixture-not-a-real-signature';
  const session={access_token:token,refresh_token:'fixture-not-a-credential',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user};
+ const fixturePlayer={id:'fixture-player',first_name:'Fixture',last_name:'Player',competition_category:'women',player_database_key:'century-women',player_database_name:'Fixture women',birthplace_city:null,birthplace_region_code:null,birthplace_country_code:null,primary_archetype:'central',secondary_archetype:null,status:'active',current_team_id:null,current_team_name:null,overall_rating:12,defensive_rating:11,central_rating:12,attacking_rating:10,best_role:'central'};
+ const fixtureTransactions=Array.from({length:105},(_,i)=>({id:'history-'+i,type:'assignment',effectiveAt:'2026-12-01',endedAt:null,clubId:null,clubName:null,seasonLabel:'Fixture record '+(i+1)}));
  const teams=[{id:'club-a',name:'Fixture A'},{id:'club-b',name:'Fixture B'}];
  const catalog=['a','b'].map(id=>({id,name:'Fixture competition '+id.toUpperCase(),status:'active',category:'men',pool:'century-men',season_label:'Fixture season',season_start:'2026-12-01',format_id:null}));
  const profile=id=>({competition:{id,name:'Fixture competition '+id.toUpperCase(),category:'men',status:'active',pool:'century-men',seasonLabel:'Fixture season',seasonStart:'2026-12-01',formatId:null},teams:Object.fromEntries(teams.map(t=>[t.id,t.name])),season:null,bracket:null,fixtures:[{id:'fixture-'+id,ordinal:0,round_id:'Round One',teams,match_date:'2026-12-01',source_fixture_id:null,kickoff_at:null,sport_status:null,status:'accepted',scores:[100,75],accepted_at:'2026-12-01T23:00:00Z'}]});
@@ -40,7 +42,8 @@ try{
    else if(path.endsWith('/registry_competition_profile_v1'))payload=profile(req.postDataJSON().p_competition);
    else if(path.endsWith('/registry_competition_match_v1'))payload=match(req.postDataJSON().p_competition);
    else if(path.endsWith('/player_databases'))payload=[{database_key:'century-men',display_name:'Fixture men'},{database_key:'century-women',display_name:'Fixture women'}];
-   else if(path.endsWith('/registry_player_directory_v1'))payload={clubs:[],rows:[],filteredCount:0,populationCount:0};
+   else if(path.endsWith('/registry_player_directory_v1')){const rows=req.postDataJSON().p_pool==='century-women'?[fixturePlayer]:[];payload={clubs:[],rows,filteredCount:rows.length,populationCount:rows.length};}
+   else if(path.endsWith('/registry_player_profile_v1')){const offset=req.postDataJSON().p_history_offset??0;payload={player:fixturePlayer,snapshots:[],checkpoints:[],transactions:fixtureTransactions.slice(offset,offset+100),historyOffset:offset,historyCounts:{snapshots:0,checkpoints:0,transactions:105}};}
    else if(path.endsWith('/manage-matches'))payload=[];
    else {unexpected.push(path);return route.fulfill({status:404,headers,body:JSON.stringify({message:'Unregistered fixture route'})});}
    return route.fulfill({status:200,headers,body:JSON.stringify(payload)});
@@ -63,6 +66,20 @@ try{
   await nav.getByRole('button',{name:'Players',exact:true}).click();
   await page.getByRole('combobox',{name:'Player database',exact:true}).selectOption('century-women');
   assert.equal(await page.locator('.competition-selector').count(),0);
+  await page.locator('[data-player-profile=fixture-player]:visible').click();
+  await page.getByRole('heading',{name:'Fixture Player',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Club history',exact:true}).click();
+  await page.getByText('1–100 of 105',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Fixture record 100',{exact:true}).count(),1);
+  await page.getByRole('button',{name:'Next →',exact:true}).click();
+  await page.getByText('101–105 of 105',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Fixture record 105',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Fixture record 100',{exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Next →',exact:true}).isDisabled(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Paged history overflow at '+width);
+  await page.getByRole('button',{name:'First',exact:true}).click();
+  await page.getByText('1–100 of 105',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to players',exact:false}).click();
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
   await page.getByText('Back to results',{exact:false}).waitFor();
   assert.equal(await selector.inputValue(),'a');

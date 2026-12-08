@@ -133,6 +133,13 @@ try{
    assert(Array.isArray(directory.rows));
   });
  }
+ await check('Phase 6C ordinary projection reads through actual REST with default and paged parameters',async()=>{
+  const missing=crypto.randomUUID();
+  for(const [fn,args] of [['registry_player_profile_v1',{p_pool:'century-men',p_player:missing}],['registry_player_profile_v1',{p_pool:'century-men',p_player:missing,p_history_offset:100}],['registry_coach_profile_v1',{p_coach:missing,p_history_offset:100}],['registry_club_profile_v1',{p_club:missing,p_history_offset:100}],['registry_club_movement_page_v1',{p_club:missing}],['registry_competition_profile_v1',{p_competition:missing}],['registry_competition_match_v1',{p_competition:missing,p_fixture:missing}]])assert.equal(await ok(await viewer.client.rpc(fn,args),fn),null);
+  assert.deepEqual(await ok(await viewer.client.rpc('registry_recent_competitive_results_v1'),'recent results'),[]);
+  assert.deepEqual(await ok(await viewer.client.rpc('registry_upcoming_fixtures_v1'),'upcoming fixtures'),[]);
+  assert.equal((await sql.query("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'")).rows[0].n,9);
+ });
  await check('Unregistered account receives no registered role or directory data',async()=>{
   assert.deepEqual(await ok(await unregistered.client.from('app_users').select('user_id'),'account registry'),[]);
   await rejected(await unregistered.client.rpc('registry_competition_catalog_v1'),'unregistered catalog');

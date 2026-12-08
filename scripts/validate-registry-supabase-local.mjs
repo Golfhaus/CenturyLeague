@@ -114,6 +114,11 @@ try{
  assert.equal(gate.rows[0].n,0,'Test requires a fresh database without accounts');
  const views=await sql.query("select count(*)::int n from public.players");
  assert.equal(views.rows[0].n,0,'Test requires no imported player population');
+ await check('Phase 6C private membership gate and restricted projection owner',async()=>{
+  const gate=(await sql.query(`select p.prosecdef,p.provolatile,p.proconfig,pg_get_userbyid(p.proowner) owner,has_function_privilege('registry_projection_reader_v1',p.oid,'execute') projection,has_function_privilege('anon',p.oid,'execute') anon,has_function_privilege('authenticated',p.oid,'execute') authenticated,has_function_privilege('service_role',p.oid,'execute') service from pg_proc p where p.oid='private.registry_directory_reader_v1()'::regprocedure`)).rows[0];
+  assert(gate.prosecdef&&gate.projection&&!gate.anon&&!gate.authenticated&&!gate.service);assert.equal(gate.provolatile,'s');assert.deepEqual(gate.proconfig,['search_path=""']);assert.notEqual(gate.owner,'registry_projection_reader_v1');
+  const access=(await sql.query(`select has_schema_privilege('registry_projection_reader_v1','auth','USAGE') auth_schema,has_table_privilege('registry_projection_reader_v1','public.app_users','SELECT') accounts,has_table_privilege('registry_projection_reader_v1','public.registry_account_roles_v1','SELECT') roles,pg_has_role('authenticated','registry_projection_reader_v1','MEMBER') authenticated_member,pg_has_role('anon','registry_projection_reader_v1','MEMBER') anon_member,pg_has_role('service_role','registry_projection_reader_v1','MEMBER') service_member`)).rows[0];assert(Object.values(access).every(v=>v===false));
+ });
  const viewer=await auth('viewer','viewer',['viewer']);
  const commissioner=await auth('commissioner','commissioner',['viewer','commissioner']);
  const technical=await auth('technical','commissioner',['viewer','technical']);

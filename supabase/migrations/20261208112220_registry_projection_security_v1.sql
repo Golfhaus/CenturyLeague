@@ -2,8 +2,13 @@
 -- The dedicated owner cannot log in or bypass RLS and is never granted to API roles.
 create role registry_projection_reader_v1 nologin noinherit nocreatedb nocreaterole nobypassrls;
 grant registry_projection_reader_v1 to current_user with inherit false, set true;
-grant usage on schema public,private,auth to registry_projection_reader_v1;
-grant execute on function auth.uid() to registry_projection_reader_v1;
+grant usage on schema public,private to registry_projection_reader_v1;
+-- Supabase owns the Auth schema separately. Keep the existing membership check
+-- in a private, parameterless, trusted-owner gate using the platform's auth.uid().
+-- The projection owner never needs direct Auth or membership-table access;
+-- the gate only returns void or denies access. Preserve its empty search path.
+alter function private.registry_directory_reader_v1() security definer;
+revoke all on function private.registry_directory_reader_v1() from public,anon,authenticated,service_role;
 -- Deliberately enumerate dependencies, rather than grant all tables or future defaults.
 grant select on public.player_registry,public.player_registry_scoped,public.competition_fixture_status to registry_projection_reader_v1;
 -- Read-only table privileges are paired with role-specific SELECT policies. The existing
@@ -11,7 +16,7 @@ grant select on public.player_registry,public.player_registry_scoped,public.comp
 -- RLS protects future changes in grants; service_role's established BYPASSRLS is retained.
 do $$ declare rel text; begin
  foreach rel in array array[
- 'public.app_users','public.registry_account_roles_v1','public.players','public.player_ratings_current','public.player_databases',
+ 'public.players','public.player_ratings_current','public.player_databases',
  'public.teams','public.coaches','public.seasons','public.player_season_snapshots','public.player_team_history',
  'public.competitions','public.competition_rosters','public.competition_fixtures','public.match_proposals','public.match_results',
  'public.official_result_dispositions','public.club_venue_assignments','public.venue_versions','public.team_season_rosters',
@@ -65,8 +70,9 @@ revoke select on public.club_venue_assignments from registry_projection_reader_v
 grant select (team_id,venue_id,venue_version,effective_from) on public.club_venue_assignments to registry_projection_reader_v1;
 alter table private.season_management_plans enable row level security;
 alter table private.season_movement_finalizations enable row level security;
--- Supporting helpers remain invoker functions and retain their existing service
--- permissions. Only the dedicated owner gains these private execution grants.
+-- Supporting data helpers remain invoker functions and retain their existing
+-- service permissions. Only the dedicated owner gains these private execution
+-- grants, including the restricted membership gate above.
 grant execute on function private.registry_directory_reader_v1(),private.registry_coach_identity_v1(jsonb),
  private.registry_club_match_rows_v1(uuid,uuid),private.registry_club_movement_rows_v1(uuid,int,int),
  private.registry_inaugural_projection_v1(uuid),private.registry_season_snapshot_v1(uuid),private.registry_registered_kickoffs_v1(),

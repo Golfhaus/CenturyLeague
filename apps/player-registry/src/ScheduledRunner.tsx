@@ -6,7 +6,7 @@ export default function ScheduledRunner(){
  const [data,setData]=useState<Runner|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[reason,setReason]=useState('');
  const reload=async()=>setData(await request<Runner>({action:'official-runner-status'}));
  useEffect(()=>{let ignore=false;request<Runner>({action:'official-runner-status'}).then(r=>{if(!ignore)setData(r);}).catch(e=>{if(!ignore)setError(e.message);});return()=>{ignore=true;};},[]);
- async function act(body:Record<string,unknown>){setBusy(true);setError('');try{await request(body);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to update automatic matches');}finally{setBusy(false);}}
+ async function act(body:Record<string,unknown>){setBusy(true);setError('');try{await request({...body,technicalReason:reason});await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to update automatic matches');}finally{setBusy(false);}}
  return <details><summary>Automatic match execution</summary>
   {error?<p role="alert">{error}</p>:null}
   {!data?<p>Loading runner status…</p>:!data.configured?<p>The scheduled runner has not been configured.</p>:<>
@@ -20,3 +20,4 @@ export default function ScheduledRunner(){
   </>}
  </details>;
 }
+

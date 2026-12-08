@@ -63,6 +63,12 @@ export type Database = {
         }
         Relationships: []
       }
+      registry_account_roles_v1: {
+        Row: { user_id: string; role: string; granted_at: string }
+        Insert: { user_id: string; role: string; granted_at?: string }
+        Update: { user_id?: string; role?: string; granted_at?: string }
+        Relationships: [{ foreignKeyName: 'registry_account_roles_v1_user_id_fkey'; columns: ['user_id']; isOneToOne: false; referencedRelation: 'app_users'; referencedColumns: ['user_id'] }]
+      }
       coaches: {
         Row: {
           created_at: string
@@ -1622,6 +1628,26 @@ export type Database = {
       }
     }
     Functions: {
+      registry_competition_catalog_v1: { Args: Record<PropertyKey, never>; Returns: Json }
+      registry_recent_competitive_results_v1: { Args: { p_limit?: number }; Returns: Json }
+      registry_upcoming_fixtures_v1: { Args: { p_limit?: number }; Returns: Json }
+      registry_competition_profile_v1: { Args: { p_competition: string }; Returns: Json }
+      registry_competition_match_v1: { Args: { p_competition: string; p_fixture: string }; Returns: Json }
+      registry_club_profile_v1: { Args: { p_club: string }; Returns: Json }
+      registry_club_movement_page_v1: { Args: { p_club: string; p_offset?: number; p_limit?: number }; Returns: Json }
+      registry_coach_profile_v1: { Args: { p_coach: string }; Returns: Json }
+      registry_player_directory_v1: {
+        Args: { p_pool: string; p_query?: string; p_status?: string; p_club?: string; p_role?: string; p_min?: number; p_sort?: string; p_offset?: number; p_limit?: number }
+        Returns: Json
+      }
+      registry_player_profile_v1: {
+        Args: { p_pool: string; p_player: string }
+        Returns: Json
+      }
+      registry_player_competitive_stats_v1: {
+        Args: { p_pool: string; p_player: string }
+        Returns: Json
+      }
       accept_match_proposal_v1: {
         Args: {
           p_actor: string
@@ -1798,4 +1824,5 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
 

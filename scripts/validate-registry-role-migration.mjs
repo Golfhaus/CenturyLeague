@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+const A='00000000-0000-4000-8000-000000000001', B='00000000-0000-4000-8000-000000000002', C='00000000-0000-4000-8000-000000000003', I='00000000-0000-4000-8000-000000000010';
+try{
+ await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+ create schema auth; create schema private;
+ create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ grant usage on schema auth to authenticated; grant usage on schema private to service_role;
+ create table public.app_users(user_id uuid primary key,role text not null);
+ grant select,update on public.app_users to service_role;
+ create function private.require_match_commissioner_v1(p_actor uuid) returns void language plpgsql as $$begin if not exists(select 1 from public.app_users where user_id=p_actor and role='commissioner' for share) then raise exception 'Commissioner required' using errcode='42501'; end if;end$$;
+ create function private.competition_immutable_v1() returns trigger language plpgsql as $$begin raise exception 'Immutable';end$$;
+ insert into public.app_users values ('${A}','commissioner'),('${B}','viewer'),('${C}','commissioner');`);
+ await db.exec(await readFile(new URL('../supabase/migrations/20261207110000_registry_roles_technical_audit_v1.sql',import.meta.url),'utf8'));
+ assert.deepEqual((await db.query('select user_id, role from registry_account_roles_v1 order by user_id,role')).rows.map(x=>x.role),['commissioner','technical','viewer','viewer','commissioner','technical','viewer']);
+ await db.exec(`delete from registry_account_roles_v1 where (user_id='${A}' and role='technical') or (user_id='${C}' and role='commissioner'); set role authenticated; select set_config('request.jwt.claim.sub','${A}',false);`);
+ assert.deepEqual((await db.query('select role from registry_account_roles_v1 order by role')).rows.map(x=>x.role),['commissioner','viewer']);
+ await assert.rejects(db.exec(`insert into registry_account_roles_v1(user_id,role) values ('${A}','technical')`));
+ await db.exec('reset role; set role service_role;');
+ const begin=(actor,target={fixtureId:B})=>db.query('select registry_technical_begin_v1($1,$2,$3,$4,$5)',[actor,I,'official-verify','Inspect replay evidence',JSON.stringify(target)]);
+ await assert.rejects(begin(A));await assert.rejects(begin(B));await assert.rejects(begin(C,{fixtureId:'------------------------------------'}));
+ await begin(C);
+ assert.equal((await db.query('select registry_technical_history_v1($1) as history',[C])).rows[0].history[0].outcome,null);
+ await assert.rejects(db.exec(`update private.registry_technical_attempts_v1 set reason='Changed record'`));
+ await assert.rejects(db.exec(`insert into registry_account_roles_v1(user_id,role) values ('${A}','technical')`));
+ await db.exec(`reset role; delete from registry_account_roles_v1 where user_id='${C}' and role='technical'; set role service_role;`);
+ await db.query('select registry_technical_finish_v1($1,$2,$3)',[C,I,'succeeded']);
+ await db.query('select registry_technical_finish_v1($1,$2,$3)',[C,I,'succeeded']);
+ await assert.rejects(db.query('select registry_technical_finish_v1($1,$2,$3)',[C,I,'failed']));
+ await assert.rejects(db.query('select registry_technical_history_v1($1)',[C]));
+ await db.exec('reset role;');
+ assert.equal((await db.query('select outcome from private.registry_technical_outcomes_v1')).rows[0].outcome,'succeeded');
+ console.log('Isolated role migration, RLS, receipt lifecycle and immutability assertions passed.');
+}finally{await db.close();}

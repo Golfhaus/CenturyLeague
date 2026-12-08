@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {buildPlan,projectSeason} from '../supabase/functions/manage-matches/season-format.ts';
+import {seasonProjection,rankedRows,eligibleResult,sortedFixtures,statusLabel} from '../apps/player-registry/src/lib/competition-reference.ts';
+const migration=await readFile(new URL('../supabase/migrations/20261126173000_season_management_v1.sql',import.meta.url),'utf8');
+const policy=JSON.parse(migration.match(/'century-league-divisional',1,'(\{.*?\})'::jsonb/)[1]);
+const ids=Array.from({length:18},()=>crypto.randomUUID());let offset=0;
+const membership=Object.fromEntries(policy.stages.map(s=>[s.id,ids.slice(offset,offset+=s.size)]));
+const plan=await buildPlan({id:crypto.randomUUID(),leagueKey:'century-league-men',playerPoolKey:'century-men',category:'men',month:'2027-01',timeZone:'America/New_York',policy,membership,openingTuesday:'2027-01-05'});
+const result=(tie)=>plan.slots.filter(s=>!s.conditional).map(s=>{const winner=s.stageId==='Championship'?Number(s.awayTeamId===membership.Championship[0]):tie?0:Number(ids.indexOf(s.awayTeamId)<ids.indexOf(s.homeTeamId));return {slotId:s.id,resultId:crypto.randomUUID(),fixtureId:s.id,teamIds:[s.homeTeamId,s.awayTeamId],scores:winner?[50,100]:[100,50],winner};});
+const accepted=result(false),ref={plan,results:accepted,draws:[],finalizationStatus:'finalized'};
+const projection=seasonProjection(ref);assert.deepEqual(projection,projectSeason(plan,accepted));assert.equal(projection.finalizable,true);assert.equal(projection.stages[0].slots.at(-1).status,'not-needed');
+const d=projection.stages[1],r=rankedRows(d,[]);assert.equal(r[0].rank,1);assert(r[0].credits>r.at(-1).credits);
+const ties=seasonProjection({...ref,results:result(true),finalizationStatus:'pending'});assert(ties.pendingDraws.length>0);assert.equal(ties.finalizable,false);
+const group=ties.stages.find(s=>s.stageId===ties.pendingDraws[0].stageId);const rows=rankedRows(group,[]);assert(rows.some((x,i)=>i>0&&x.rank===rows[i-1].rank));
+assert.equal(eligibleResult({status:'accepted',scores:[100,50]}),true);assert.equal(eligibleResult({status:'voided',scores:[100,50]}),false);assert.equal(eligibleResult({status:'registered',scores:[100,50]}),false);
+const f=[{id:'a',ordinal:1,match_date:'2027-01-05',kickoff_at:null},{id:'b',ordinal:0,match_date:'2027-01-04',kickoff_at:'2027-01-07T00:00:00Z'}];assert.equal(sortedFixtures(f)[0].id,'a');assert.equal(sortedFixtures(f,true)[0].id,'b');assert.equal(statusLabel('not-needed'),'Not needed');
+console.log('Competition reference: exact approved credits/series projection, tied standings, conditional slots, accepted-result filtering and chronological effective fixtures passed.');

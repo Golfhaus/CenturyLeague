@@ -9,11 +9,12 @@ import {normalizeFullName} from '../generate-players/simulation/identity.ts';
 import {createRandom} from '../generate-players/simulation/random.ts';
 import {ATTRIBUTE_KEYS} from '../generate-players/simulation/types.ts';
 import type {Ratings,CompetitionCategory} from '../generate-players/simulation/types.ts';
+import {assessPopulation} from './population-calendar.ts';
 export const TRANSITION_VERSION='century-season-transition-v1';
 export const ROSTER_SIZE=35;
 export type Player={id:string;firstName:string;lastName:string;dateOfBirth:string;ratings:Ratings;profile:DevelopmentProfile;teamId:string|null;status:'active'|'retired'|'exited_pool';peakOverall:number;unsignedMonths:number;previouslyRostered:boolean;monthsSinceRelease:number|null;twelveMonthOverallTrend:number;recentPerformance?:number;entryClass?:string;availableOn?:string;generated?:unknown};
 export type Club={id:string;name:string;coachId:string;coachName:string;tactics:Record<string,number>};
-export type Input={poolKey:string;leagueKey:string;category:CompetitionCategory;outgoingMonth:string;nextStart:string;lastMatch:string;founding:boolean;seed:string;clubs:Club[];placements:string[][];players:Player[];reservedNames:string[];targetFreeAgents:number};
+export type Input={calendarDevelopment?:boolean;poolKey:string;leagueKey:string;category:CompetitionCategory;outgoingMonth:string;nextStart:string;lastMatch:string;founding:boolean;seed:string;clubs:Club[];placements:string[][];players:Player[];reservedNames:string[];targetFreeAgents:number};
 // Experimental recruitment policy, separate from frozen v1 receipts and lifecycle randomness.
 export type RecruitmentEvidence={clubId:string;usage:number;performance:number};
 export type ClubRecruitmentContext={relativeFinish:number;movement:"promoted"|"relegated"|"unchanged";roleNeed:Record<string,number>};
@@ -154,8 +155,10 @@ export async function calculateTransition(input:Input,policy?:RecruitmentPolicy)
  check(founding||placed.length===clubs.length&&new Set(placed).size===clubs.length&&placed.every(id=>clubIds.includes(id)),'Final placements required for every club');
  const priority=founding?[]:initialPriority(input.placements,seed),initial=[...priority],transactions:Transaction[]=[],development=[],attrition=[],rounds=[];
  const start=founding?null:dayAfter(lastMatch),effective=start??nextStart;
+ const calendarResults=input.calendarDevelopment?new Map(assessPopulation(poolKey,nextStart,players).map(p=>[p.playerId,p])):null;
  for(const p of players){const age=ageYearsOnDate(p.dateOfBirth,outgoingMonth+'-01'),before=calculateRoleRatings(p.ratings).overallRating;
-  const result=advanceRatingsOneSeason(p.ratings,age,p.profile,seed+':development:'+p.id);
+  const calendarResult=calendarResults?.get(p.id);
+  const result=calendarResult?{ratings:calendarResult.ratings,overallRating:calendarResult.overallAfter,breakoutAttributes:calendarResult.breakoutAttributes}:advanceRatingsOneSeason(p.ratings,age,p.profile,seed+':development:'+p.id);
   p.ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(result.ratings[k]*10000)/10000])) as Ratings;const nextAge=ageYearsOnDate(p.dateOfBirth,nextStart);
   p.peakOverall=Math.max(p.peakOverall,before,result.overallRating);
   const probability=founding?0:retirementProbability({ageYears:nextAge,peakOverall:p.peakOverall,currentOverall:result.overallRating,longevity:p.profile.longevity,recovery:p.ratings.recovery,retirementTendency:p.profile.retirementTendency});

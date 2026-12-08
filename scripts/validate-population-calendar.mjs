@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {checkpoint,overlapsMaintenance,assessPopulation} from '../supabase/functions/manage-matches/population-calendar.ts';
+import {generatePlayerBatch} from '../supabase/functions/generate-players/simulation/batch.ts';
+assert.deepEqual(checkpoint(new Date('2027-01-01T06:00Z')),{month:'2027-01-01',due:true});
+assert.equal(checkpoint(new Date('2027-01-01T05:59Z')).due,false);
+assert.equal(checkpoint(new Date('2027-07-01T05:00Z')).due,true);
+assert.equal(overlapsMaintenance(new Date('2027-01-01T04:30Z'),new Date('2027-01-01T05:30Z')),true);
+assert.equal(overlapsMaintenance(new Date('2027-07-01T07:00Z'),new Date('2027-07-01T08:00Z')),false);
+assert.equal(overlapsMaintenance(new Date('2027-07-01T06:59Z'),new Date('2027-07-01T07:00Z')),true);
+const batch=generatePlayerBatch({seed:'calendar-test',count:900,competitionCategory:'men',seasonStart:'2026-12-01',entryType:'founding_pool',entryClassLabel:'Founding Player Pool'});
+const players=batch.players.map((p,i)=>({id:'test-'+i,dateOfBirth:p.dateOfBirth,ratings:p.ratings,profile:p.metadata}));
+const result=assessPopulation('century-men','2027-01-01',players);
+assert.equal(result.length,900);
+assert.deepEqual(result,assessPopulation('century-men','2027-01-01',[...players].reverse()));
+assert.notDeepEqual(result,assessPopulation('other-men','2027-01-01',players));
+assert.throws(()=>assessPopulation('century-men','2027-01-01',[players[0],players[0]]));
+console.log('PASS: calendar/DST boundaries, maintenance overlap, 900 deterministic population assessments, scope separation and duplicate identity rejection');

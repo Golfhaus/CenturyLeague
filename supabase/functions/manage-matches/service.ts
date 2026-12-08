@@ -48,7 +48,7 @@ export async function handleMatchAction(db:DB,actor:{id:string;role:string},body
   try{createCompetition(definition);}catch(e){throw new RequestError(e instanceof Error?e.message:'Invalid fixtures');}
   return value(db.rpc('create_exhibition_competition_v1',{p_actor:actor.id,p_season_id:seasonId,p_definition:definition}));
  }
- if(body.action==='activate')return value(db.rpc('activate_competition_v1',{p_actor:actor.id,p_competition_id:id(body.competitionId),p_expected_revision:revision(body.expectedRevision)}));
+ if(body.action==='activate')return value(db.rpc('approve_world_exhibition_v1',{p_actor:actor.id,p_id:id(body.competitionId),p_expected_revision:revision(body.expectedRevision)}));
  if(body.action==='accept')return value(db.rpc('accept_match_proposal_v1',{p_actor:actor.id,p_proposal_id:id(body.proposalId),p_expected_revision:revision(body.expectedRevision)}));
  if(body.action==='simulate'){
   const fixtureId=id(body.fixtureId);
@@ -86,3 +86,4 @@ export async function handleMatchAction(db:DB,actor:{id:string;role:string},body
  }
  return {id:p.id,fixtureId:p.fixture_id,sha256:p.result_sha256,result:p.result,briefing:matchBriefing(p.result)};
 }
+

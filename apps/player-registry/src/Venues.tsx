@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Database } from '@century-league/database';
 import { supabase } from './lib/supabase';
+import {ClubBadge} from './Brand';
 
 type Venue=Database['public']['Tables']['venue_versions']['Row'];
 type Assignment=Database['public']['Tables']['club_venue_assignments']['Row'];
@@ -18,7 +19,8 @@ export default function Venues(){
   {loading?<p>Loading venues…</p>:error?<p role="alert">{error}</p>:filtered.length===0?<p>No matching venue records.</p>:<div className="match-table-wrap"><table><caption>{filtered.length} venue records</caption><thead><tr><th>Stadium / club</th><th>Location</th><th>Pitch</th><th>Travel</th><th>Assignment / provenance</th></tr></thead><tbody>{filtered.map(v=>{
    const meta=(v.metadata??{}) as Record<string,unknown>,txt=(key:string)=>typeof meta[key]==='string'?meta[key] as string:'';
    const assigned=assignments.filter(a=>a.venue_id===v.venue_id&&a.venue_version===v.version);
-   return <tr key={v.venue_id}><th>{v.name}<small>{v.founding_club_name??'Other venue'}</small></th><td>{v.city}<small>{v.district}</small><small>{v.latitude.toFixed(4)}, {v.longitude.toFixed(4)}</small><small>{v.time_zone}</small></td><td>{v.pitch_length_m} × {v.pitch_width_m} m<small>{v.pitch_bearing_degrees}° axial bearing · v{v.version}</small><small>{txt('orientationBasis')}</small></td><td>{txt('highwayApproaches')}<small>{txt('airportOptions')}</small><small>Downtown: {typeof meta.downtownMilesApprox==='number'?`${meta.downtownMilesApprox} mi (straight-line estimate)`:'—'}</small></td><td>{assigned.length?`Assignment dated ${assigned.at(0)?.effective_from}`:'Not assigned'}<small>{txt('referenceArea')}</small><small>{txt('siteConstraint')}</small><a href={`https://www.google.com/maps/search/?api=1&query=${v.latitude},${v.longitude}`} target="_blank" rel="noreferrer">Map reference</a></td></tr>;
+   return <tr key={v.venue_id}><th>{v.name}<small>{v.founding_club_name?<ClubBadge name={v.founding_club_name}/>: 'Other venue'}</small></th><td>{v.city}<small>{v.district}</small><small>{v.latitude.toFixed(4)}, {v.longitude.toFixed(4)}</small><small>{v.time_zone}</small></td><td>{v.pitch_length_m} × {v.pitch_width_m} m<small>{v.pitch_bearing_degrees}° axial bearing · v{v.version}</small><small>{txt('orientationBasis')}</small></td><td>{txt('highwayApproaches')}<small>{txt('airportOptions')}</small><small>Downtown: {typeof meta.downtownMilesApprox==='number'?`${meta.downtownMilesApprox} mi (straight-line estimate)`:'—'}</small></td><td>{assigned.length?`Assignment dated ${assigned.at(0)?.effective_from}`:'Not assigned'}<small>{txt('referenceArea')}</small><small>{txt('siteConstraint')}</small><a href={`https://www.google.com/maps/search/?api=1&query=${v.latitude},${v.longitude}`} target="_blank" rel="noreferrer">Map reference</a></td></tr>;
   })}</tbody></table></div>}
  </section>;
 }
+

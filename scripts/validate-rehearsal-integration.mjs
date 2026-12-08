@@ -42,6 +42,7 @@ try{
  const create={action:'rehearsal-create',rehearsalId:stream,name:'Integrated validation',fixtures:fixtureIds.map((id,i)=>({id,seasonId:season,roundId:'Round '+(i+1),matchDate:['2026-11-01','2026-11-03','2026-11-07'][i],teamIds:teams.map(t=>t.id)})),classification:'competitive',policy:{bands:'forged'},teams:[{ratings:'forged'}]};
  check((await act(create)).added);check(!(await act(create)).added);
  let d=await detail();check(d.fixtures.length===3&&d.records.every(r=>r.played===0));
+ equal(d.closureReadiness,{requiredFixtures:3,acceptedFixtures:0,pendingIncidents:0,pendingReviews:0});
  check(d.policy.id==='recovery-calendar-v1');
  equal(d.policy.bands,[{weight:80,minimumDays:1,maximumDays:4},{weight:18,minimumDays:5,maximumDays:10},{weight:2,minimumDays:11,maximumDays:28}]);
  await rejects(()=>operate({type:'close',reason:'Try to close an unfinished fixture list'}),/Resolve|Pending/);
@@ -83,6 +84,7 @@ try{
  const acceptedFirst=(await detail()).fixtures.find(f=>f.id===fixtureIds[0]);
  await operate({type:'correct',resultId:acceptedFirst.acceptedId,kind:'administrative',reason:'Validation correction: preserve the original and exercise downstream review'});
  d=await detail();check(d.reviews.some(r=>r.resultId===activeSecond.acceptedId));check(d.records.every(r=>r.played===1));
+ check(d.closureReadiness.requiredFixtures===3&&d.closureReadiness.acceptedFixtures===1&&d.closureReadiness.pendingReviews>0);
  equal((await proposal(first.id)).result,original.result);
  const correctedId=randomUUID();await act({action:'rehearsal-replace',rehearsalId:stream,fixtureId:fixtureIds[0],newFixtureId:correctedId,expectedRevision:d.revision,reason:'Prepare recorded historical replacement with canonical rosters'});
  const corrected=await propose(correctedId);await accept(corrected.id);
@@ -93,6 +95,7 @@ try{
  d=await detail();let finalProposal=third;
  if(d.fixtures.find(f=>f.id===fixtureIds[2]).eligibilityChanged){const newId=randomUUID();await act({action:'rehearsal-replace',rehearsalId:stream,fixtureId:fixtureIds[2],newFixtureId:newId,expectedRevision:d.revision,reason:'Explicitly repin final fixture after reviewed availability corrections'});finalProposal=await propose(newId);}
  await accept(finalProposal.id);await dismissPending();d=await detail();check(d.records.every(r=>r.played===3));
+ equal(d.closureReadiness,{requiredFixtures:3,acceptedFixtures:3,pendingIncidents:0,pendingReviews:0});
  const briefing=await act({action:'rehearsal-briefing',rehearsalId:stream,roundId:'Round 1'});
  check(briefing.acceptedMatches===1&&briefing.pendingFixtures===0&&briefing.matches[0].id===correctedId);
  check(briefing.playerTotals.reduce((s,p)=>s+(p.stats.points??0),0)===briefing.matches[0].scores.reduce((a,b)=>a+b));
@@ -119,3 +122,4 @@ try{
  }
  console.log(JSON.stringify({checks,status:'passed',database:url?'isolated PostgreSQL server':'isolated PostgreSQL/WASM',concurrentSessionsTested:Boolean(url),atomicRegistrationFailureTested:true,lostReplyRecoveryTested:true,officialResultsCreated:0,liveDatabaseWrites:0}));
 }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}
+

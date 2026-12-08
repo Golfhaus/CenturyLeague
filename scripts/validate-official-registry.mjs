@@ -26,7 +26,7 @@ const propose=(competitionId,fixtureId)=>act({action:'official-simulate',competi
 const proposal=(competitionId,proposalId)=>act({action:'official-proposal',competitionId,proposalId});
 const accept=async(competitionId,proposalId,other=adapter)=>act({action:'official-accept',competitionId,proposalId,commandId:randomUUID(),expectedRevision:(await detail(competitionId)).revision},other);
 const operate=async(competitionId,operation)=>act({action:'official-command',competitionId,operation,commandId:randomUUID(),expectedRevision:(await detail(competitionId)).revision});
-const dismiss=async competitionId=>{for(const c of (await detail(competitionId)).incidents)await operate(competitionId,{type:'discipline',caseId:c.id,matches:0,reason:'Validation only: recorded flag does not establish an approved named offense'});};
+const dismiss=async competitionId=>{for(const c of (await detail(competitionId)).incidents.filter(c=>c.competitionId===competitionId))await operate(competitionId,{type:'discipline',caseId:c.id,matches:0,reason:'Validation only: recorded flag does not establish an approved named offense'});};
 const counts=async()=>(await db.query(`select jsonb_build_object('events',(select count(*) from private.competition_operation_events_candidate where stream_id=$1),
  'head',(select head_sha256 from private.competition_operation_streams_candidate where id=$1),'results',(select count(*) from public.match_results a join public.competition_fixtures f on f.id=a.fixture_id join private.official_competition_bindings b on b.competition_id=f.competition_id where b.stream_id=$1),
  'dispositions',(select count(*) from public.official_result_dispositions where stream_id=$1)) snapshot`,[journal])).rows[0].snapshot;
@@ -89,7 +89,7 @@ try{
  await rejects(()=>accept(firstCompetition,p.id,lostReply),/Lost successful official reply/);
  check(!(await accept(firstCompetition,p.id)).added);check((await counts()).results===1);
  d=await detail(firstCompetition);check(d.injuries.length>0&&d.incidents.length>0);
- const incident=d.incidents.find(c=>!d.injuries.some(i=>i.name===c.name));check(Boolean(incident));
+ const incident=d.incidents.find(c=>!d.injuries.some(i=>i.name===c.name));check(Boolean(incident));equal(incident.competitionId,firstCompetition);equal(incident.fixtureId,firstFixture);
  await operate(firstCompetition,{type:'discipline',caseId:incident.id,matches:2,reason:'Disposable validation only: demonstrate two-match carryover; no league tariff adopted'});await dismiss(firstCompetition);
  d=await detail(firstCompetition);check(d.suspensions.length===1&&d.suspensions[0].remaining===2);
  const suspendedId=raw.result.input.teams.flatMap(t=>t.players).find(p=>p.name===incident.name).id;
@@ -120,14 +120,14 @@ try{
  const records=(await db.query('select played from competition_team_records where competition_id=$1',[nextCompetition])).rows;check(records.every(r=>r.played===2));
  const acceptedFirst=(await detail(firstCompetition)).fixtures[0].acceptedId;
  await operate(firstCompetition,{type:'correct',resultId:acceptedFirst,kind:'administrative',reason:'Disposable validation: remove source effects and require cross-competition review'});
- next=await detail(nextCompetition);check(next.reviews.length>=2&&next.suspensions.length===0);
+ next=await detail(nextCompetition);check(next.reviews.length>=2&&next.suspensions.length===0);check(next.reviews.every(r=>r.competitionId===nextCompetition));
  check((await db.query('select played from competition_team_records where competition_id=$1',[firstCompetition])).rows.every(r=>r.played===0));
  equal((await proposal(firstCompetition,p.id)).result,raw.result);
  const newFixture=randomUUID(),replace={action:'official-replace',competitionId:firstCompetition,fixtureId:firstFixture,newFixtureId:newFixture,expectedRevision:(await detail(firstCompetition)).revision,reason:'Recorded historical replacement using canonical original-month snapshots'};
  check((await act(replace)).added);check(!(await act(replace)).added);
  const rp=await propose(firstCompetition,newFixture),rr=await proposal(firstCompetition,rp.id);equal(rr.result.seed,raw.result.seed);await accept(firstCompetition,rp.id);
  await dismiss(firstCompetition);
- for(const review of (await detail(nextCompetition)).reviews)await operate(nextCompetition,{type:'resolve-review',reviewId:review.id,reason:'Validation commissioner reviewed and upheld the later accepted result'});
+ for(const review of (await detail(nextCompetition)).reviews.filter(r=>r.competitionId===nextCompetition))await operate(nextCompetition,{type:'resolve-review',reviewId:review.id,reason:'Validation commissioner reviewed and upheld the later accepted result'});
  const briefing=await act({action:'official-briefing',competitionId:firstCompetition,roundId:'Round 1'});check(briefing.classification==='competitive'&&briefing.acceptedMatches===1&&briefing.pendingFixtures===0&&briefing.matches[0].id===newFixture);
  check(briefing.playerTotals.reduce((s,p)=>s+(p.stats.points??0),0)===briefing.matches[0].scores.reduce((a,b)=>a+b));
  await operate(firstCompetition,{type:'close',reason:'All current official validation fixtures and reviews complete'});check((await detail(firstCompetition)).status==='closed');
@@ -159,3 +159,4 @@ try{
  }
  console.log(JSON.stringify({status:'passed',checks,database:url?'isolated PostgreSQL':'isolated PostgreSQL/WASM',sharedCategoryJournal:true,monthAndTransferCarryover:true,atomicRegistrationRollback:true,concurrentSessionsTested:Boolean(url),liveWrites:0}));
 }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}
+

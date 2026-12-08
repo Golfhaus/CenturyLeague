@@ -121,7 +121,9 @@ export default {
         console.error('generate-players authorization lookup failed', authorizationError.message);
         return json({ error:'Unable to verify CenturyLeague authorization.' }, 500);
       }
-      if (authorization?.role !== 'commissioner') {
+      const {data: roleGrant,error: grantError}=await userClient.from('registry_account_roles_v1').select('role').eq('user_id',user.id).eq('role','commissioner').maybeSingle();
+      if(grantError)return json({error:'Registry role catalog unavailable.'},503);
+      if (authorization?.role !== 'commissioner' || !roleGrant) {
         return json({ error:'Commissioner access is required.' }, 403);
       }
 
@@ -295,3 +297,4 @@ export default {
     }
   }
 };
+

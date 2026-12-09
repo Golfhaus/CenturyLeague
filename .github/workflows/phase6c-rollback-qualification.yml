@@ -1,0 +1,50 @@
+name: Phase 6C isolated rollback qualification
+on:
+  push:
+    branches: [registry/phase6c-rollback-qualification]
+    paths: ['scripts/rollback/**', '.github/workflows/phase6c-rollback-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  supabase-local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - run: npm ci
+      - name: Prepare independent local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/century-qualification"
+          cd "$RUNNER_TEMP/century-qualification"
+          supabase init
+          sed -i 's@^site_url = .*@site_url = "http://127.0.0.1:4173/CenturyLeague/"@' supabase/config.toml
+          grep -Fx 'site_url = "http://127.0.0.1:4173/CenturyLeague/"' supabase/config.toml
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          rm supabase/migrations/20261208112220_registry_projection_security_v1.sql
+          cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          cat "$GITHUB_WORKSPACE/supabase/config.toml" >> supabase/config.toml
+          docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 century-qualification
+          supabase start --network-id century-qualification
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/century-qualification.env"
+      - name: Verify Phase 6B to 6C to 6B round-trip and real Auth
+        run: node scripts/rollback/validate-phase6c-roundtrip.mjs
+        env:
+          CENTURY_LOCAL_SUPABASE_ENV: ${{ runner.temp }}/century-qualification.env
+          CENTURY_LOCAL_SUPABASE_DISPOSABLE: '1'
+      - name: Tear down disposable local stack
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/century-qualification" || exit 0
+          supabase stop --no-backup || true
+          docker network rm century-qualification || true
+          rm -f "$RUNNER_TEMP/century-qualification.env"

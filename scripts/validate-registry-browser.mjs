@@ -75,6 +75,34 @@ try{
   if(width<=768){await nav.getByRole('button',{name:'More',exact:true}).click();const menu=page.getByRole('region',{name:'More navigation'});await menu.waitFor();assert.equal(await menu.getByRole('button',{name:'Coaches',exact:true}).count(),1);await page.keyboard.press('Escape');assert.equal(await menu.count(),0);}
   if(mode==='viewer'){assert.equal(await page.getByRole('button',{name:'Commissioner operations',exact:true}).count(),0);assert.equal(await page.getByLabel('Workspace',{exact:true}).count(),0);}
   else{assert.equal(await page.getByRole('button',{name:'Commissioner operations',exact:true}).count(),1);assert.equal(await page.getByLabel('Workspace',{exact:true}).locator('option').count(),3);}
+  // Exercise both standings table shapes with the built Registry stylesheet.
+  const standingsLayout=await page.evaluate(()=>{
+   const names=['Erie City Rovers','Sporting Durham','Lancaster Red Rose CC'];
+   const host=document.createElement('div');
+   host.className='database-panel competition-reference';
+   document.body.append(host);
+   try{
+    return [true,false].map(detailed=>{
+     const headers=detailed?['Rank','Club','P','W','L','PF','PA','Diff','Win CR','Sweep CR','Def CR','CR']:['Pos','Club','P','W','L','PF','PA','PD','CR'];
+     host.innerHTML='<section class="sporting-panel profile-stack"><div class="'+(detailed?'match-table-wrap':'table-scroll')+'"><table class="'+(detailed?'competition-standings':'profile-history-table competition-standings')+'"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+names.map((name,i)=>{
+      const badge='<span class="club-identity"><span class="club-fallback">CC</span><span>'+name+'</span></span>';
+      return '<tr><td>'+(i+1)+'</td>'+(detailed?'<th>'+badge+'</th>':'<td><button class="profile-inline-link">'+badge+'</button></td>')+headers.slice(2).map(()=>'<td>100</td>').join('')+'</tr>';
+     }).join('')+'</tbody></table></div></section>';
+     const wrapper=host.querySelector('.match-table-wrap,.table-scroll');
+     const nameLines=[...host.querySelectorAll('.club-identity>span:last-child')].map(span=>{
+      const range=document.createRange();range.selectNodeContents(span);return range.getClientRects().length;
+     });
+     const pageFits=document.documentElement.scrollWidth<=window.innerWidth+1;
+     wrapper.scrollLeft=wrapper.scrollWidth;
+     return {detailed,nameLines,pageFits,scrolls:wrapper.scrollLeft>0};
+    });
+   }finally{host.remove();}
+  });
+  for(const layout of standingsLayout){
+   assert.deepEqual(layout.nameLines,[1,1,1],'Standings club names must not wrap at '+width);
+   assert.equal(layout.pageFits,true,'Standings must not widen the page at '+width);
+   if(width<=390)assert.equal(layout.scrolls,true,'Standings statistics must be horizontally reachable at '+width);
+  }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false,'Page overflow at '+width);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true});

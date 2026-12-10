@@ -1,3 +1,4 @@
+import {securityContract,dataChecksums,compareContracts,fingerprint} from './rollback/qualification-evidence.mjs';
 import {handleMatchAction} from '../supabase/functions/manage-matches/service.ts';
 import {handleOfficialAction} from '../supabase/functions/manage-matches/official-service.ts';
 import {runRegularSeason} from '../supabase/functions/manage-matches/regular-v2-worker.ts';
@@ -12,7 +13,10 @@ import pg from 'pg';
 import {generatePlayerBatch} from '../supabase/functions/generate-players/simulation/batch.ts';
 import {handleTransitionAction} from '../supabase/functions/manage-matches/season-transition-service.ts';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+const qualifyRollback=process.env.CENTURY_QUALIFY_PHASE6C_ROLLBACK==='1';
+let pre6cSecurity;
 const localUrl=process.env.CENTURY_QUALIFICATION_DATABASE_URL;
+if(qualifyRollback&&!localUrl)throw Error('Rollback requires native disposable PostgreSQL');
 if(localUrl){
  const u=new URL(localUrl);
  if(!['localhost','127.0.0.1','[::1]'].includes(u.hostname)||!/^\/century_qualification_[a-z0-9_]+$/.test(u.pathname)||process.env.CENTURY_QUALIFICATION_ALLOW_DISPOSABLE!=='1')throw Error('Explicitly authorized empty disposable localhost qualification database required');
@@ -168,6 +172,7 @@ try{
  // Integrate the calendar dispatcher/window guards with the Registry role and
  // notice migrations in actual migration order. The database is still isolated.
  for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql','20261207140000_registry_world_qualification_reconciliation_v1.sql','20261207150000_registry_player_profiles_v1.sql','20261207160000_registry_club_coach_profiles_v1.sql','20261207170000_registry_competition_reference_v1.sql','20261208112220_registry_projection_security_v1.sql']){
+  if(qualifyRollback&&name==='20261208112220_registry_projection_security_v1.sql')pre6cSecurity=await securityContract(db);
   await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  }
 
@@ -456,5 +461,60 @@ try{
  await db.exec('reset role');
  await db.exec('set role authenticated');await assert.rejects(db.query('select public.season_transition_read_v1($1,$2)',[actor,crypto.randomUUID()]),/permission denied/);
  await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
+
+ if(qualifyRollback){
+  await db.exec('reset role');
+  assert(pre6cSecurity,'Pre-adoption metadata required');
+  const beforeReversal=await dataChecksums(db),adoptedSecurity=await securityContract(db);
+  assert(beforeReversal['"public"."players"'].rows>=900);
+  assert(beforeReversal['"public"."match_results"'].rows>=53);
+  const reversal=await fs.readFile('scripts/rollback/phase6c-reversal.draft.sql','utf8');
+  assert(reversal.endsWith('COMMIT;\n'));
+  // Fail after cleanup but before COMMIT: the whole reversal must unwind.
+  const faulted=reversal.slice(0,-'COMMIT;\n'.length)+"DO $fault$ BEGIN RAISE EXCEPTION 'qualification_rollback_abort'; END $fault$;\nCOMMIT;\n";
+  await assert.rejects(db.exec(faulted),/qualification_rollback_abort/);
+  await db.exec('ROLLBACK');
+  compareContracts(await securityContract(db),adoptedSecurity);
+  assert.deepEqual(await dataChecksums(db),beforeReversal,'Failed rollback changed evidence');
+  await db.exec(reversal);
+  compareContracts(await securityContract(db),pre6cSecurity);
+  const afterReversal=await dataChecksums(db);
+  assert.deepEqual(afterReversal,beforeReversal,'Successful rollback changed post-adoption sporting evidence');
+  await db.exec('set role authenticated');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+  assert.equal((await db.query("select public.registry_player_directory_v1('century-men') data")).rows[0].data.filteredCount,900);
+  const restoredPlayer=(await db.query("select public.registry_player_profile_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
+  assert.equal(restoredPlayer.player.id,actualPlayer.id);assert(restoredPlayer.transactions.length>=105);assert(!('historyOffset' in restoredPlayer));
+  const restoredClub=(await db.query('select public.registry_club_profile_v1($1) data',[actualClub])).rows[0].data;
+  const restoredCoach=(await db.query('select public.registry_coach_profile_v1($1) data',[clubProfile.coach.id])).rows[0].data;
+  assert.deepEqual(restoredClub.records.career,clubProfile.records.career);assert.deepEqual(restoredCoach.records.career,coachProfile.records.career);
+  assert.equal((await db.query('select public.registry_competition_catalog_v1() data')).rows[0].data.find(c=>c.id===jan).status,'complete');
+  const restoredCompetition=(await db.query('select public.registry_competition_profile_v1($1) data',[jan])).rows[0].data;
+  assert.equal(restoredCompetition.season.results.length,50);assert.equal(restoredCompetition.season.finalizationStatus,'finalized');
+  assert.deepEqual((await db.query('select public.registry_competition_match_v1($1,$2) data',[jan,real.id])).rows[0].data.scores,real.result.scores);
+  assert((await db.query('select public.registry_club_movement_page_v1($1,100,100) data',[actualClub])).rows[0].data.count>=105);
+  assert.equal((await db.query('select public.registry_recent_competitive_results_v1(50) data')).rows[0].data.length,50);
+  assert.deepEqual((await db.query('select public.registry_upcoming_fixtures_v1(12) data')).rows[0].data,[]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[crypto.randomUUID()]);
+  await assert.rejects(db.query('select public.registry_competition_catalog_v1()'),/Registered Registry access required/);
+  await assert.rejects(db.query('select public.world_competition_work_v1()'),/permission denied/);
+  await db.exec('reset role;set role service_role');
+  assert.deepEqual((await db.query('select public.season_transition_register_v1($1,$2) data',[actor,jan])).rows[0].data,second);
+  assert.deepEqual(await runWorldProgression(adapter),[]);
+  const runnerAfter=await runRegularSeason(adapter,token,{clock:()=>nowAt,fetcher});
+  assert.equal(runnerAfter.status,'idle',JSON.stringify(runnerAfter));
+  // Fresh sporting work after reversal, using real approval, simulation and acceptance.
+  const recoveryExhibition=crypto.randomUUID(),recoveryFixture=crypto.randomUUID();
+  const recoveryDef={...definition,id:recoveryExhibition,name:'Post-rollback qualification exhibition',fixtures:[{id:recoveryFixture,roundId:'Exhibition',teamIds:snapshots.map(t=>t.id),seed:recoveryExhibition+':'+recoveryFixture}]};
+  await db.query('select public.create_exhibition_competition_v1($1,$2,$3)',[actor,second.seasonId,JSON.stringify(recoveryDef)]);
+  await db.query('select public.approve_world_exhibition_v1($1,$2,0)',[actor,recoveryExhibition]);
+  const recoveryRun=await runAutonomousCompetitions(lostReply('world_competition_step_v1','accept'));
+  assert.equal(recoveryRun.find(x=>x.scopeId===recoveryExhibition)?.outcome,'completed',JSON.stringify(recoveryRun));
+  assert.deepEqual(await runAutonomousCompetitions(adapter),[]);
+  assert.equal((await db.query('select count(*)::int n from public.match_results where fixture_id=$1',[recoveryFixture])).rows[0].n,1);
+  assert.equal((await db.query('select count(*)::int n from public.match_results r join public.competition_fixtures f on f.id=r.fixture_id where f.competition_id=$1',[jan])).rows[0].n,50);
+  await db.exec('reset role');
+  console.log(JSON.stringify({populatedRollback:'passed',baselineSecurity:fingerprint(pre6cSecurity),restoredSecurity:fingerprint(await securityContract(db)),sportingEvidenceBefore:fingerprint(beforeReversal),sportingEvidenceAfter:fingerprint(afterReversal),tablesChecked:Object.keys(beforeReversal).length,players:beforeReversal['"public"."players"'].rows,acceptedResults:beforeReversal['"public"."match_results"'].rows,postAdoptionEvidencePreserved:true,atomicFailureRecovery:true,allNineRestoredProjections:true,runnerIdleAfterRollback:true,registrationReplayAfterRollback:true,newExhibitionAcceptedAfterRollback:true,duplicateAcceptancePrevented:true,nativeConcurrentSessions:true,liveWrites:0}));
+ }
  console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,viewerClubCoachProfiles:true,viewerCompetitionReference:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
 }finally{await db.close();}

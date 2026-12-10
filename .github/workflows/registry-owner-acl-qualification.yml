@@ -1,0 +1,100 @@
+name: Registry hosted ACL repair qualification
+on:
+  push:
+    branches: [registry/projection-security-phase6c]
+    paths:
+      - '.github/workflows/registry-owner-acl-qualification.yml'
+      - 'supabase/migrations/20261210110000_registry_projection_owner_acl_v1.sql'
+permissions:
+  contents: read
+jobs:
+  non-superuser-owner-acl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: acl_qualification
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: qualification-only
+      PGDATABASE: acl_qualification
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduce hosted NOINHERIT grants and qualify transactional repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE ROLE acl_deployer NOLOGIN NOSUPERUSER NOINHERIT CREATEROLE;
+          GRANT CREATE,USAGE ON SCHEMA public TO acl_deployer;
+          SET SESSION AUTHORIZATION acl_deployer;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon,authenticated,service_role;
+          CREATE ROLE registry_projection_reader_v1 NOLOGIN NOINHERIT NOBYPASSRLS;
+          GRANT registry_projection_reader_v1 TO CURRENT_USER WITH INHERIT FALSE,SET TRUE;
+          GRANT USAGE,CREATE ON SCHEMA public TO registry_projection_reader_v1;
+          CREATE TABLE public.acl_evidence(id integer PRIMARY KEY, payload text);
+          INSERT INTO public.acl_evidence VALUES(1,'preserve-existing-evidence');
+          CREATE FUNCTION public.registry_player_profile_v1(text,uuid,integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          ALTER FUNCTION public.registry_player_profile_v1(text,uuid,integer) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_club_profile_v1(uuid,integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          ALTER FUNCTION public.registry_club_profile_v1(uuid,integer) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_coach_profile_v1(uuid,integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          ALTER FUNCTION public.registry_coach_profile_v1(uuid,integer) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_competition_profile_v1(uuid) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_competition_profile_v1(uuid) FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_competition_profile_v1(uuid) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_club_movement_page_v1(uuid,integer,integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_club_movement_page_v1(uuid,integer,integer) FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_club_movement_page_v1(uuid,integer,integer) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_competition_catalog_v1() RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_competition_catalog_v1() FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_competition_catalog_v1() OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_competition_match_v1(uuid,uuid) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_competition_match_v1(uuid,uuid) FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_competition_match_v1(uuid,uuid) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_recent_competitive_results_v1(integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_recent_competitive_results_v1(integer) FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_recent_competitive_results_v1(integer) OWNER TO registry_projection_reader_v1;
+          CREATE FUNCTION public.registry_upcoming_fixtures_v1(integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS 'SELECT 1';
+          REVOKE ALL ON FUNCTION public.registry_upcoming_fixtures_v1(integer) FROM PUBLIC,anon,service_role;
+          ALTER FUNCTION public.registry_upcoming_fixtures_v1(integer) OWNER TO registry_projection_reader_v1;
+          REVOKE CREATE ON SCHEMA public FROM registry_projection_reader_v1;
+          REVOKE ALL ON FUNCTION public.registry_player_profile_v1(text,uuid,integer),public.registry_club_profile_v1(uuid,integer),public.registry_coach_profile_v1(uuid,integer),public.registry_competition_profile_v1(uuid),public.registry_club_movement_page_v1(uuid,integer,integer),public.registry_competition_catalog_v1(),public.registry_competition_match_v1(uuid,uuid),public.registry_recent_competitive_results_v1(integer),public.registry_upcoming_fixtures_v1(integer) FROM PUBLIC,anon,authenticated,service_role;
+          GRANT EXECUTE ON FUNCTION public.registry_player_profile_v1(text,uuid,integer),public.registry_club_profile_v1(uuid,integer),public.registry_coach_profile_v1(uuid,integer),public.registry_competition_profile_v1(uuid),public.registry_club_movement_page_v1(uuid,integer,integer),public.registry_competition_catalog_v1(),public.registry_competition_match_v1(uuid,uuid),public.registry_recent_competitive_results_v1(integer),public.registry_upcoming_fixtures_v1(integer) TO authenticated;
+          RESET SESSION AUTHORIZATION;
+          DO $$ BEGIN IF (select count(*) from pg_proc p where pg_get_userbyid(p.proowner)='registry_projection_reader_v1' and has_function_privilege('anon',p.oid,'execute'))<>3 THEN RAISE EXCEPTION 'Expected hosted three-function ACL defect was not reproduced';END IF;END $$;
+          
+          SQL
+          before=$(psql -Atc "select md5(string_agg(x,'|' order by x)) from (select 'function:'||pg_get_functiondef(oid) x from pg_proc where pg_get_userbyid(proowner)='registry_projection_reader_v1' union all select 'data:'||to_jsonb(t)::text from public.acl_evidence t) q")
+          acl_before=$(psql -Atc "select md5(string_agg(oid::regprocedure::text||':'||proacl::text,'|' order by oid::regprocedure::text)) from pg_proc where pg_get_userbyid(proowner)='registry_projection_reader_v1'")
+          { echo 'SET SESSION AUTHORIZATION acl_deployer; BEGIN;'; cat supabase/migrations/20261210110000_registry_projection_owner_acl_v1.sql; echo 'SELECT 1/0; COMMIT;'; } > "$RUNNER_TEMP/acl-failure.sql"
+          if psql -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/acl-failure.sql"; then echo 'Injected failure did not fail'; exit 1; fi
+          test "$acl_before" = "$(psql -Atc "select md5(string_agg(oid::regprocedure::text||':'||proacl::text,'|' order by oid::regprocedure::text)) from pg_proc where pg_get_userbyid(proowner)='registry_projection_reader_v1'")"
+          echo 'PASS: injected failure restored all original ACLs'
+          { echo 'SET SESSION AUTHORIZATION acl_deployer; BEGIN;'; cat supabase/migrations/20261210110000_registry_projection_owner_acl_v1.sql; echo 'COMMIT;'; } > "$RUNNER_TEMP/acl-repair.sql"
+          psql -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/acl-repair.sql"
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+           IF (SELECT count(*) FROM pg_proc p WHERE pg_get_userbyid(p.proowner)='registry_projection_reader_v1'
+             AND has_function_privilege('authenticated',p.oid,'execute') AND NOT has_function_privilege('anon',p.oid,'execute')
+             AND NOT has_function_privilege('service_role',p.oid,'execute')
+             AND NOT EXISTS(SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee=0))<>9 THEN RAISE EXCEPTION 'Final ACL contract failed';END IF;
+           IF EXISTS(SELECT 1 FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member WHERE r.rolname='registry_projection_reader_v1' AND m.rolname IN('anon','authenticated','service_role')) THEN RAISE EXCEPTION 'API role became a member';END IF;
+           IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='registry_projection_reader_v1' AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolinherit OR rolcreaterole OR rolcreatedb)) THEN RAISE EXCEPTION 'Reader role expanded';END IF;
+          END $$;
+          SQL
+          test "$before" = "$(psql -Atc "select md5(string_agg(x,'|' order by x)) from (select 'function:'||pg_get_functiondef(oid) x from pg_proc where pg_get_userbyid(proowner)='registry_projection_reader_v1' union all select 'data:'||to_jsonb(t)::text from public.acl_evidence t) q")"
+          echo 'PASS: non-superuser owner repair, all nine ACLs, unchanged bodies/data, no expanded role'
+          

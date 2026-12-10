@@ -6,8 +6,8 @@ SET LOCAL statement_timeout='60s';
 DO $$ BEGIN IF current_user <> 'postgres' OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='registry_projection_reader_v1') THEN RAISE EXCEPTION 'Unexpected rollback state'; END IF; END $$;
 -- Use the administrator's existing projection-role membership for ownership checks.
 -- This transaction temporarily enables inheritance only for postgres; API roles
--- receive no memberships or additional access. Restore SET-only membership as
--- soon as the six retained functions have their original owner.
+-- receive no memberships or additional access. Restore SET-only membership after
+-- function restoration and privilege cleanup, immediately before role removal.
 DO $rollback_guard$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles parent ON parent.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE parent.rolname='registry_projection_reader_v1' AND member.rolname='postgres' AND m.set_option AND NOT m.inherit_option) THEN
   RAISE EXCEPTION 'Expected existing SET-only administrator membership';
@@ -23,7 +23,6 @@ ALTER FUNCTION public.registry_competition_match_v1(uuid, uuid) OWNER TO postgre
 ALTER FUNCTION public.registry_competition_profile_v1(uuid) OWNER TO postgres;
 ALTER FUNCTION public.registry_recent_competitive_results_v1(integer) OWNER TO postgres;
 ALTER FUNCTION public.registry_upcoming_fixtures_v1(integer) OWNER TO postgres;
-GRANT registry_projection_reader_v1 TO postgres WITH INHERIT FALSE;
 CREATE OR REPLACE FUNCTION private.registry_club_match_rows_v1(p_club uuid, p_coach uuid DEFAULT NULL::uuid)
  RETURNS TABLE(fixture_id uuid, competition_id uuid, competition_name text, season_id uuid, season_label text, season_start date, club_id uuid, club_name text, opponent_id text, opponent_name text, match_date date, accepted_at timestamp with time zone, points_for integer, points_against integer, won boolean)
  LANGUAGE sql
@@ -301,6 +300,7 @@ ALTER TABLE private.season_management_plans DISABLE ROW LEVEL SECURITY;
 ALTER TABLE private.season_movement_finalizations DISABLE ROW LEVEL SECURITY;
 DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_shdepend WHERE refclassid='pg_authid'::regclass AND refobjid=(SELECT oid FROM pg_roles WHERE rolname='registry_projection_reader_v1') AND deptype='o') THEN RAISE EXCEPTION 'Unexpected role ownership'; END IF; END $$;
 DROP OWNED BY registry_projection_reader_v1 RESTRICT;
+GRANT registry_projection_reader_v1 TO postgres WITH INHERIT FALSE;
 DROP ROLE registry_projection_reader_v1;
 NOTIFY pgrst, 'reload schema';
 COMMIT;

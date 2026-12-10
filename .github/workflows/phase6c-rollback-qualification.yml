@@ -48,3 +48,72 @@ jobs:
           supabase stop --no-backup || true
           docker network rm century-qualification || true
           rm -f "$RUNNER_TEMP/century-qualification.env"
+
+  populated-rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: century_qualification_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:core
+      - run: node --experimental-transform-types scripts/validate-integrated-world-lifecycle.mjs
+        env:
+          CENTURY_QUALIFICATION_DATABASE_URL: postgres://postgres:qualification-only@127.0.0.1:5432/century_qualification_ci
+          CENTURY_QUALIFICATION_ALLOW_DISPOSABLE: '1'
+          CENTURY_QUALIFY_PHASE6C_ROLLBACK: '1'
+  scheduled-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: century_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run validate:scheduled-runner
+        env:
+          COMPETITION_TEST_DATABASE_URL: postgres://postgres:qualification-only@127.0.0.1:5432/century_test
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/registry-browser" --no-save --package-lock=false playwright@1.57.0
+      - run: |
+          "$RUNNER_TEMP/registry-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run build:registry
+        env:
+          VITE_SUPABASE_URL: https://registry-qualification.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: qualification-fixture-only
+      - run: node scripts/validate-registry-browser.mjs
+        env:
+          CENTURY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/registry-browser/node_modules/playwright/index.mjs
+

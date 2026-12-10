@@ -1,0 +1,649 @@
+{
+  "recorded_at_utc": "2026-12-10T11:07:31.787493Z",
+  "production_status": "adopted",
+  "authorization": {
+    "exception_ends": "2026-12-11T16:00:00-05:00",
+    "time_zone": "America/New_York"
+  },
+  "source": {
+    "previous_main": "ff56d7e510df9f205e74341bcc6382356f898a11",
+    "original_candidate": "d64929eb7215cfc52a8a5b88438ce95375696fd7",
+    "final_implementation": "a444d134b08ef6582ae2d24b0f2f3111099ff8a6",
+    "production_merge": "8dee6f7956ae9d44e825bd2b4e1e15b8b3941948",
+    "pull_request": 19
+  },
+  "migrations": [
+    {
+      "name": "registry_projection_security_v1",
+      "version": "20261210105522"
+    },
+    {
+      "name": "registry_projection_owner_acl_v1",
+      "version": "20261210110212"
+    }
+  ],
+  "source_migration_mapping": [
+    {
+      "source": "20261208112220_registry_projection_security_v1.sql",
+      "hosted_version": "20261210105522"
+    },
+    {
+      "source": "20261210110000_registry_projection_owner_acl_v1.sql",
+      "hosted_version": "20261210110212"
+    }
+  ],
+  "frontend": {
+    "deployment_run": 48531839276,
+    "build": "success",
+    "deploy": "success",
+    "js": "index-B-qBMt2d.js",
+    "css": "index-DLz62orf.css",
+    "actual_viewer_browser_verified": true,
+    "production_viewport_width": 500,
+    "standings_club_name_lines": 1,
+    "page_overflow": false
+  },
+  "qualification": {
+    "original_populated_rollback_run": 48442396841,
+    "final_full_run": 48531121140,
+    "final_full_jobs": [
+      {
+        "id": 149098815540,
+        "name": "browser",
+        "conclusion": "success"
+      },
+      {
+        "id": 149098815891,
+        "name": "lifecycle",
+        "conclusion": "success"
+      },
+      {
+        "id": 149098816029,
+        "name": "scheduled-runner",
+        "conclusion": "success"
+      },
+      {
+        "id": 149098816119,
+        "name": "supabase-local",
+        "conclusion": "success"
+      }
+    ],
+    "non_superuser_acl_run": 48531121210,
+    "non_superuser_acl_job": 149098486856,
+    "atomic_failure_recovery": true,
+    "unchanged_function_bodies": true,
+    "unchanged_data": true,
+    "no_role_expansion": true
+  },
+  "hosted": {
+    "function_contract": [
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_club_movement_page_v1(uuid,integer,integer)",
+        "body_sha256": "9298f968ccba465b29772b35581f91107b21d914a63de8f6dc04df5e93aa81ca",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_club_profile_v1(uuid,integer)",
+        "body_sha256": "f1e67a4efdabf54b25fb273869e7708b82141cd09d49bfd8d3326a5ed32ca930",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_coach_profile_v1(uuid,integer)",
+        "body_sha256": "4088bc6104d50a7b4df04e42b4f8f05b9ba6034454de3f5f07a74c6e7a81eb94",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_competition_catalog_v1()",
+        "body_sha256": "c66e4aa408ec6189b4cd216d378983109d42f359909ca0695ef2a0a419f13d29",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_competition_match_v1(uuid,uuid)",
+        "body_sha256": "5a889890718070d06fdc8fde528b8955a948e2555fca49b30e5948e6ea3370e1",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_competition_profile_v1(uuid)",
+        "body_sha256": "62e89606e004cf488184fe756aaa248fdce4ebb8396de12007be4d071bbdba4f",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_player_profile_v1(text,uuid,integer)",
+        "body_sha256": "8f24c6b9b7901776139c2b1dc1877b4b851f258e27fdfbee1fd498dada19d045",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_recent_competitive_results_v1(integer)",
+        "body_sha256": "02c7431c213d4b863560e6d7c19dccc499688a2c2d29643e3132c783dd740339",
+        "authenticated": true
+      },
+      {
+        "anon": false,
+        "owner": "registry_projection_reader_v1",
+        "public": false,
+        "service": false,
+        "signature": "registry_upcoming_fixtures_v1(integer)",
+        "body_sha256": "0f6f0a75ef6a7a5c6ab050210348cf13b856a6913b80c6f9817dca93cf581900",
+        "authenticated": true
+      }
+    ],
+    "runner": [
+      {
+        "plan": "f85b9366-fd93-4836-9193-82bbfe47aa2a",
+        "paused": false,
+        "enabled": true,
+        "active_job": null,
+        "lease_until": null
+      }
+    ],
+    "overdue_queued_jobs": 0,
+    "real_viewer_browser_checks": [
+      "sign_in",
+      "directory",
+      "player_profile",
+      "club_profile",
+      "coach_profile",
+      "club_movement",
+      "December_standings",
+      "accepted_match_summary",
+      "dashboard_upcoming_and_recent",
+      "commissioner_and_technical_controls_absent"
+    ],
+    "viewer_role_sql_checks": {
+      "all_nine_rpc": true,
+      "explicit_history_offset_100": true,
+      "transport": "Read-only authenticated database role with viewer identity setting; distinct from Auth-issued browser sessions"
+    },
+    "real_auth_rest_edge_qualification": "isolated Supabase final_full_run",
+    "service_role_read_only": {
+      "season_plans": 1,
+      "finalizations": 0
+    },
+    "production_writes": "Two authorized security migrations only; zero sporting-data mutations",
+    "data_tables_checked": 86,
+    "data_fingerprint_differences": [],
+    "data_fingerprints": [
+      {
+        "row_count": 0,
+        "table_name": "private.commissioner_notice_ack_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.commissioner_push_config_v1",
+        "fingerprint": "5c6793ea83b91498e23dc4186da73a2ff30bc855b7ea954e4834a4cee4185d76"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.commissioner_push_deliveries_v1",
+        "fingerprint": "3c4d7dc5ab800c3cf6718a3b6a7c9eed9fa9fe78c2ea2b0c39aa08678aac7c0f"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.commissioner_push_subscriptions_v1",
+        "fingerprint": "1aa5b132f66269ff8d7482ff72782471c107d372149a75b9fcb6ffda690f41b8"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.commissioner_push_tests_v1",
+        "fingerprint": "0199f9654703647156e92834b617a0eedb92189708c793af51e4b59839e05adf"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.commissioner_push_tickets_v1",
+        "fingerprint": "2a640deed58371e6a8be53704ef45b9fcc6163f3034ece9244ef8e671e4fb5d0"
+      },
+      {
+        "row_count": 66,
+        "table_name": "private.competition_operation_events_candidate",
+        "fingerprint": "5fec4541862b4b6930ff64250dc8a0996261efa51851804290fef88512b718a2"
+      },
+      {
+        "row_count": 50,
+        "table_name": "private.competition_operation_proposals_candidate",
+        "fingerprint": "d0382b2219ac53e3b45584725b45bb9c59ec0e7351728e5bc558aec58a65550d"
+      },
+      {
+        "row_count": 2,
+        "table_name": "private.competition_operation_streams_candidate",
+        "fingerprint": "62cfb0ac40704338cef4944244160fc2de4a76a3c408804ffd6920526623bf86"
+      },
+      {
+        "row_count": 2,
+        "table_name": "private.competitive_rehearsal_audit",
+        "fingerprint": "1e9997bdb84cb4815b0c854d1d58e7cd9d4985e9946e3e443476a0fadd5099d7"
+      },
+      {
+        "row_count": 3,
+        "table_name": "private.competitive_rehearsal_fixtures",
+        "fingerprint": "2bb13f70f9d69259145c5a9cedb424be3f06d2b2584563037abd8a45d10c6c18"
+      },
+      {
+        "row_count": 3,
+        "table_name": "private.competitive_rehearsal_inputs",
+        "fingerprint": "f889ca175989a4cd7f639a106a620af5b939dffcd20bb1865246cd5a5099e257"
+      },
+      {
+        "row_count": 3,
+        "table_name": "private.competitive_rehearsal_results",
+        "fingerprint": "713f0fb8f0408605ca0ade0c1f333828f82720da818adca8fbb211243cbfbb72"
+      },
+      {
+        "row_count": 6,
+        "table_name": "private.competitive_rehearsal_rosters",
+        "fingerprint": "f2717b3ddde051722a9e46764f95cdda2658bd859637a555f6465aeb464a75fc"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.competitive_rehearsals",
+        "fingerprint": "71485e8cfc307034c408faca211461e659787d8559175f3f23bc67ec21d6a82e"
+      },
+      {
+        "row_count": 2,
+        "table_name": "private.official_competition_bindings",
+        "fingerprint": "cf4326372299d63fba89b91d81159dbca735a8700808bba910b5c3db25812ce5"
+      },
+      {
+        "row_count": 47,
+        "table_name": "private.official_fixture_inputs",
+        "fingerprint": "205d06a07045fb0da1a34d18b1e7e667bb02c1157355da385cc6c47760acc1af"
+      },
+      {
+        "row_count": 89,
+        "table_name": "private.official_fixture_metadata",
+        "fingerprint": "3dc6bc18a03425506d6c51864afd2ca377386289c7fb203c5968cd5f85d368b9"
+      },
+      {
+        "row_count": 2,
+        "table_name": "private.official_release_gates",
+        "fingerprint": "e0d78a2111ee0b76d1b7b044155eb4f1000f689f39e7b1bf90cc6fd7a82e0602"
+      },
+      {
+        "row_count": 8,
+        "table_name": "private.official_v2_condition_pins",
+        "fingerprint": "dae12d98e9f74fcb78258f5c365fb038cbc7bffffce8b1f023b37bfd5d6a7b7c"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.official_v2_release",
+        "fingerprint": "6111cb8012bce4cb6f85a094793fbe3e5aa2baabcda7f772471d974b1c875293"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.official_v2_weather_archive",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 8,
+        "table_name": "private.official_v2_weather_pins",
+        "fingerprint": "e399b8694a9797fea48084d11a2db6d624e88bfc650e141a6a43b93a07b415c6"
+      },
+      {
+        "row_count": 900,
+        "table_name": "private.player_generation_metadata",
+        "fingerprint": "fc4304d4f4bb8a1a9cfc9099e72f44d2ebe6bca98ace5385af3d972a8c24209e"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.player_pool_exit_evaluations",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.population_calendar_dispatch",
+        "fingerprint": "17d5836037f127bc3767973887f8eda90ff4a9869f50bd4bc66c28e4429632eb"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.population_calendar_players",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.population_calendar_receipts",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.population_development_schedule",
+        "fingerprint": "3530a50062801aa4e957337dcaf688dfcf2dac861e2c279b882afcd4bf10254a"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.registry_technical_attempts_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.registry_technical_outcomes_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.regular_emergency_events_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.regular_makeup_revisions_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 32,
+        "table_name": "private.regular_v2_audit",
+        "fingerprint": "faa4cc30e7d0619af898496035de7a2e67f90981364975b7a79aeb65c715547c"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.regular_v2_control",
+        "fingerprint": "0341147a673425b6476e4eebbd3666ba36c450f94d27c4e6a11f619e80b7c4c3"
+      },
+      {
+        "row_count": 100,
+        "table_name": "private.regular_v2_jobs",
+        "fingerprint": "6308b7de69d4a0f1f6caf443e0c6a9190283be9fac19c2c25392a64c2cf06fc8"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.roster_import_payloads",
+        "fingerprint": "846277f7a31068be4616cf9f12caa064822fceef5dc79158cf824cb5dc7997da"
+      },
+      {
+        "row_count": 111,
+        "table_name": "private.scheduled_official_audit",
+        "fingerprint": "e92a4a2ca2291f14245a9958eed3b9613dfa095407dcdacbe9923dde6736b373"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.scheduled_official_control",
+        "fingerprint": "a22d5454b73aa709758ac111cbef9c53c6fdc57c28a89f27aca6d4d647c99308"
+      },
+      {
+        "row_count": 39,
+        "table_name": "private.scheduled_official_jobs",
+        "fingerprint": "baecb74b032815d53bff1ead7db5bb43b09aed131261b5153b9f2c08bbfa276b"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.season_format_versions",
+        "fingerprint": "c063b92871bfbf12384fb4dff8a1ab65bcc7700d529db6fbbf17efae1f744500"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.season_management_plans",
+        "fingerprint": "6377e3bb851677a2db4a2cda388d5078726e3b76569ac02d4b1022e188ec2da7"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.season_movement_finalizations",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.season_transition_registrations",
+        "fingerprint": "4deb47c5060e7b4657cc53d5a385090fe7ae8d33015e94038abc056dffacf93c"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.season_transition_rehearsals",
+        "fingerprint": "e5bff7b1441a48c1d0d3544cf5da06147e6f81885355a3deefda81ecd8be3bfe"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.season_transition_release_gate",
+        "fingerprint": "3713da4552480b364e57b1c4ca067829561bd255088d8b6b6e11f22e7f9ea925"
+      },
+      {
+        "row_count": 1,
+        "table_name": "private.v2_compute_backend_v1",
+        "fingerprint": "7146e4d2a6a84d7cfc6c9aeb174c9b607d6f1af4964c567cd17a46cd9dd8597b"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.v2_discipline_tariff_receipts",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 788832,
+        "table_name": "private.v2_weather_hours_v1",
+        "fingerprint": "0d8f43180a8f2076591470ff964f2be027a7ca19b0c355484c9a471b9b8b1d54"
+      },
+      {
+        "row_count": 90,
+        "table_name": "private.v2_weather_sources_v1",
+        "fingerprint": "7ecd698fb866799a24fedaf3427555094201b0d0fb41cb94147364832fe64fdd"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_approved_calendar_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_competition_status_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_exhibition_approvals_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_population_status_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_progression_policies_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_progression_status_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 0,
+        "table_name": "private.world_runner_release_v1",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 2,
+        "table_name": "public.app_users",
+        "fingerprint": "3575d522a9cd05df3f97d86695d3689a02edec7ca80e00a13ee530c8f52b40aa"
+      },
+      {
+        "row_count": 18,
+        "table_name": "public.club_venue_assignments",
+        "fingerprint": "bb32804f37687e32e3bae9bbf1f8741887f0c3ab6e14b4e2137831b4fbe7935b"
+      },
+      {
+        "row_count": 18,
+        "table_name": "public.coaches",
+        "fingerprint": "5b84d57022fa9acee33727f922608f1f6dba04e7b163c353c849f571f5cacea7"
+      },
+      {
+        "row_count": 136,
+        "table_name": "public.competition_audit",
+        "fingerprint": "34d45628cddff5560ceaa4cf4c038b5439549e787536e959e5e33093d0547df1"
+      },
+      {
+        "row_count": 94,
+        "table_name": "public.competition_fixtures",
+        "fingerprint": "94be3755e63b8ae9a8294a1033173a54f5663c97487136418367f06be36eda10"
+      },
+      {
+        "row_count": 42,
+        "table_name": "public.competition_rosters",
+        "fingerprint": "56cb35d35b6b33e4d20053063931591ba6356d09e6d84afe352af94df08eaa71"
+      },
+      {
+        "row_count": 4,
+        "table_name": "public.competitions",
+        "fingerprint": "88f9fd3fc95bdd7becae16d9b5aa8c8ae795e5cd1ad7b5d0623ffd426eb90889"
+      },
+      {
+        "row_count": 1,
+        "table_name": "public.development_runs",
+        "fingerprint": "e2ed250552f5fb7f8c9be5e0af5d858faba2ca0cd7b1927fd2f31dd056a68e16"
+      },
+      {
+        "row_count": 0,
+        "table_name": "public.entry_windows",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "public.generation_batches",
+        "fingerprint": "d6f7ec68bb21d91243fbac56bb410aaa178f22e53031b3e91e5e3836db393954"
+      },
+      {
+        "row_count": 1,
+        "table_name": "public.generator_versions",
+        "fingerprint": "bcd3ab973ec35e0111653c300eeaea6762a219aaf5db34e181f26320eeb0cdd9"
+      },
+      {
+        "row_count": 2,
+        "table_name": "public.league_state",
+        "fingerprint": "5094ecb906fda39ee3fd7fc75fc32119aa8fa06de046ba0d9f809b9df2cbed67"
+      },
+      {
+        "row_count": 52,
+        "table_name": "public.match_proposals",
+        "fingerprint": "3354c9b8952ff7351cf38c89d129d242e313116df496f2f8e071191eff607b6f"
+      },
+      {
+        "row_count": 52,
+        "table_name": "public.match_results",
+        "fingerprint": "f9c15519e432ce35c967fb3ab5cc9a9fc1457a21eaf923a5a4870eaf45681654"
+      },
+      {
+        "row_count": 47,
+        "table_name": "public.official_result_dispositions",
+        "fingerprint": "f9f131458cbbe70fb059cab74a4372c02e4ffab3873d72a45bc86cdcd2887c99"
+      },
+      {
+        "row_count": 2,
+        "table_name": "public.player_databases",
+        "fingerprint": "fab7a03dc054b4969928298b167f522df6d5eeeefd79b03176ad9f290f559d54"
+      },
+      {
+        "row_count": 0,
+        "table_name": "public.player_pool_exits",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 900,
+        "table_name": "public.player_ratings_current",
+        "fingerprint": "549e77a6d3f019e496dea730011f73bf549510fb5beb128d1df628149b5e7258"
+      },
+      {
+        "row_count": 1795,
+        "table_name": "public.player_representative_eligibility",
+        "fingerprint": "b5ba313f07b481af18f6b28405402b359a608c43ce9accac2e6bf836696d2f8c"
+      },
+      {
+        "row_count": 1800,
+        "table_name": "public.player_season_snapshots",
+        "fingerprint": "057d5d5ad2b4f71d61872e4f343a8d7e7d88608d2100ab88d1ccb6fb76f0cff2"
+      },
+      {
+        "row_count": 630,
+        "table_name": "public.player_team_history",
+        "fingerprint": "0adb8b44acb7ecadd6c627c5a15fd692ec9d4bcf35d01336cc2f1f2f157b2fb9"
+      },
+      {
+        "row_count": 900,
+        "table_name": "public.players",
+        "fingerprint": "de4940ee5bf798b121826d9ccfdd891d41a8969cef988dca0c82ea84570ec6ab"
+      },
+      {
+        "row_count": 4,
+        "table_name": "public.registry_account_roles_v1",
+        "fingerprint": "8bfc0350772b9b58cff6d39cbe869c78c8e17e3d8307437fd2dfaa1bf0a596be"
+      },
+      {
+        "row_count": 0,
+        "table_name": "public.retirements",
+        "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "row_count": 1,
+        "table_name": "public.roster_imports",
+        "fingerprint": "5af040ae30f72f1af21fe3dfb243ae3d6329133938a2d33e0fd7571f094dcd82"
+      },
+      {
+        "row_count": 2,
+        "table_name": "public.seasons",
+        "fingerprint": "b3e22cb985df8dc9b2f6a7b4cfc4eba74d3caa76aa7b11e7a8cb95ba6d82a43f"
+      },
+      {
+        "row_count": 36,
+        "table_name": "public.team_season_rosters",
+        "fingerprint": "29f828e6714a5284c3e2afb744ea984a4b6740f05d3866b444c6ddde18abfb1d"
+      },
+      {
+        "row_count": 18,
+        "table_name": "public.teams",
+        "fingerprint": "e46bbf2e6756213ed5cf41c5bc10f7b702e8d09312bd8206747d8ac56cc2092d"
+      },
+      {
+        "row_count": 18,
+        "table_name": "public.venue_versions",
+        "fingerprint": "e32632ad6d5fc0f735b5ce6d4dd73980257a9004750c8b8d57be0f2178f439c5"
+      }
+    ]
+  },
+  "advisors": {
+    "intentional_authenticated_security_definer_warnings": 9,
+    "existing_leaked_password_protection_warning": 1,
+    "rls_enabled_without_policy_info_before": 48,
+    "rls_enabled_without_policy_info_after": 38
+  },
+  "recovery": {
+    "encrypted_backup_sha256": "bad818373a96cb29d7e7218f1df8ae7d5ae0ee107333330da6009233ee639ef9",
+    "backup_bytes": 58827045,
+    "preserved_phase6b_frontend_archive_sha256": "714ce3f7ddf37f6461430dbfeb154794519c31a8a84f50a2ee5d4dad16df62cd",
+    "targeted_reversal": "scripts/rollback/phase6c-reversal.draft.sql at d074ccfe925b0e70e8a593ad95a2aca1aedcc066",
+    "history_rule": "Preserve both hosted history records; do not blindly replay older migration files. Serve preserved Phase 6B frontend first."
+  },
+  "recommendation": "Retain adopted Phase 6C after successful hosted access, security and evidence checks.",
+  "general_post_merge_ci": {
+    "run_id": 48531839282,
+    "status": "completed",
+    "conclusion": "success"
+  }
+}

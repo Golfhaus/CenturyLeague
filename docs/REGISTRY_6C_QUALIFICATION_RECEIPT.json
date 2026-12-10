@@ -1,0 +1,70 @@
+{
+  "run_id": 48442396841,
+  "qualified_source": "61c47b79bba6fa3c117521b8bfd17fcaf08b261c",
+  "candidate": "d64929eb7215cfc52a8a5b88438ce95375696fd7",
+  "rollback": "d074ccfe925b0e70e8a593ad95a2aca1aedcc066",
+  "production_main": "ff56d7e510df9f205e74341bcc6382356f898a11",
+  "populated": {
+    "populatedRollback": "passed",
+    "baselineSecurity": "80352057efc778cc4544874d2effc8d48bae838ce2351fc7c3c54bc89d20fa44",
+    "restoredSecurity": "80352057efc778cc4544874d2effc8d48bae838ce2351fc7c3c54bc89d20fa44",
+    "sportingEvidenceBefore": "703fea74f3a350ad27dfa7eac726fcf2eb415f9e486c38759ce7eba1b634ead3",
+    "sportingEvidenceAfter": "703fea74f3a350ad27dfa7eac726fcf2eb415f9e486c38759ce7eba1b634ead3",
+    "tablesChecked": 81,
+    "players": 905,
+    "acceptedResults": 53,
+    "postAdoptionEvidencePreserved": true,
+    "atomicFailureRecovery": true,
+    "allNineRestoredProjections": true,
+    "runnerPausePreservedAfterRollback": true,
+    "registrationReplayAfterRollback": true,
+    "newExhibitionAcceptedAfterRollback": true,
+    "duplicateAcceptancePrevented": true,
+    "nativeConcurrentSessions": true,
+    "liveWrites": 0
+  },
+  "real_auth": {
+    "status": "passed",
+    "baseline": "617cd2d93381ab3a539f9a447fcb31151c7a316297dc10c8e1e8a76f55b59cc2",
+    "restored": "617cd2d93381ab3a539f9a447fcb31151c7a316297dc10c8e1e8a76f55b59cc2",
+    "sections": [
+      "functions",
+      "relations",
+      "columns",
+      "policies",
+      "schemas",
+      "role",
+      "data"
+    ],
+    "realAuth": true,
+    "productionWrites": 0
+  },
+  "jobs": {
+    "populated": 148797221795,
+    "browser": 148797221964,
+    "supabase_auth": 148797222151,
+    "scheduled_runner": 148797222156
+  },
+  "browser": {
+    "widths": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "transport": "synthetic local fixture",
+    "typecheck": "passed",
+    "build": "passed"
+  },
+  "scheduled_runner": {
+    "checks": 69,
+    "status": "passed"
+  },
+  "hosted_definition_preflight": {
+    "hostedFunctionDefinitions": 12,
+    "exactDefinitionMismatches": [],
+    "productionWrites": 0
+  },
+  "production_adoption": "not_performed",
+  "recommendation": "Adopt only with separate explicit authorization and fresh maintenance preflight"
+}

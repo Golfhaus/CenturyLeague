@@ -1,5 +1,5 @@
 # Registry Phase 6C release assurance and targeted recovery
-Status: all expanded qualification jobs passed; adoption recommended subject to separate explicit authorization and fresh maintenance preflight.
+Status: adopted 10 December 2026 after qualified hosted ACL correction and successful deployment checks; see the dated hosted adoption record below.
 Candidate: d64929eb7215cfc52a8a5b88438ce95375696fd7.
 Rollback SQL correction: d074ccfe925b0e70e8a593ad95a2aca1aedcc066.
 Production source baseline: ff56d7e510df9f205e74341bcc6382356f898a11.
@@ -41,3 +41,18 @@ Populated receipt: 81 tables, 905 player records (900 active), 53 accepted resul
 Real Auth receipt: baseline/restored 617cd2d93381ab3a539f9a447fcb31151c7a316297dc10c8e1e8a76f55b59cc2. Compiled Chromium fixture passed widths 320, 390, 768 and 1440 with viewer/commissioner and light/dark sessions. Browser fixture transport is synthetic and distinct from real Auth/REST qualification.
 
 The Technical Apparatus v1.2 gains Amendment 1.2B (two appended pages), preserving all 16 original pages including Amendment 1.2A. Full hashes and job identities are in REGISTRY_6C_QUALIFICATION_RECEIPT.json. Production writes across qualification: zero.
+
+## Hosted adoption record — 10 December 2026 (Eastern)
+Phase 6C is adopted. PR 19 merged implementation a444d134b08ef6582ae2d24b0f2f3111099ff8a6 as production commit 8dee6f7956ae9d44e825bd2b4e1e15b8b3941948. Pages run 48531839276 and general CI run 48531839282 passed. The release includes the separately approved standings club-name wrapping fix.
+
+The exact original migration applied as hosted history 20261210105522. Hosted non-superuser execution exposed retained default execute ACLs on the three recreated profile functions: NOINHERIT membership did not authorize revocation of owner-issued grants. Their membership gate continued to deny anonymous access; an actual anonymous REST request returned 401/42501. Frontend publication was held pending correction.
+
+The separate source migration 20261210110000_registry_projection_owner_acl_v1.sql uses the administrator's existing SET permission to execute the ACL changes as registry_projection_reader_v1, resets the role and asserts all nine authenticated-only execute contracts. Hosted history is 20261210110212. It does not change function bodies, role memberships, source privileges or table data. Isolated non-superuser run 48531121210 proved reproduction, injected-failure rollback, unchanged bodies/data, and no role expansion; final full run 48531121140 passed all four jobs, including exact ACL assertions and real Auth/REST/Edge services.
+
+Hosted metadata now confirms all nine restricted owners, authenticated-only execution, private gate exclusion, NOLOGIN/NOBYPASSRLS/NOINHERIT, source-column exclusions, absent API memberships and expected RLS policies. Separate read-only viewer-role SQL probes passed all nine RPCs and explicit history offsets. Actual viewer browser checks passed directory/player/club/coach/movement/standings/accepted-match access and absent commissioner/technical controls. The new frontend was reloaded and its player/club/coach calls, standings layout and restrictions passed. Production browser viewport was 500 px; isolated fixture coverage remains 320/390/768/1440 px. Do not relabel the SQL identity simulation as an Auth-issued session or the isolated fixture as production evidence.
+
+All 86 hosted public/private base-table SHA-256 fingerprints matched before/after both migrations. The service role retained read access to the protected season sources. December runner remained enabled/unpaused with no active job, lease or overdue queued work; next preparation is 11 December at 18:30 Eastern, kickoff 19:00. No sporting data, engine settings, schedules, runner configuration or dispatch credentials changed. The existing nine intentional definer warnings and password-protection warning remain documented.
+
+The qualified targeted reversal remains the controlled recovery procedure for this state, with the preserved Phase 6B frontend served first. The ACL repair adds no sporting data or additional schema objects. Preserve both hosted migration records; source-file timestamps differ from tool-recorded hosted versions and must not be blindly replayed with a later CLI push. Reconcile the migration/history plan explicitly before any subsequent automated migration operation.
+
+Technical Apparatus v1.2 Amendment 1.2D records this deployment and the effective-permission verification requirement; all 19 previous pages are preserved. Complete machine-readable evidence is in REGISTRY_6C_ADOPTION_RECEIPT_20261210.json. Recommendation: retain adopted Phase 6C. The explicit implementation exception through 16:00 Eastern on 11 December governed this adoption; normal maintenance policy remains unchanged.

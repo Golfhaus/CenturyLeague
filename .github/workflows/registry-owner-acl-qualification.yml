@@ -39,6 +39,7 @@ jobs:
           CREATE ROLE service_role NOLOGIN;
           CREATE ROLE acl_deployer NOLOGIN NOSUPERUSER NOINHERIT CREATEROLE;
           GRANT CREATE,USAGE ON SCHEMA public TO acl_deployer WITH GRANT OPTION;
+          GRANT authenticated TO acl_deployer WITH INHERIT TRUE,SET TRUE;
           SET SESSION AUTHORIZATION acl_deployer;
           ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon,authenticated,service_role;
           CREATE ROLE registry_projection_reader_v1 NOLOGIN NOINHERIT NOBYPASSRLS;

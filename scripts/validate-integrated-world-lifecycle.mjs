@@ -465,6 +465,10 @@ try{
  if(qualifyRollback){
   await db.exec('reset role');
   assert(pre6cSecurity,'Pre-adoption metadata required');
+  await db.exec('set role service_role');
+  const runnerBeforeReversal=await runRegularSeason(adapter,token,{clock:()=>nowAt,fetcher});
+  assert.equal(runnerBeforeReversal.status,'paused','Closed-season runner must retain its existing pause');
+  await db.exec('reset role');
   const beforeReversal=await dataChecksums(db),adoptedSecurity=await securityContract(db);
   assert(beforeReversal['"public"."players"'].rows>=900);
   assert(beforeReversal['"public"."match_results"'].rows>=53);
@@ -502,7 +506,7 @@ try{
   assert.deepEqual((await db.query('select public.season_transition_register_v1($1,$2) data',[actor,jan])).rows[0].data,second);
   assert.deepEqual(await runWorldProgression(adapter),[]);
   const runnerAfter=await runRegularSeason(adapter,token,{clock:()=>nowAt,fetcher});
-  assert.equal(runnerAfter.status,'idle',JSON.stringify(runnerAfter));
+  assert.deepEqual(runnerAfter,runnerBeforeReversal,'Rollback changed existing runner pause behavior');
   // Fresh sporting work after reversal, using real approval, simulation and acceptance.
   const recoveryExhibition=crypto.randomUUID(),recoveryFixture=crypto.randomUUID();
   const recoveryDef={...definition,id:recoveryExhibition,name:'Post-rollback qualification exhibition',fixtures:[{id:recoveryFixture,roundId:'Exhibition',teamIds:snapshots.map(t=>t.id),seed:recoveryExhibition+':'+recoveryFixture}]};
@@ -514,7 +518,7 @@ try{
   assert.equal((await db.query('select count(*)::int n from public.match_results where fixture_id=$1',[recoveryFixture])).rows[0].n,1);
   assert.equal((await db.query('select count(*)::int n from public.match_results r join public.competition_fixtures f on f.id=r.fixture_id where f.competition_id=$1',[jan])).rows[0].n,50);
   await db.exec('reset role');
-  console.log(JSON.stringify({populatedRollback:'passed',baselineSecurity:fingerprint(pre6cSecurity),restoredSecurity:fingerprint(await securityContract(db)),sportingEvidenceBefore:fingerprint(beforeReversal),sportingEvidenceAfter:fingerprint(afterReversal),tablesChecked:Object.keys(beforeReversal).length,players:beforeReversal['"public"."players"'].rows,acceptedResults:beforeReversal['"public"."match_results"'].rows,postAdoptionEvidencePreserved:true,atomicFailureRecovery:true,allNineRestoredProjections:true,runnerIdleAfterRollback:true,registrationReplayAfterRollback:true,newExhibitionAcceptedAfterRollback:true,duplicateAcceptancePrevented:true,nativeConcurrentSessions:true,liveWrites:0}));
+  console.log(JSON.stringify({populatedRollback:'passed',baselineSecurity:fingerprint(pre6cSecurity),restoredSecurity:fingerprint(await securityContract(db)),sportingEvidenceBefore:fingerprint(beforeReversal),sportingEvidenceAfter:fingerprint(afterReversal),tablesChecked:Object.keys(beforeReversal).length,players:beforeReversal['"public"."players"'].rows,acceptedResults:beforeReversal['"public"."match_results"'].rows,postAdoptionEvidencePreserved:true,atomicFailureRecovery:true,allNineRestoredProjections:true,runnerPausePreservedAfterRollback:true,registrationReplayAfterRollback:true,newExhibitionAcceptedAfterRollback:true,duplicateAcceptancePrevented:true,nativeConcurrentSessions:true,liveWrites:0}));
  }
  console.log(JSON.stringify({status:'passed',actualMigrations:migrations.length,privateAccessDenied:true,canonicalWrites:'isolated gated founding and quarterly registration',approvedExhibition:'simulated, accepted, completed, duplicate-safe',automaticRegistration:true,runnerActivation:true,regularMatchAccepted:true,interleavedLeaseRecovery:true,lostReplyRegistrationActivationExhibition:true,actualClosureFinalizationSuccessor:true,syntheticRemainingMatchEvidence:true,independentExhibitionDuringHold:true,dispatcherStubAndThrottle:true,viewerDirectoryProfileStats:true,viewerClubCoachProfiles:true,viewerCompetitionReference:true,actualConcurrentSessions:Boolean(localUrl),liveWrites:0}));
 }finally{await db.close();}

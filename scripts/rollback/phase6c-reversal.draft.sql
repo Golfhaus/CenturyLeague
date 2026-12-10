@@ -8,11 +8,11 @@ DO $$ BEGIN IF current_user <> 'postgres' OR NOT EXISTS (SELECT 1 FROM pg_roles 
 -- This transaction temporarily enables inheritance only for postgres; API roles
 -- receive no memberships or additional access. Restore SET-only membership as
 -- soon as the six retained functions have their original owner.
-DO $ BEGIN
+DO $rollback_guard$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles parent ON parent.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE parent.rolname='registry_projection_reader_v1' AND member.rolname='postgres' AND m.set_option AND NOT m.inherit_option) THEN
   RAISE EXCEPTION 'Expected existing SET-only administrator membership';
  END IF;
-END $;
+END $rollback_guard$;
 GRANT registry_projection_reader_v1 TO postgres WITH INHERIT TRUE;
 DROP FUNCTION public.registry_player_profile_v1(text,uuid,integer);
 DROP FUNCTION public.registry_club_profile_v1(uuid,integer);

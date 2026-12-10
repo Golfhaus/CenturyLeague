@@ -4,6 +4,16 @@ BEGIN;
 SET LOCAL lock_timeout='5s';
 SET LOCAL statement_timeout='60s';
 DO $$ BEGIN IF current_user <> 'postgres' OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='registry_projection_reader_v1') THEN RAISE EXCEPTION 'Unexpected rollback state'; END IF; END $$;
+-- Use the administrator's existing projection-role membership for ownership checks.
+-- This transaction temporarily enables inheritance only for postgres; API roles
+-- receive no memberships or additional access. Restore SET-only membership as
+-- soon as the six retained functions have their original owner.
+DO $ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles parent ON parent.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE parent.rolname='registry_projection_reader_v1' AND member.rolname='postgres' AND m.set_option AND NOT m.inherit_option) THEN
+  RAISE EXCEPTION 'Expected existing SET-only administrator membership';
+ END IF;
+END $;
+GRANT registry_projection_reader_v1 TO postgres WITH INHERIT TRUE;
 DROP FUNCTION public.registry_player_profile_v1(text,uuid,integer);
 DROP FUNCTION public.registry_club_profile_v1(uuid,integer);
 DROP FUNCTION public.registry_coach_profile_v1(uuid,integer);
@@ -13,6 +23,7 @@ ALTER FUNCTION public.registry_competition_match_v1(uuid, uuid) OWNER TO postgre
 ALTER FUNCTION public.registry_competition_profile_v1(uuid) OWNER TO postgres;
 ALTER FUNCTION public.registry_recent_competitive_results_v1(integer) OWNER TO postgres;
 ALTER FUNCTION public.registry_upcoming_fixtures_v1(integer) OWNER TO postgres;
+GRANT registry_projection_reader_v1 TO postgres WITH INHERIT FALSE;
 CREATE OR REPLACE FUNCTION private.registry_club_match_rows_v1(p_club uuid, p_coach uuid DEFAULT NULL::uuid)
  RETURNS TABLE(fixture_id uuid, competition_id uuid, competition_name text, season_id uuid, season_label text, season_start date, club_id uuid, club_name text, opponent_id text, opponent_name text, match_date date, accepted_at timestamp with time zone, points_for integer, points_against integer, won boolean)
  LANGUAGE sql

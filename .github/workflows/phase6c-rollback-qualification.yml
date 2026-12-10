@@ -2,7 +2,7 @@ name: Phase 6C isolated rollback qualification
 on:
   push:
     branches: [registry/phase6c-rollback-qualification]
-    paths: ['scripts/rollback/**', '.github/workflows/phase6c-rollback-qualification.yml']
+    paths: ['scripts/rollback/**', 'scripts/validate-integrated-world-lifecycle.mjs', 'scripts/validate-scheduled-runner.mjs', 'scripts/validate-registry-browser.mjs', 'apps/player-registry/**', 'supabase/**', '.github/workflows/phase6c-rollback-qualification.yml']
 permissions:
   contents: read
 jobs:

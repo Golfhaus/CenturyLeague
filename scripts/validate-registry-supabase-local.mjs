@@ -114,6 +114,22 @@ try{
  assert.equal(gate.rows[0].n,0,'Test requires a fresh database without accounts');
  const views=await sql.query("select count(*)::int n from public.players");
  assert.equal(views.rows[0].n,0,'Test requires no imported player population');
+ await check('All nine projections have authenticated-only execute grants',async()=>{
+  const rows=(await sql.query(`select p.oid::regprocedure::text signature,
+   has_function_privilege('authenticated',p.oid,'execute') authenticated,
+   has_function_privilege('anon',p.oid,'execute') anon,
+   has_function_privilege('service_role',p.oid,'execute') service,
+   exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE') public_execute
+   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+   where n.nspname='public' and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'`)).rows;
+  assert.equal(rows.length,9);
+  for(const r of rows)assert(r.authenticated&&!r.anon&&!r.service&&!r.public_execute,r.signature);
+ });
+ await check('Phase 6C private membership gate and restricted projection owner',async()=>{
+  const gate=(await sql.query(`select p.prosecdef,p.provolatile,p.proconfig,pg_get_userbyid(p.proowner) owner,has_function_privilege('registry_projection_reader_v1',p.oid,'execute') projection,has_function_privilege('anon',p.oid,'execute') anon,has_function_privilege('authenticated',p.oid,'execute') authenticated,has_function_privilege('service_role',p.oid,'execute') service from pg_proc p where p.oid='private.registry_directory_reader_v1()'::regprocedure`)).rows[0];
+  assert(gate.prosecdef&&gate.projection&&!gate.anon&&!gate.authenticated&&!gate.service);assert.equal(gate.provolatile,'s');assert.deepEqual(gate.proconfig,['search_path=""']);assert.notEqual(gate.owner,'registry_projection_reader_v1');
+  const access=(await sql.query(`select has_schema_privilege('registry_projection_reader_v1','auth','USAGE') auth_schema,has_table_privilege('registry_projection_reader_v1','public.app_users','SELECT') accounts,has_table_privilege('registry_projection_reader_v1','public.registry_account_roles_v1','SELECT') roles,pg_has_role('authenticated','registry_projection_reader_v1','MEMBER') authenticated_member,pg_has_role('anon','registry_projection_reader_v1','MEMBER') anon_member,pg_has_role('service_role','registry_projection_reader_v1','MEMBER') service_member`)).rows[0];assert(Object.values(access).every(v=>v===false));
+ });
  const viewer=await auth('viewer','viewer',['viewer']);
  const commissioner=await auth('commissioner','commissioner',['viewer','commissioner']);
  const technical=await auth('technical','commissioner',['viewer','technical']);
@@ -133,6 +149,13 @@ try{
    assert(Array.isArray(directory.rows));
   });
  }
+ await check('Phase 6C ordinary projection reads through actual REST with default and paged parameters',async()=>{
+  const missing=crypto.randomUUID();
+  for(const [fn,args] of [['registry_player_profile_v1',{p_pool:'century-men',p_player:missing}],['registry_player_profile_v1',{p_pool:'century-men',p_player:missing,p_history_offset:100}],['registry_coach_profile_v1',{p_coach:missing,p_history_offset:100}],['registry_club_profile_v1',{p_club:missing,p_history_offset:100}],['registry_club_movement_page_v1',{p_club:missing}],['registry_competition_profile_v1',{p_competition:missing}],['registry_competition_match_v1',{p_competition:missing,p_fixture:missing}]])assert.equal(await ok(await viewer.client.rpc(fn,args),fn),null);
+  assert.deepEqual(await ok(await viewer.client.rpc('registry_recent_competitive_results_v1'),'recent results'),[]);
+  assert.deepEqual(await ok(await viewer.client.rpc('registry_upcoming_fixtures_v1'),'upcoming fixtures'),[]);
+  assert.equal((await sql.query("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'")).rows[0].n,9);
+ });
  await check('Unregistered account receives no registered role or directory data',async()=>{
   assert.deepEqual(await ok(await unregistered.client.from('app_users').select('user_id'),'account registry'),[]);
   await rejected(await unregistered.client.rpc('registry_competition_catalog_v1'),'unregistered catalog');

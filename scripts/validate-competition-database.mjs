@@ -99,7 +99,9 @@ check((await handleMatchAction(adapter,actor,createBody)).added);
 check(!(await handleMatchAction(adapter,actor,createBody)).added);
 check((await query('select classification from competitions where id=$1',[serviceId])).rows[0].classification==='exhibition');
 await rejects(()=>handleMatchAction(adapter,actor,{action:'simulate',fixtureId:serviceFixture}),/Activate/);
-await handleMatchAction(adapter,actor,{action:'activate',competitionId:serviceId,expectedRevision:0});
+// This fixture intentionally installs only the legacy competition acceptance schema.
+// The new approval handler is tested against all real migrations in the integrated lifecycle fixture.
+check((await rpc('activate_competition_v1',{actor:commissioner,id:serviceId,revision:0})).added);
 const generated=await handleMatchAction(adapter,actor,{action:'simulate',fixtureId:serviceFixture,result:{scores:[100,0]},actor:'forged'});
 check(generated.added);
 check(!(await handleMatchAction(adapter,actor,{action:'simulate',fixtureId:serviceFixture})).added);
@@ -163,7 +165,7 @@ check((await query("select count(*)::integer n from competition_audit where comp
 // stay honest, and a new request client recovers the same pinned proposal.
 const multiId=randomUUID(),multiFixtures=[[0,1],[2,3],[0,2],[1,3]].map((pair,i)=>({id:randomUUID(),roundId:i<2?'round-1':'round-2',teamIds:pair.map(j=>teams[j].id)}));
 await handleMatchAction(adapter,actor,{action:'create-exhibition',competitionId:multiId,seasonId:season,name:'Four-team two-round rehearsal',fixtures:multiFixtures});
-await handleMatchAction(adapter,actor,{action:'activate',competitionId:multiId,expectedRevision:0});
+check((await rpc('activate_competition_v1',{actor:commissioner,id:multiId,revision:0})).added);
 const snapshotsBefore=(await query('select match_team from team_season_rosters order by team_id')).rows;
 const multiResults=[],multiProposals=[];
 for(const f of multiFixtures){

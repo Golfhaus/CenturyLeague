@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import {emptyCompetitionLocation,competitionLocation} from '../apps/player-registry/src/lib/registry-navigation.ts';
+import {emptyCompetitionLocation,competitionLocation,matchSummaryLocation} from '../apps/player-registry/src/lib/registry-navigation.ts';
 const initial=emptyCompetitionLocation('a');
-assert.deepEqual(initial,{competition:'a',tab:'standings',filter:'all',match:null});
-const visited={...initial,tab:'results',filter:'accepted',match:'fixture-a'};
+assert.deepEqual(initial,{competition:'a',tab:'standings',filter:'all',division:'',match:null});
+const visited={...initial,tab:'results',filter:'accepted',division:'Division Two',match:'fixture-a'};
 assert.equal(competitionLocation(visited,'a'),visited);
 assert.deepEqual(competitionLocation(visited,'b'),emptyCompetitionLocation('b'));
 assert.deepEqual(competitionLocation(competitionLocation(visited,'b'),'a'),initial);
 assert.equal(visited.match,'fixture-a');
+assert.deepEqual(matchSummaryLocation('b','exact-fixture'),{competition:'b',tab:'results',filter:'all',division:'',match:'exact-fixture'});
+assert.equal(competitionLocation(matchSummaryLocation('a','other-fixture'),'a').match,'other-fixture');
 console.log('Registry navigation: same-competition return/refresh retains context; switching competition clears tab, filter and match; no mutation.');

@@ -1,7 +1,7 @@
 name: Registry isolated qualification
 on:
   push:
-    branches: [registry/ui-modernization-phase1, registry/projection-security-phase6c]
+    branches: [registry/hotfix-qualification-2026-12-12]
     paths:
       - '.github/workflows/registry-qualification.yml'
       - 'scripts/validate-registry-browser.mjs'

@@ -30,13 +30,14 @@ try{
  const fixturesB=[fixture('fixture-b',tournamentTeams)];
  const stages=[{id:'Championship',kind:'series',size:2,winsRequired:2,hosting:[0,1,0]},{id:'Division One',kind:'round-robin',size:2,legs:1},{id:'Division Two',kind:'round-robin',size:2,legs:1}];
  const slot=(id,stageId,teams,round=1,conditional=false)=>({id,stageId,homeTeamId:teams[0].id,awayTeamId:teams[1].id,round,startsAt:'2026-12-01T23:00:00Z',conditional});
- const season={plan:{id:'a',leagueKey:'fixture-league',playerPoolKey:'century-men',category:'men',month:'2026-12',timeZone:'America/New_York',policy:{id:'fixture-divisional',version:1,label:'Fixture divisional season',stages,standings:{unit:'credits',win:2,loss:0,sweep:1,defensive:{threshold:59,credit:1},criteria:['credits','wins','pointDifference'],boundaryResolution:'public-draw'},movement:[]},membership:{Championship:championship.map(t=>t.id),'Division One':teams.map(t=>t.id),'Division Two':divisionTwo.map(t=>t.id)},slots:[slot('fixture-champ','Championship',championship),slot('champ-2','Championship',[...championship].reverse(),2),slot('champ-3','Championship',championship,3,true),slot('fixture-a','Division One',teams),slot('fixture-two-root','Division Two',divisionTwo)]},results:[{slotId:'fixture-a',resultId:'result-a',fixtureId:'fixture-a',teamIds:teams.map(t=>t.id),scores:[100,75],winner:0}],draws:[],finalizationStatus:'pending'};
+ const season={plan:{id:'a',leagueKey:'century-league-men',playerPoolKey:'century-men',category:'men',month:'2026-12',timeZone:'America/New_York',policy:{id:'fixture-divisional',version:1,label:'Fixture divisional season',stages,standings:{unit:'credits',win:2,loss:0,sweep:1,defensive:{threshold:59,credit:1},criteria:['credits','wins','pointDifference'],boundaryResolution:'public-draw'},movement:[]},membership:{Championship:championship.map(t=>t.id),'Division One':teams.map(t=>t.id),'Division Two':divisionTwo.map(t=>t.id)},slots:[slot('fixture-champ','Championship',championship),slot('champ-2','Championship',[...championship].reverse(),2),slot('champ-3','Championship',championship,3,true),slot('fixture-a','Division One',teams),slot('fixture-two-root','Division Two',divisionTwo)]},results:[{slotId:'fixture-a',resultId:'result-a',fixtureId:'fixture-a',teamIds:teams.map(t=>t.id),scores:[100,75],winner:0}],draws:[],finalizationStatus:'pending'};
  const bracket={formatId:'fixture-tournament',startsOn:'2026-12-01',endsOn:'2026-12-01',slots:[{code:'T1',stage:'Final',fixtureId:'fixture-b',routes:['1','2'],teamIds:tournamentTeams.map(t=>t.id),status:'accepted'}],seeds:tournamentTeams.map((t,i)=>({seed:String(i+1),name:t.name,teamId:t.id})),divisions:{'Division One':tournamentTeams.map(t=>t.id)},complete:true,champion:tournamentTeams[0].id};
  const profile=id=>({competition:{id,name:'Fixture competition '+id.toUpperCase(),category:'men',status:'active',pool:'century-men',seasonLabel:'Fixture season',seasonStart:'2026-12-01',formatId:id==='a'?'fixture-divisional':'fixture-tournament'},teams:Object.fromEntries((id==='a'?[...teams,...championship,...divisionTwo]:tournamentTeams).map(t=>[t.id,t.name])),season:id==='a'?season:null,bracket:id==='b'?bracket:null,fixtures:id==='a'?fixturesA:fixturesB});
  const match=(id,fixtureId)=>{const f=(id==='a'?fixturesA:fixturesB).find(f=>f.id===fixtureId&&f.status==='accepted');return f?{fixtureId:f.id,competitionId:id,matchDate:f.match_date,acceptedAt:f.accepted_at,scores:f.scores,winner:0,playingSeconds:3600,winningPlay:null,teams:f.teams,quarters:[],teamStats:[],players:[]}:null;};
  const recent=[['b',fixturesB[0]],['a',fixturesA[0]]].map(([id,f])=>({...f,competition_id:id,competitions:{name:'Fixture competition '+id.toUpperCase(),classification:'competitive',competition_category:'men'}}));
  async function run({width,mode,theme}){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
+  let testingClubs=false;
   const calls=[],matchCalls=[],errors=[],unexpected=[];
   await context.addInitScript(({session})=>{localStorage.setItem('sb-registry-qualification-auth-token',JSON.stringify(session));},{session});
   await context.route('**/*',async route=>{
@@ -51,9 +52,24 @@ try{
    else if(path.endsWith('/auth/v1/user'))payload=user;
    else if(path.endsWith('/registry_recent_competitive_results_v1'))payload=recent;
    else if(path.endsWith('/registry_upcoming_fixtures_v1')||path.endsWith('/seasons'))payload=[];
-   else if(path.endsWith('/registry_competition_catalog_v1'))payload=catalog;
-   else if(path.endsWith('/registry_competition_profile_v1'))payload=profile(req.postDataJSON().p_competition);
+   else if(path.endsWith('/registry_competition_catalog_v1'))payload=testingClubs?[...catalog,{...catalog[0],id:'extra'},{...catalog[0],id:'past',status:'complete'}]:catalog;
+   else if(path.endsWith('/registry_competition_profile_v1')){
+    const id=req.postDataJSON().p_competition;
+    assert.notEqual(id,'past');
+    payload=profile(id);
+    if(id==='extra')payload.season={...season,plan:{...season.plan,id,leagueKey:'coastal-league',membership:{Championship:['club-a','club-c']}}};
+   }
+   else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams[0],active:true,category:'men'},roster:[],rosterCount:0,records:{career:{played:0,wins:0}},divisions:[],movements:[],movementCount:0};
    else if(path.endsWith('/registry_competition_match_v1')){const args=req.postDataJSON();matchCalls.push(args);payload=match(args.p_competition,args.p_fixture);}
+   else if(path.endsWith('/teams'))payload=[...teams,...tournamentTeams].map(t=>({...t,competition_category:'men',active:true}));
+   else if(path.endsWith('/player_registry_scoped')){
+    assert.equal(req.method(),'HEAD');
+    assert.equal(url.searchParams.get('status'),'eq.active');
+    const men=url.searchParams.get('competition_category')==='eq.men';
+    const signed=url.searchParams.get('current_team_id')==='not.is.null';
+    const n=men?(signed?410:57):(signed?0:1);
+    return route.fulfill({status:200,headers:{...headers,'access-control-expose-headers':'content-range','content-range':'*/'+n}});
+   }
    else if(path.endsWith('/player_databases'))payload=[{database_key:'century-men',display_name:'Fixture men'},{database_key:'century-women',display_name:'Fixture women'}];
    else if(path.endsWith('/registry_player_directory_v1')){const rows=req.postDataJSON().p_pool==='century-women'?[fixturePlayer]:[];payload={clubs:[],rows,filteredCount:rows.length,populationCount:rows.length};}
    else if(path.endsWith('/registry_player_profile_v1')){const offset=req.postDataJSON().p_history_offset??0;payload={player:fixturePlayer,snapshots:[],checkpoints:[],transactions:fixtureTransactions.slice(offset,offset+100),historyOffset:offset,historyCounts:{snapshots:0,checkpoints:0,transactions:105}};}
@@ -119,7 +135,28 @@ try{
   await page.getByText('Fixture A won',{exact:false}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Fixture filters overflow at '+width);
 
+  testingClubs=true;
+  if(width<=768)await nav.getByRole('button',{name:'More'}).click();
+  await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Clubs',exact:true}).click();
+  await page.locator('.club-leagues').filter({hasText:'Century League'}).first().waitFor();
+  assert.equal(await page.locator('.club-leagues').filter({hasText:'Century League'}).count(),2);
+  assert.equal(await page.locator('.club-leagues').filter({hasText:'None recorded'}).count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  const bothLeagues='Century League · Coastal League';
+  assert.equal(await page.locator('.club-leagues').filter({hasText:bothLeagues}).count(),1);
+  await page.locator('.directory-grid button').filter({hasText:'Fixture A'}).click();
+  await page.locator('.club-profile-hero .club-leagues').filter({hasText:bothLeagues}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  testingClubs=false;
   await nav.getByRole('button',{name:'Players',exact:true}).click();
+  const summary=page.locator('.active-summary');
+  await summary.getByText('468',{exact:true}).waitFor();
+  for(const [label,values] of [['Men’s',['467','410','57']],['Women’s',['1','0','1']],['Both',['468','410','58']]]){
+   await summary.getByRole('button',{name:label,exact:true}).click();
+   assert.deepEqual(await summary.locator('strong').allTextContents(),values);
+   assert.equal(await page.getByRole('combobox',{name:'Player database',exact:true}).inputValue(),'century-men');
+  }
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await page.getByRole('combobox',{name:'Player database',exact:true}).selectOption('century-women');
   assert.equal(await page.locator('.competition-selector').count(),0);
   await page.locator('[data-player-profile=fixture-player]:visible').click();

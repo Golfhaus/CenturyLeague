@@ -785,3 +785,13 @@ h1, h2, h3, h4 { margin-top: 0; }
 @media(max-width:380px){.bracket-stage {grid-template-columns:1fr;}}
 
 @media(max-width:420px){.mobile-nav button{flex:1 1 auto;min-width:max-content;padding-inline:2px;font-size:11px;}}
+
+.active-summary {padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--c-334a60);}
+.active-summary .profile-tabs {border:0;padding:0;gap:2px;}
+.active-summary .profile-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.active-summary .profile-stat {overflow-wrap:anywhere;}
+.club-leagues {font-size:14px;overflow-wrap:anywhere;margin:6px 0;}
+@media(max-width:480px){
+  .active-summary .profile-stat {padding:8px;font-size:12px;}
+  .active-summary .profile-stat strong {font-size:20px;}
+}

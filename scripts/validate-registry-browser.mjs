@@ -71,10 +71,13 @@ try{
   assert.equal(calls.filter(x=>/\/players$|\/league_state$|\/generator_versions$/.test(x)).length,0);
   // The new name must appear in both navigation variants and the section heading.
   if(width<=768){
-   const navigationFits=await nav.evaluate(el=>[...el.querySelectorAll('button')].every(button=>{
-    const bounds=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(button);
-    return [...range.getClientRects()].every(text=>text.left>=bounds.left-1&&text.right<=bounds.right+1);
-   }));
+   const navigationFits=await nav.evaluate(el=>{
+    const navBounds=el.getBoundingClientRect();
+    return el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('button')].every(button=>{
+     const bounds=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(button);
+     return bounds.left>=navBounds.left-1&&bounds.right<=navBounds.right+1&&[...range.getClientRects()].every(text=>text.left>=bounds.left-1&&text.right<=bounds.right+1);
+    });
+   });
    assert.equal(navigationFits,true,'Mobile navigation text must fit within its own buttons at '+width);
   }
   await nav.getByRole('button',{name:'Exhibitions',exact:true}).click();

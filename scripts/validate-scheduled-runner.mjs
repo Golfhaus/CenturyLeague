@@ -136,7 +136,15 @@ try{
  const reader=fs.readFileSync('supabase/migrations/20261207160000_registry_club_coach_profiles_v1.sql','utf8').split('-- Qualitative descriptions')[0];
  await db.exec(reader);
  await db.exec(fs.readFileSync('supabase/migrations/20261207170000_registry_competition_reference_v1.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212003000_restore_commissioner_tournament_detail_transaction.sql','utf8'));
+ // PostgREST chooses a read-only transaction for STABLE RPCs, even on POST.
+ // Verify the final catalog after the replacement migration, not just SQL results
+ // obtained from a normal read-write test connection.
+ const detailRpc=(await db.query("select provolatile,prosecdef,has_function_privilege('service_role',oid,'execute') service_exec,has_function_privilege('authenticated',oid,'execute') authenticated_exec,has_function_privilege('anon',oid,'execute') anon_exec from pg_proc where oid='public.read_official_tournament_v1(uuid,uuid)'::regprocedure")).rows[0];
+ eq(detailRpc,{provolatile:'v',prosecdef:false,service_exec:true,authenticated_exec:false,anon_exec:false});
+ await db.exec('set role service_role;begin read write');
  eq((await db.query('select public.read_official_tournament_v1($1,$2) data',[actor,competition])).rows[0].data,priorBracket);
+ await db.exec('commit;reset role');
  const viewer=randomUUID();await db.query("insert into public.app_users values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1 values($1,'viewer')",[viewer]);
  await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
  const view=(await db.query('select public.registry_competition_profile_v1($1) data',[competition])).rows[0].data;

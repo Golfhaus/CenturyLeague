@@ -161,6 +161,15 @@ try{
   await rejected(await unregistered.client.rpc('registry_competition_catalog_v1'),'unregistered catalog');
  });
  await check('Commissioner authenticated Edge read',async()=>{assert(Array.isArray(await ok(await edge(commissioner.client,'official-commissioner-inbox'),'inbox')));});
+ // A service-role POST to this RPC must permit the commissioner authorization
+ // lock even when no inaugural tournament exists. This exercises real
+ // PostgREST transaction selection without creating a competition or result.
+ await check('Commissioner tournament enrichment RPC uses authorized PostgREST transaction',async()=>{
+  const args={p_actor:commissioner.id,p_competition:crypto.randomUUID()};
+  assert.equal(await ok(await admin.rpc('read_official_tournament_v1',args),'tournament detail RPC'),null);
+  await rejected(await viewer.client.rpc('read_official_tournament_v1',args),'direct viewer tournament RPC');
+  await rejected(await admin.rpc('read_official_tournament_v1',{...args,p_actor:viewer.id}),'service call for unauthorized viewer');
+ });
  await check('Technical authenticated Edge read',async()=>{assert(Array.isArray(await ok(await edge(technical.client,'registry-technical-history'),'audit history')));});
  await check('Multi-role authenticated Edge reads',async()=>{assert(Array.isArray(await ok(await edge(multi.client,'official-commissioner-inbox'),'inbox')));assert(Array.isArray(await ok(await edge(multi.client,'registry-technical-history'),'audit history')));});
  await check('Role separation on the actual Edge HTTP transport',async()=>{

@@ -167,7 +167,7 @@ try{
  await db.exec('reset role');
  // Integrate the calendar dispatcher/window guards with the Registry role and
  // notice migrations in actual migration order. The database is still isolated.
- for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql','20261207140000_registry_world_qualification_reconciliation_v1.sql','20261207150000_registry_player_profiles_v1.sql','20261207160000_registry_club_coach_profiles_v1.sql','20261207170000_registry_competition_reference_v1.sql','20261208112220_registry_projection_security_v1.sql']){
+ for(const name of ['20261103134708_scheduled_official_runner_v1.sql','20261128120000_v2_discipline_tariff_integration.sql','20261128235000_regular_emergency_hold_v1.sql','20261129010000_commissioner_inbox_v1.sql','20261129020000_commissioner_inbox_authorization_lock.sql','20261129030000_regular_makeup_registration_v1.sql','20261207013000_calendar_window_and_dispatch.sql','20261207100000_registry_commissioner_action_notices_v1.sql','20261207110000_registry_roles_technical_audit_v1.sql','20261207120000_registry_world_progression_v1.sql','20261207130000_registry_autonomous_competitions_v1.sql','20261207140000_registry_world_qualification_reconciliation_v1.sql','20261207150000_registry_player_profiles_v1.sql','20261207160000_registry_club_coach_profiles_v1.sql','20261207170000_registry_competition_reference_v1.sql','20261208112220_registry_projection_security_v1.sql','20261212003000_restore_commissioner_tournament_detail_transaction.sql']){
   await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  }
 
@@ -234,6 +234,15 @@ try{
  assert.equal(activeReference.season.results.length,0);assert(activeReference.season.plan.slots.every(x=>!('seed' in x)));
  assert.equal((await db.query('select public.registry_competition_match_v1($1,$2) data',[jan,upcoming[0].fixture_id])).rows[0].data,null);
  await db.exec('reset role;set role service_role');
+ // Matchday Summary -> View details enriches regular competition detail with a
+ // tournament RPC result (null when the format is not inaugural). Guard the
+ // PostgREST transaction mode as well as the successful service-only read.
+ const tournamentDetailRpc=(await db.query("select provolatile,prosecdef,has_function_privilege('service_role',oid,'execute') service_exec,has_function_privilege('authenticated',oid,'execute') authenticated_exec,has_function_privilege('anon',oid,'execute') anon_exec from pg_proc where oid='public.read_official_tournament_v1(uuid,uuid)'::regprocedure")).rows[0];
+ assert.deepEqual(tournamentDetailRpc,{provolatile:'v',prosecdef:false,service_exec:true,authenticated_exec:false,anon_exec:false});
+ await db.exec('begin read write');
+ const matchdayDetail=await handleOfficialAction(adapter,{id:actor,role:'commissioner'},{action:'official-detail',competitionId:jan});
+ assert.equal(matchdayDetail.id,jan);assert.equal(matchdayDetail.tournament,null);assert.equal(matchdayDetail.fixtures.length,50);
+ await db.exec('commit');
 
  assert.deepEqual(await runAutonomousCompetitions(adapter),[]);
  const firstKickoff=(await db.query('select min(due_at)::text at from private.regular_v2_jobs where plan_id=$1',[jan])).rows[0].at;

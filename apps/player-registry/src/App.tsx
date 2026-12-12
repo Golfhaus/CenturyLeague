@@ -8,7 +8,7 @@ import {pushDirectoryPath,selectDirectorySection} from './lib/club-profile';
 import type {NoticeTarget} from './lib/commissioner-workflow';
 import {effectiveWorkspace,workspaceModes,workspaceAllows} from './lib/registry-workspace';
 import type {WorkspaceMode} from './lib/registry-workspace';
-import {competitionLocation, emptyCompetitionLocation, type CompetitionLocation, type DirectoryFilter} from './lib/registry-navigation';
+import {competitionLocation, emptyCompetitionLocation, matchSummaryLocation, type CompetitionLocation, type DirectoryFilter} from './lib/registry-navigation';
 
 const CommissionerInbox = lazy(() => import('./CommissionerInbox'));
 const MovementHistory = lazy(() => import('./MovementHistory'));
@@ -32,7 +32,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
     { id: 'dashboard', label: 'Dashboard', description: 'Action items, recent results and upcoming matches' },
     { id: 'competitions', label: 'Competitions', description: 'Official competitions, standings, fixtures and results' },
-    { id: 'matches', label: 'Match Center', description: 'Exhibition approval and match records' }
+    { id: 'matches', label: 'Exhibitions', description: 'Exhibition approval and match records' }
   ] },
   { label: 'Directory', items: [
     { id: 'clubs', label: 'Clubs', description: 'Registered clubs and identities' },
@@ -199,6 +199,7 @@ function App() {
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
   const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
+  const openMatchSummary=(competitionId:string,fixtureId:string)=>{setCompetition(competitionId);setReferenceLocation(matchSummaryLocation(competitionId,fixtureId));navigate('competitions');};
   const directoryTarget=directoryPath.at(-1);
   const directoryView=(t:DirectoryTarget):View=>t.kind==='club'?'clubs':t.kind==='coach'?'coaches':'database';
   const openDirectory=(target:DirectoryTarget,origin?:DirectoryTarget)=>{
@@ -290,7 +291,7 @@ function App() {
         <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
         {selected.id === 'dashboard' ? (
           <>
-            <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
+            <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}} onMatch={openMatchSummary}/>
             <section>
               <div className="section-heading"><h3>Explore the league</h3><p>Official competition operations and player records.</p></div>
               <div className="action-grid">
@@ -301,7 +302,7 @@ function App() {
         ) : selected.id === 'competitions' ? (
           <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{setCompetitionOperations(false);setAttentionTarget(undefined);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>setCompetitionOperations(true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory} location={competitionLocation(referenceLocation,competition)} onLocationChange={setReferenceLocation}/>}</Suspense>
         ) : selected.id === 'matches' ? (
-          <Suspense fallback={<p>Loading Match Center…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
+          <Suspense fallback={<p>Loading exhibitions…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
           directoryTarget&&directoryTarget.kind!=='player'&&directoryView(directoryTarget)===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>setDirectoryPath(path=>selectDirectorySection(path,section))}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory} filter={directoryFilters[selected.id]} onFilter={filter=>setDirectoryFilters(prev=>({...prev,[selected.id]:filter}))}/>
         ) : selected.id === 'history' ? (
@@ -324,7 +325,7 @@ function App() {
         </Suspense>
       </main>
       <nav className="mobile-nav" aria-label="Primary mobile navigation">
-        {MOBILE_PRIMARY.flatMap(id=>allowedItems.filter(item=>item.id===id)).map(item=><button key={item.id} aria-current={selected.id===item.id?'page':undefined} className={selected.id===item.id?'active':''} onClick={()=>navigate(item.id)}>{item.id==='matches'?'Matches':item.label}</button>)}
+        {MOBILE_PRIMARY.flatMap(id=>allowedItems.filter(item=>item.id===id)).map(item=><button key={item.id} aria-current={selected.id===item.id?'page':undefined} className={selected.id===item.id?'active':''} onClick={()=>navigate(item.id)}>{item.label}</button>)}
         <button ref={moreButton} className={!MOBILE_PRIMARY.includes(selected.id)?'active':undefined} aria-expanded={menuOpen} aria-controls={menuOpen?'mobile-menu':undefined} onClick={()=>setMenuOpen(v=>!v)}>More</button>
       </nav>
       {menuOpen&&<section ref={menuRef} className="mobile-menu" id="mobile-menu" aria-label="More navigation">

@@ -22,3 +22,26 @@ export function eligibleResult(f:Fixture){return f.status==='accepted'&&f.scores
 
 const fixtureTime=(f:Fixture)=>Date.parse(f.kickoff_at??f.match_date??f.accepted_at??'')||0;
 export function sortedFixtures(fixtures:Fixture[],latest=false){return [...fixtures].sort((a,b)=>(latest?-1:1)*(fixtureTime(a)-fixtureTime(b))||a.ordinal-b.ordinal||a.id.localeCompare(b.id));}
+
+/** A season plan's independent member stages are its divisions. Bracket allocation
+ * is tournament placement, not a set of fixture divisions. */
+export function competitionDivisions(profile:Pick<CompetitionProfile,'season'|'bracket'>|null):string[]{
+ const stages=profile?.season?.plan.policy.stages??[];
+ return !profile?.bracket&&stages.length>1?stages.map(s=>s.id):[];
+}
+/** Use canonical schedule slots and walk replacement lineage, never parse round
+ * names or infer from the current clubs' possibly changed membership. */
+export function fixtureDivisions(profile:CompetitionProfile|null):Map<string,string>{
+ const assigned=new Map<string,string>(), slots=new Map(profile?.season?.plan.slots.map(s=>[s.id,s.stageId])), fixtures=new Map(profile?.fixtures.map(f=>[f.id,f]));
+ for(const f of fixtures.values()){
+  let id:string|null=f.id;const seen=new Set<string>();
+  while(id&&!seen.has(id)){
+   const stage=slots.get(id);if(stage!==undefined){assigned.set(f.id,stage);break;}
+   seen.add(id);id=fixtures.get(id)?.source_fixture_id??null;
+  }
+ }
+ return assigned;
+}
+export function filterRegisteredFixtures(fixtures:Fixture[],status:string,division:string,assignments:ReadonlyMap<string,string>){
+ return fixtures.filter(f=>(!division||assignments.get(f.id)===division)&&(status==='all'||(status==='accepted'?eligibleResult(f):!eligibleResult(f)&&!['superseded','voided'].includes(f.status))));
+}

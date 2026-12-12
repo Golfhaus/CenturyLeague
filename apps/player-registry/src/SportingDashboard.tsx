@@ -8,7 +8,7 @@ import {ClubBadge} from './Brand';
 type Result=NonNullable<ReturnType<typeof acceptedResult>>;
 function eastern(date:string,withTime=false){return new Date(date).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',...(withTime?{hour:'numeric',minute:'2-digit',timeZoneName:'short'}:{})});}
 
-export default function SportingDashboard({commissioner,onCompetition,history=false}:{commissioner:boolean;onCompetition:(id:string)=>void;history?:boolean}){
+export default function SportingDashboard({commissioner,onCompetition,onMatch,history=false}:{commissioner:boolean;onCompetition:(id:string)=>void;onMatch?:(competitionId:string,fixtureId:string)=>void;history?:boolean}){
  const [results,setResults]=useState<Result[]>([]),[upcoming,setUpcoming]=useState<UpcomingFixture[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[scheduleLoading,setScheduleLoading]=useState(!history),[scheduleError,setScheduleError]=useState(''),[refresh,setRefresh]=useState(0);
  useEffect(()=>{
@@ -44,7 +44,7 @@ export default function SportingDashboard({commissioner,onCompetition,history=fa
        {loading?<p>Loading accepted results…</p>:error?<p role="alert">Results unavailable: {error}</p>:!results.length?<p>No accepted official competitive results returned.</p>:<ul className="sporting-list">{results.map(r=><li key={r.id} className="sporting-match">
          <small>{r.competitionName} · accepted {eastern(r.acceptedAt)}</small>
          {r.teams.map((name,i)=><div className="score-row" key={i}><ClubBadge name={name} branded={r.category==='men'}/><strong className="sporting-score">{r.scores[i]}</strong></div>)}
-         <button className="link-button" onClick={()=>onCompetition(r.competitionId)}>Competition →</button>
+         {onMatch?<button className="link-button" onClick={()=>onMatch(r.competitionId,r.id)}>Match summary →</button>:<button className="link-button" onClick={()=>onCompetition(r.competitionId)}>Competition →</button>}
        </li>)}</ul>}
      </article>
    </div>

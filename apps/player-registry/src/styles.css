@@ -784,4 +784,4 @@ h1, h2, h3, h4 { margin-top: 0; }
 @media(max-width:720px){.competition-reference {padding:12px;}.competition-fixtures {grid-template-columns:1fr;}.competition-standings {min-width:575px;}.bracket-stage {grid-template-columns:1fr 1fr;}}
 @media(max-width:380px){.bracket-stage {grid-template-columns:1fr;}}
 
-@media(max-width:420px){.mobile-nav button{flex:1 1 auto;padding-inline:2px;}}
+@media(max-width:420px){.mobile-nav button{flex:1 1 auto;min-width:max-content;padding-inline:2px;font-size:11px;}}

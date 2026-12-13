@@ -1,3 +1,4 @@
+import EmergencyReviews from './EmergencyReviews';
 import {useEffect,useState} from 'react';
 import {request} from './lib/match-api';
 import {pushSupported,pushConfig,pushRegistered,enablePush,disablePush,testPush} from './lib/commissioner-push';
@@ -21,6 +22,7 @@ export default function CommissionerInbox({actorId,onReview,expanded=false}:{act
  return <section className="commissioner-inbox" aria-label="Commissioner inbox">
  <details open={expanded||urgent>0||undefined}><summary>Commissioner Inbox · {ready?counts.decision+' decisions · '+counts.attention+' attention · '+counts.summary+' summaries':'Loading…'}</summary>
  <p>Decisions and operational exceptions remain here until their source resolves. Marking a notice reviewed records receipt only; it does not resolve a decision. Summaries may be dismissed.</p>
+ <EmergencyReviews key={actorId}/>
  {error&&<p role="alert">{error} — last available inbox retained.</p>}
  <div className="match-controls"><button onClick={()=>reload().catch(e=>setError(e.message))}>Refresh inbox</button><button onClick={()=>onReview()}>Open Competitions</button>{(config.enabled||background)&&pushSupported()&&<button disabled={pushBusy} onClick={toggleBackground}>{pushBusy?'Updating…':background?'Disable background alerts':'Enable background alerts on this device'}</button>}{!background&&allowed==='default'&&<button onClick={async()=>{try{setAllowed(await Notification.requestPermission());await reload();}catch(e){setError('Device notifications could not be enabled');}}}>Enable device alerts while open</button>}{background&&<button disabled={pushBusy} onClick={async()=>{setPushBusy(true);try{const r=await testPush();setPushMessage(r.queued?'Test queued. Check your device notifications.':'A test was already queued recently.');}catch(e){setError(e instanceof Error?e.message:'Test unavailable');}finally{setPushBusy(false);}}}>Send test alert</button>}{pushMessage&&<span role='status'>{pushMessage}</span>}{background?<span>Background alerts enabled on this device; urgent notices only. Persist after sign-out until disabled.</span>:allowed==='granted'&&<span>Device alerts enabled while open</span>}</div>
  <div className="notice-filters" aria-label="Filter notifications">{(['all','decision','attention','summary'] as const).map(x=><button key={x} aria-pressed={filter===x} className={filter===x?'active':''} onClick={()=>setFilter(x)}>{x==='all'?'All':x==='decision'?'Decisions':x==='attention'?'Attention':'Summaries'}{x==='all'?'': ' · '+counts[x]}</button>)}</div>

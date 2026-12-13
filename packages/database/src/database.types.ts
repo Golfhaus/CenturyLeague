@@ -24,6 +24,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      emergency_reviews: {
+        Row: { id: string; reviewer: string; reviewed_at: string; declaration: string; source_url: string; scope: string; fixtures: string; reason: string; disposition: 'no_action_required'; fingerprint: string }
+        Insert: { declaration: string; source_url: string; scope: string; fixtures: string; reason: string }
+        Update: never
+        Relationships: []
+      }
       player_databases: {
         Row: { database_key: string; display_name: string; competition_category: string; legacy_category: string | null; created_at: string }
         Insert: { database_key: string; display_name: string; competition_category: string; legacy_category?: string | null; created_at?: string }

@@ -1,4 +1,4 @@
-import {chooseWeather,buildMatchConditions,digest,verifyPin,initialEndFor} from './conditions.js';
+import {chooseWeather,buildMatchConditions,digest,verifyPin,initialEndFor,sampleHistory,validateRawWeather} from './conditions.js';
 import {matchRPC,RequestError} from '../shared.ts';
 import type {MatchDB} from '../shared.ts';
 import {competitionJSON} from '../simulation/competition/index.ts';
@@ -12,10 +12,26 @@ export async function prepareOfficialWeather(db:MatchDB,actor:Actor,fixtureId:st
  const src=await rpc(db,actor,'v2_fixture_context_v1',{p_fixture:fixtureId});
  const f=canonical(src.fixture);
  if(src.weather){const payload=JSON.parse(src.weather.payload);if(digest(payload)!==src.weather.sha256||competitionJSON(payload.fixture)!==competitionJSON(f))throw new RequestError('Corrupt retained weather evidence');return payload.weather;}
- // Load only matching historical candidates, then apply the original deterministic policy.
- if(src.inheritedWeather&&digest(JSON.parse(src.inheritedWeather.payload))!==src.inheritedWeather.sha256)throw new RequestError('Corrupt inherited weather evidence');
- const archive=await rpc(db,actor,'v2_weather_candidates_v1',{p_fixture:fixtureId});
- const weather=src.inheritedWeather?JSON.parse(src.inheritedWeather.payload).weather:await chooseWeather(src.rootId===f.id?f:{...f,id:src.rootId},{clock:options.clock,fetcher:options.fetcher,historicalRows:archive.map((r:any)=>({id:r.id,venueId:r.venueId,venueVersion:r.venueVersion,source:r.source,...(r.responseSHA256?{responseSHA256:r.responseSHA256}:{}),validAt:r.validAt,raw:r.raw}))});
+ // Corrections at the same kickoff retain their original weather. Normal
+ // forecast successes never read either historical store.
+ const inherited=src.inheritedWeather?JSON.parse(src.inheritedWeather.payload):null;
+ if(inherited&&digest(inherited)!==src.inheritedWeather.sha256)throw new RequestError('Corrupt inherited weather evidence');
+ const samplingFixture=src.rootId===f.id?f:{...f,id:src.rootId};
+ const weather=inherited?inherited.weather:await chooseWeather(samplingFixture,{
+  clock:options.clock,fetcher:options.fetcher,
+  resolveForecastFallback:async ({code,reason,cutoff}:{code:string;reason:string;cutoff:number})=>{
+   const candidates=await rpc(db,actor,'v2_weather_candidates_v1',{p_fixture:fixtureId});
+   if(Array.isArray(candidates)){
+    // Backward-compatible while the database release switch is off.
+    const rows=candidates.map((r:any)=>({id:r.id,venueId:r.venueId,venueVersion:r.venueVersion,source:r.source,...(r.responseSHA256?{responseSHA256:r.responseSHA256}:{}),validAt:r.validAt,raw:r.raw}));
+    return {...sampleHistory(samplingFixture,rows,cutoff),fallbackFrom:'forecast',fallbackReason:reason};
+   }
+   if(candidates?.policy!=='venue-weekly-era5-v1'||!candidates.profile)throw new RequestError('No weekly weather profile for this venue and week');
+   const {raw,...weeklyProfile}=canonical(candidates.profile);
+   return {method:'weekly-average',source:'Open-Meteo ERA5 weekly venue average (2021–2025)',validAt:f.kickoffAt,
+    raw:validateRawWeather(raw),weeklyProfile,fallbackFrom:'forecast',fallbackCode:code,fallbackReason:reason,fallbackFixtureId:f.id};
+  }
+ });
  const payload={fixture:f,weather},saved=await rpc(db,actor,'v2_save_weather_v1',{p_fixture:fixtureId,p_payload:JSON.stringify(payload),p_sha:digest(payload)});
  const retained=JSON.parse(saved.payload);if(digest(retained)!==saved.sha256||competitionJSON(retained.fixture)!==competitionJSON(f))throw new RequestError('Corrupt retained weather evidence');return retained.weather;
 }

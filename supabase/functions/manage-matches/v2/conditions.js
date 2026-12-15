@@ -121,7 +121,7 @@ export async function readHistoricalDay(f,day,{fetcher=fetch}={}){
 export function initialEndFor(f){return unbiasedIndex([POLICY,'initial-end',f.competitionId,f.id,f.kickoffAt],2);}
 
 /** Fixture weather normally freezes ~30 min before kickoff; form freezes at dispatch. */
-export async function chooseWeather(f,{clock=()=>new Date().toISOString(),fetcher=fetch,historicalRows=[],manualWeather}={}){
+export async function chooseWeather(f,{clock=()=>new Date().toISOString(),fetcher=fetch,historicalRows=[],manualWeather,resolveForecastFallback}={}){
  const now=instant(clock()),kickoff=instant(f.kickoffAt);
  if(f.weatherMethod==='manual'){
   requireThat(['research','exhibition'].includes(f.purpose),'Manual weather restricted to research and exhibitions');
@@ -131,25 +131,31 @@ export async function chooseWeather(f,{clock=()=>new Date().toISOString(),fetche
  if(f.weatherMethod==='historical'){requireThat(f.purpose!=='official','Official weather must attempt forecast');return sampleHistory(f,historicalRows,Math.min(now,kickoff));}
  requireThat(f.weatherMethod==='forecast','Unknown weather method');
  requireThat(now>=kickoff-30*60000,'Forecast acquisition must occur in the pre-kickoff window');
+ const fallback=async(code,reason)=>resolveForecastFallback
+  ? resolveForecastFallback({code,reason,cutoff:Math.min(now,kickoff)})
+  : {...sampleHistory(f,historicalRows,Math.min(now,kickoff)),fallbackFrom:'forecast',fallbackReason:reason};
  // If a scheduler missed preparation, never fetch retrospective forecast data.
- if(now>kickoff)return {...sampleHistory(f,historicalRows,kickoff),fallbackFrom:'forecast',fallbackReason:'pre-kickoff forecast preparation missed'};
- try{
-  const weather=await readForecast(f,{fetcher,now:clock});
-  requireThat(instant(weather.retrievedAt)<=kickoff,'Weather acquired after kickoff');return weather;
- }catch(error){
-  // A provider outage may use only the predeclared archive, not synthetic perfect weather.
-  return {...sampleHistory(f,historicalRows,Math.min(now,kickoff)),fallbackFrom:'forecast',fallbackReason:'forecast unavailable or invalid'};
- }
+ if(now>kickoff)return fallback('preparation-missed','pre-kickoff forecast preparation missed');
+ let weather;
+ try{weather=await readForecast(f,{fetcher,now:clock});}
+ catch{return fallback('forecast-unavailable','forecast unavailable or invalid');}
+ if(instant(weather.retrievedAt)>kickoff)return fallback('preparation-missed','pre-kickoff forecast preparation missed');
+ return weather;
 }
 
 export function buildMatchConditions({fixture:f,base,history,historyAsOf,weather,initialAttackEnd=initialEndFor(f)}){
  const kickoff=validateFixture(f,base),cutoff=instant(historyAsOf);
  requireThat(cutoff<=kickoff,'Cannot use history after scheduled kickoff');
  requireThat(initialAttackEnd===0||initialAttackEnd===1,'Initial attack end must be 0 or 1');
- requireThat(weather&&nonempty(weather.source)&&['forecast','historical','manual'].includes(weather.method),'Weather provenance required');
- requireThat(weather.method===f.weatherMethod||(f.weatherMethod==='forecast'&&weather.method==='historical'&&weather.fallbackFrom==='forecast'),'Weather method differs from fixture policy');
+ requireThat(weather&&nonempty(weather.source)&&['forecast','historical','weekly-average','manual'].includes(weather.method),'Weather provenance required');
+ requireThat(weather.method===f.weatherMethod||(f.weatherMethod==='forecast'&&['historical','weekly-average'].includes(weather.method)&&weather.fallbackFrom==='forecast'),'Weather method differs from fixture policy');
  if(weather.method==='forecast')requireThat(instant(weather.retrievedAt)<=kickoff&&instant(weather.retrievedAt)>=instant(weather.requestedAt)&&instant(weather.requestedAt)>=kickoff-30*60000&&instant(weather.validAt)===Math.floor(kickoff/3600000)*3600000,'Invalid forecast timing');
  if(weather.method==='historical')requireThat(instant(weather.validAt)<cutoff&&nonempty(weather.recordId)&&weather.archiveSelection,'Invalid historical provenance');
+ if(weather.method==='weekly-average')requireThat(f.purpose==='official'&&weather.validAt===f.kickoffAt&&
+  weather.weeklyProfile?.policy==='venue-weekly-era5-v1'&&Number.isInteger(weather.weeklyProfile.week)&&
+  weather.weeklyProfile.week>=1&&weather.weeklyProfile.week<=53&&
+  Number.isInteger(weather.weeklyProfile.sampleHours)&&weather.weeklyProfile.sampleHours>0&&
+  nonempty(weather.fallbackFixtureId)&&['forecast-unavailable','preparation-missed'].includes(weather.fallbackCode),'Invalid weekly weather provenance');
  const form=resolveStreaks(f,history,cutoff),angle=degrees(f.venue.pitchBearingDegrees+180*initialAttackEnd),w=resolveWeatherVector(weather.raw,angle);
  const ids=base.teams.flatMap(t=>t.players.map(p=>p.id));requireThat(ids.length===new Set(ids).size,'Duplicate player identity');
  const traits=Object.fromEntries(ids.map(id=>[id,playerTolerance(id)]));

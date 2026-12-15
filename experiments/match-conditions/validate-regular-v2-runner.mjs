@@ -26,6 +26,20 @@ try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
  const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261103134708')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')||x.startsWith('20261129030000')||x.startsWith('20261129040000')||x.startsWith('20261129041000')||x.startsWith('20261129190000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
+ // Seed compact hours before the new migration so the actual backfill is exercised.
+ await db.exec(`insert into private.v2_weather_sources_v1 values (1,'Controlled','`+hash+`');
+  insert into private.v2_weather_hours_v1
+  select v.venue_id,v.version,(date '2024-01-01'+(week-1)*7+make_time(hr,0,0)) at time zone v.time_zone,
+   decode(repeat('ab',32),'hex'),1,5,78,1.2,20,31,
+   case when week=1 then case hr when 12 then 350 else 10 end else case hr when 12 then 170 else 190 end end
+  from public.venue_versions v cross join generate_series(1,53) week cross join generate_series(12,13) hr;`);
+ await db.exec(await fs.readFile('supabase/migrations/20261214010000_weekly_venue_weather_fallback_v1.sql','utf8'));
+ eq((await db.query('select count(*)::int n from private.v2_weather_weekly_profiles_v1')).rows[0].n,954);
+ eq((await db.query("select distinct (raw->>'windFromDegrees')::float8 direction from private.v2_weather_weekly_profiles_v1 where venue_week=1")).rows,[{direction:0}]);
+ eq((await db.query("select private.v2_weather_week_v1('2026-12-31') w")).rows[0].w,53);
+ eq((await db.query("select private.v2_weather_week_v1('2024-03-01')=private.v2_weather_week_v1('2025-03-01') same")).rows[0].same,true);
+ eq((await db.query('select enabled from private.v2_weather_weekly_release_v1')).rows[0].enabled,false);
+
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role');
  await db.query("insert into auth.users values($1),($2)",[actor.id,viewer.id]);await db.query("insert into app_users(user_id,role) values($1,'commissioner'),($2,'viewer')",[actor.id,viewer.id]);
  // Past-dated synthetic December to exercise the actual kickoff clock. Predecessor evidence is controlled, not real tournament data.
@@ -100,13 +114,42 @@ try{
  // Forecast mock includes the exact UTC kickoff hour; simulated request remains in acquisition window.
  let calls=0;
  const weatherFetch=async()=>{calls++;return new Response(JSON.stringify({utc_offset_seconds:0,hourly_units:{temperature_2m:'°C',relative_humidity_2m:'%',rain:'mm',wind_speed_10m:'km/h',wind_gusts_10m:'km/h',wind_direction_10m:'°'},hourly:{time:[firstTime.slice(0,13)+':00'],temperature_2m:[5],relative_humidity_2m:[78],rain:[1.2],wind_speed_10m:[20],wind_gusts_10m:[31],wind_direction_10m:[180]}}));};
+ const getCandidates=fixtureId=>rpc('v2_weather_candidates_v1',{p_actor:actor.id,p_fixture:fixtureId});
+ assert.ok(Array.isArray(await getCandidates(first[0].id)));checks++;
+ await db.exec('reset role;update private.v2_weather_weekly_release_v1 set enabled=true;set role service_role');
+ const weekly=(await getCandidates(first.at(-1).id)).profile;
+ eq(weekly.raw,raw);eq(weekly.sampleHours,2);
+ const forecastOnly={rpc:async(name,args)=>{
+  if(name==='regular_v2_rpc_v1'&&args.p_rpc==='v2_weather_candidates_v1')throw Error('Forecast must not load weather archives');
+  return adapter.rpc(name,args);
+ }};
  let lostWeather=false;
- const weatherLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostWeather&&name==='regular_v2_rpc_v1'&&args.p_rpc==='v2_save_weather_v1'&&!r.error){lostWeather=true;throw Error('Controlled lost weather acknowledgement');}return r;}};
- for(let i=0;i<first.length;i++){const r=await runScheduled(i===0?weatherLostAdapter:adapter,token,{clock:()=>at(-24),fetcher:i===first.length-1?async()=>{throw Error('Controlled provider outage');}:weatherFetch});eq(r.status,'prepared');eq(r.phase,'weather');}
+ const weatherLostAdapter={rpc:async(name,args)=>{const r=await forecastOnly.rpc(name,args);if(!lostWeather&&name==='regular_v2_rpc_v1'&&args.p_rpc==='v2_save_weather_v1'&&!r.error){lostWeather=true;throw Error('Controlled lost weather acknowledgement');}return r;}};
+ for(let i=0;i<first.length;i++){const r=await runScheduled(i===0?weatherLostAdapter:i===first.length-1?adapter:forecastOnly,token,{clock:()=>at(-24),fetcher:i===first.length-1?async()=>{throw Error('Controlled provider outage');}:weatherFetch});eq(r.status,'prepared');eq(r.phase,'weather');}
  eq(lostWeather,true);eq(calls,first.length-1);eq((await claim()).status,'idle');
  eq((await db.query('select count(*)::int n from private.official_v2_weather_pins')).rows[0].n,first.length);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,0);
  const condition=await act('official-v2-conditions',{fixtureId:first[0].id});eq(condition.weather.method,'forecast');
+ const failedForecast=first.at(-1).id,fallback=await act('official-v2-conditions',{fixtureId:failedForecast});
+ eq(fallback.weather.method,'weekly-average');eq(fallback.weather.fallbackCode,'forecast-unavailable');eq(fallback.weather.raw,raw);
+ eq(await prepareOfficialWeather(forecastOnly,actor,failedForecast,{fetcher:()=>{throw Error('Must reuse retained fallback');}}),fallback.weather);
+ const noticeId='weather-fallback:'+failedForecast;
+ const notices=(await inbox()).filter(n=>n.kind==='weather-fallback');eq(notices.length,1);
+ eq(notices[0].id,noticeId);eq(notices[0].urgency,'summary');eq(notices[0].detail.weatherReason,'forecast-unavailable');
+ eq((await act('official-commissioner-ack',{noticeId})).added,true);
+ eq((await inbox()).some(n=>n.id===noticeId),false);
+ // Disable the switch inside an isolated transaction: the next unpinned fixture
+ // must use the original archive; an already pinned weekly fixture stays intact.
+ const nextSlot=plan.slots.filter(s=>s.startsAt>firstTime).sort((a,b)=>a.startsAt.localeCompare(b.startsAt))[0];
+ await db.exec('begin;reset role;update private.v2_weather_weekly_release_v1 set enabled=false;set role service_role');
+ eq(await prepareOfficialWeather(adapter,actor,failedForecast),fallback.weather);
+ const restored=await prepareOfficialWeather(adapter,actor,nextSlot.id,{clock:()=>nextSlot.startsAt,fetcher:async()=>{throw Error('Controlled rollback outage');}});
+ eq(restored.method,'historical');eq(restored.raw,raw);
+ eq((await inbox()).some(n=>n.detail.fixtureId===nextSlot.id&&n.kind==='weather-fallback'),false);
+ await db.exec('rollback');
+ eq((await getCandidates(nextSlot.id)).policy,'venue-weekly-era5-v1');
+
+
  { // A real unplayed held fixture is superseded, with independently pinned new weather; rollback leaves baseline intact.
  await db.exec('begin');
  await clock(at(0));
@@ -138,9 +181,10 @@ try{
  eq((await db.query("select count(*)::int n from private.official_v2_weather_pins where fixture_id=$1",[original])).rows[0].n,1);
  await db.exec('savepoint stale_hold');await fail(()=>act('official-regular-emergency-hold',{planId,fixtureId:original,held:true,evidence}),/Current official/);await db.exec('rollback to stale_hold');
  await clock(new Date(Date.parse(approved)-20*60000).toISOString());
- const newForecast=async()=>new Response(JSON.stringify({utc_offset_seconds:0,hourly_units:{temperature_2m:'°C',relative_humidity_2m:'%',rain:'mm',wind_speed_10m:'km/h',wind_gusts_10m:'km/h',wind_direction_10m:'°'},hourly:{time:[approved.slice(0,13)+':00'],temperature_2m:[12],relative_humidity_2m:[71],rain:[0],wind_speed_10m:[9],wind_gusts_10m:[13],wind_direction_10m:[0]}}));
- await prepareOfficialWeather(adapter,actor,replacementId,{clock:()=>new Date(Date.parse(approved)-20*60000).toISOString(),fetcher:newForecast});
- const fresh=await act('official-v2-conditions',{fixtureId:replacementId});eq(fresh.weather.method,'forecast');eq(fresh.weather.raw.temperatureC,12);
+ await prepareOfficialWeather(adapter,actor,replacementId,{clock:()=>new Date(Date.parse(approved)-20*60000).toISOString(),fetcher:async()=>{throw Error('Controlled makeup outage');}});
+ const fresh=await act('official-v2-conditions',{fixtureId:replacementId});eq(fresh.weather.method,'weekly-average');eq(fresh.weather.raw,raw);
+ eq(fresh.weather.fallbackFixtureId,replacementId);
+
  await clock(approved);
  const proposal=await act('official-simulate',{fixtureId:replacementId});const refreshed=await act('official-detail');
  await act('official-accept',{proposalId:proposal.id,commandId:id(),expectedRevision:refreshed.revision});
@@ -151,7 +195,11 @@ try{
  const acceptedDetail=await act('official-detail');const acceptedFixture=acceptedDetail.fixtures.find(f=>f.id===replacementId);
  await act('official-command',{commandId:id(),expectedRevision:acceptedDetail.revision,operation:{type:'correct',resultId:acceptedFixture.acceptedId,kind:'technical',reason:'Isolated makeup correction qualification'}});
  const correctedDetail=await act('official-detail'),correctedId=id();await act('official-replace',{fixtureId:replacementId,newFixtureId:correctedId,expectedRevision:correctedDetail.revision,reason:'Isolated makeup correction qualification'});
- const corrected=await rpc('v2_fixture_context_v1',{p_actor:actor.id,p_fixture:correctedId});eq(corrected.rootId,original);eq(corrected.fixture.kickoffAt,approved);eq(JSON.parse(corrected.inheritedWeather.payload).weather.raw.temperatureC,12);
+ const corrected=await rpc('v2_fixture_context_v1',{p_actor:actor.id,p_fixture:correctedId});eq(corrected.rootId,original);eq(corrected.fixture.kickoffAt,approved);eq(JSON.parse(corrected.inheritedWeather.payload).weather.raw,raw);
+ await db.exec('reset role;update private.v2_weather_weekly_release_v1 set enabled=false;set role service_role');
+ eq(await prepareOfficialWeather(adapter,actor,correctedId,{fetcher:()=>{throw Error('A correction must inherit weather');}}),fresh.weather);
+ const makeupNotices=(await inbox()).filter(n=>n.kind==='weather-fallback'&&[replacementId,correctedId].includes(n.detail.fixtureId));
+ eq(makeupNotices.map(n=>n.detail.fixtureId),[replacementId]);
 
  await db.exec('rollback');await clock(at(-24));
  }
@@ -181,10 +229,13 @@ try{
  eq(tariffs.filter(t=>t.kind==='commissioner-review').every(t=>afterTariff.incidents.some(c=>c.id===t.caseId)),true);
  eq((await db.query('select count(*)::int n from private.v2_discipline_tariff_receipts')).rows[0].n,tariffs.length);
 
- // Test next matchday with late preparation: fallback must use archive and no forecast.
+ // Test next matchday with late preparation: fallback must not call the provider.
  const nextTime=plan.slots.map(s=>s.startsAt).filter(s=>s>firstTime).sort()[0],next=new Date(Date.parse(nextTime)+60000).toISOString();
- await clock(next);const late=await runScheduled(adapter,token,{clock:()=>next,fetcher:()=>{throw Error('Late forecast must not be called');}});eq(late.status,'prepared');
- const lateJob=(await status())[0].jobs.find(j=>j.id===late.jobId);eq((await act('official-v2-conditions',{fixtureId:lateJob.fixtureId})).weather.method,'historical');
+ await clock(next);let lateFetches=0;const late=await runScheduled(adapter,token,{clock:()=>next,fetcher:()=>{lateFetches++;throw Error('Late forecast must not be called');}});eq(late.status,'prepared');eq(lateFetches,0);
+ const lateJob=(await status())[0].jobs.find(j=>j.id===late.jobId);
+ const lateWeather=(await act('official-v2-conditions',{fixtureId:lateJob.fixtureId})).weather;
+ eq(lateWeather.method,'weekly-average');eq(lateWeather.fallbackCode,'preparation-missed');
+ eq((await inbox()).find(n=>n.id==='weather-fallback:'+lateJob.fixtureId).detail.weatherReason,'preparation-missed');
  // Pause blocks lease operations, and explicit retry is required for blocked/failed work.
  const pausedClaim=await claim();eq(pausedClaim.status,'claimed');
  await act('official-regular-runner-control',{planId,paused:true,reason:'Isolated pause test'});
@@ -204,7 +255,7 @@ try{
   if(autoCase)break;
   await clock(new Date(Date.parse(kickoff)+60000).toISOString());
   for(let attempts=0;attempts<30;attempts++){
-   const result=await runScheduled(autoLost,token,{clock:()=>new Date(Date.parse(kickoff)+60000).toISOString(),fetcher:async()=>{throw Error('Use retained historical weather');}});
+   const result=await runScheduled(autoLost,token,{clock:()=>new Date(Date.parse(kickoff)+60000).toISOString(),fetcher:async()=>{throw Error('Use the weekly fallback');}});
    if(result.status==='idle'||result.status==='complete')break;
    console.log(JSON.stringify({testKickoff:kickoff,status:result.status,phase:result.phase,code:(await status())[0].jobs.find(j=>j.id===result.jobId)?.code}));
    if(result.status==='accepted'){

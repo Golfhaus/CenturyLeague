@@ -785,3 +785,14 @@ h1, h2, h3, h4 { margin-top: 0; }
 @media(max-width:380px){.bracket-stage {grid-template-columns:1fr;}}
 
 @media(max-width:420px){.mobile-nav button{flex:1 1 auto;min-width:max-content;padding-inline:2px;font-size:11px;}}
+
+/* Read-only recorded foul evidence within the existing incident review. */
+.discipline-evidence { display:grid; gap:10px; margin:12px 0; padding:12px; border:1px solid var(--c-223649); border-radius:8px; min-width:0; overflow-wrap:anywhere; }
+.discipline-evidence h5,.discipline-evidence h6,.discipline-evidence p { margin:0; }
+.discipline-evidence h5 { font-size:1rem; }
+.discipline-evidence h6 { font-size:.9rem; }
+.discipline-foul { border-top:1px solid var(--c-223649); padding-top:10px; min-width:0; }
+.discipline-foul dl { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:6px 12px; margin:10px 0 0; }
+.discipline-foul dt { color:var(--c-9aafc2); font-size:.85rem; }
+.discipline-foul dd { margin:0; min-width:0; font-size:.9rem; }
+@media (max-width: 480px) { .discipline-foul dl { grid-template-columns:minmax(0,1fr); gap:2px; } .discipline-foul dd:not(:last-child) { margin-bottom:8px; } }

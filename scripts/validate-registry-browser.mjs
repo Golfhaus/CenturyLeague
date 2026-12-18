@@ -35,9 +35,25 @@ try{
  const profile=id=>({competition:{id,name:'Fixture competition '+id.toUpperCase(),category:'men',status:'active',pool:'century-men',seasonLabel:'Fixture season',seasonStart:'2026-12-01',formatId:id==='a'?'fixture-divisional':'fixture-tournament'},teams:Object.fromEntries((id==='a'?[...teams,...championship,...divisionTwo]:tournamentTeams).map(t=>[t.id,t.name])),season:id==='a'?season:null,bracket:id==='b'?bracket:null,fixtures:id==='a'?fixturesA:fixturesB});
  const match=(id,fixtureId)=>{const f=(id==='a'?fixturesA:fixturesB).find(f=>f.id===fixtureId&&f.status==='accepted');return f?{fixtureId:f.id,competitionId:id,matchDate:f.match_date,acceptedAt:f.accepted_at,scores:f.scores,winner:0,playingSeconds:3600,winningPlay:null,teams:f.teams,quarters:[],teamStats:[],players:[]}:null;};
  const recent=[['b',fixturesB[0]],['a',fixturesA[0]]].map(([id,f])=>({...f,competition_id:id,competitions:{name:'Fixture competition '+id.toUpperCase(),classification:'competitive',competition_category:'men'}}));
+ const disciplineCompetition='00000000-0000-4000-8000-000000000100',disciplineFixture='00000000-0000-4000-8000-000000000101';
+ const incidentFixture={id:disciplineFixture,roundId:'Round One',matchDate:'2026-12-01',seasonId:'fixture-season',teams,proposalId:'proposal-a',acceptedId:'result-a',scores:[100,75],status:'accepted',blocked:false,eligibilityChanged:false,eligibleCounts:[35,35],availability:[]};
+ const incidentCases=[
+  {id:'case-a',competitionId:disciplineCompetition,fixtureId:disciplineFixture,playerId:'p-one',name:'Fixture Defender',reason:'serious_foul_review',eventIds:[3],tariff:{reason:'Recent suspension',reviewRange:[2,3],priorWarnings:0,priorSuspensions:1}},
+  {id:'case-b',competitionId:disciplineCompetition,fixtureId:disciplineFixture,playerId:'p-two',name:'Fixture Carrier',reason:'serious_foul_review',eventIds:[5],tariff:null}
+ ];
+ const foulResult={id:disciplineFixture,status:'complete',scores:[100,75],config:{fieldLength:180},input:{teams},players:[{id:'p-one',name:'Fixture Defender',side:0},{id:'p-two',name:'Fixture Carrier',side:1}],events:[
+  {id:1,type:'score',data:{scores:[62,58]}},
+  {id:2,type:'carry',playerId:'p-two'},
+  {id:3,type:'foul',quarter:3,playingSeconds:1234,side:0,playerId:'p-one',otherPlayerId:'p-two',x:30,data:{serious:true,shortHanded:true,durationSeconds:300,scoreAllowed:true}},
+  {id:4,type:'carry',playerId:'p-one'},
+  {id:5,type:'foul',quarter:3,playingSeconds:1310,side:1,playerId:'p-two',otherPlayerId:'p-one',x:120,data:{serious:true,shortHanded:true,durationSeconds:300,scoreAllowed:true}},
+  {id:6,type:'score',data:{scores:[100,75]}}
+ ]};
+ const disciplineNotice={id:'notice-a',kind:'discipline',urgency:'urgent',occurred_at:'2026-12-01T23:00:00Z',title:'Fixture discipline referral',detail:{competitionId:disciplineCompetition,fixtureId:disciplineFixture,caseId:'case-a'}};
+
  async function run({width,mode,theme}){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
-  const calls=[],matchCalls=[],errors=[],unexpected=[];
+  const calls=[],matchCalls=[],errors=[],unexpected=[],disciplineCalls=[];
   await context.addInitScript(({session})=>{localStorage.setItem('sb-registry-qualification-auth-token',JSON.stringify(session));},{session});
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
@@ -57,7 +73,19 @@ try{
    else if(path.endsWith('/player_databases'))payload=[{database_key:'century-men',display_name:'Fixture men'},{database_key:'century-women',display_name:'Fixture women'}];
    else if(path.endsWith('/registry_player_directory_v1')){const rows=req.postDataJSON().p_pool==='century-women'?[fixturePlayer]:[];payload={clubs:[],rows,filteredCount:rows.length,populationCount:rows.length};}
    else if(path.endsWith('/registry_player_profile_v1')){const offset=req.postDataJSON().p_history_offset??0;payload={player:fixturePlayer,snapshots:[],checkpoints:[],transactions:fixtureTransactions.slice(offset,offset+100),historyOffset:offset,historyCounts:{snapshots:0,checkpoints:0,transactions:105}};}
-   else if(path.endsWith('/manage-matches'))payload=[];
+   else if(path.endsWith('/manage-matches')){
+     const body=req.postDataJSON();
+     if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
+     else if(body.action==='official-commissioner-push-config')payload={enabled:false};
+     else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
+     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1,fixtures:[incidentFixture],records:[],injuries:[],suspensions:[],incidents:incidentCases,reviews:[],audit:[],tournament:null};
+     else if(body.action==='official-proposal'){
+      disciplineCalls.push(body);
+      if(disciplineCalls.length===1)return route.fulfill({status:503,headers,body:JSON.stringify({error:'Synthetic temporary evidence read failure'})});
+      assert.equal(body.competitionId,disciplineCompetition);assert.equal(body.proposalId,'proposal-a');
+      payload={id:'proposal-a',fixtureId:disciplineFixture,result:foulResult};
+     }else payload=[];
+   }
    else {unexpected.push(path);return route.fulfill({status:404,headers,body:JSON.stringify({message:'Unregistered fixture route'})});}
    return route.fulfill({status:200,headers,body:JSON.stringify(payload)});
   });
@@ -158,6 +186,33 @@ try{
   if(width<=768){await nav.getByRole('button',{name:'More',exact:true}).click();const menu=page.getByRole('region',{name:'More navigation'});await menu.waitFor();assert.equal(await menu.getByRole('button',{name:'Coaches',exact:true}).count(),1);await page.keyboard.press('Escape');assert.equal(await menu.count(),0);}
   if(mode==='viewer'){assert.equal(await page.getByRole('button',{name:'Commissioner operations',exact:true}).count(),0);assert.equal(await page.getByLabel('Workspace',{exact:true}).count(),0);}
   else{assert.equal(await page.getByRole('button',{name:'Commissioner operations',exact:true}).count(),1);assert.equal(await page.getByLabel('Workspace',{exact:true}).locator('option').count(),3);}
+  if(mode==='commissioner'){
+   // Exercise the actual Inbox referral and dedicated disciplinary review; no decision is submitted.
+   if(width<=768)await nav.getByRole('button',{name:'More',exact:true}).click();
+   await page.getByRole('button',{name:'Commissioner Inbox',exact:true}).click();
+   await page.getByText('Fixture discipline referral',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Review action →',exact:true}).click();
+   const first=page.locator('[id="discipline-case-a"]'),second=page.locator('[id="discipline-case-b"]');
+   await first.getByRole('button',{name:'Retry incident details'}).waitFor();
+   await second.getByRole('button',{name:'Retry incident details'}).waitFor();
+   assert.equal(disciplineCalls.length,1,'Cases in the same fixture share one evidence read');
+   await first.getByRole('button',{name:'Retry incident details'}).click();
+   await first.getByText('Recorded match evidence',{exact:true}).waitFor();
+   await second.getByRole('button',{name:'Retry incident details'}).click();
+   await second.getByText('Recorded match evidence',{exact:true}).waitFor();
+   assert.equal(disciplineCalls.length,2,'Successful retry is shared by both incident reviews');
+   await first.getByText('Fixture Carrier (Fixture B) · ball carrier',{exact:true}).waitFor();
+   await first.getByText('Fixture A 62 – Fixture B 58',{exact:true}).waitFor();
+   await first.getByText('Q3 · 20:34 cumulative playing time',{exact:true}).waitFor();
+   await first.getByText('Offender’s defensive half · 30 m from own end',{exact:true}).waitFor();
+   await first.getByText('5:00 short-handed penalty assessed',{exact:true}).waitFor();
+   await first.getByText('Score allowed (advantage may apply)',{exact:true}).waitFor();
+   assert.ok((await first.innerText()).includes('Suggested suspension: 2–3 matches'));
+   assert.ok((await first.innerText()).includes('Recent warnings: 0; prior suspensions: 1'));
+   assert.equal(await first.getByRole('button',{name:'Record suspension'}).isDisabled(),true);
+   assert.equal(await first.getByRole('button',{name:'Dismiss incident'}).isDisabled(),true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Discipline detail overflow at '+width);
+  }else assert.equal(disciplineCalls.length,0);
   // Exercise both standings table shapes with the built Registry stylesheet.
   const standingsLayout=await page.evaluate(()=>{
    const names=['Erie City Rovers','Sporting Durham','Lancaster Red Rose CC'];
@@ -188,7 +243,7 @@ try{
   }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false,'Page overflow at '+width);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true,exhibitionsLabel:true,dashboardExactMatch:true,divisionAndStatusFilters:true,tournamentDivisionHidden:true});
+  sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true,exhibitionsLabel:true,dashboardExactMatch:true,divisionAndStatusFilters:true,tournamentDivisionHidden:true,disciplineEvidence:mode==='commissioner'?'qualified':'not requested'});
     }catch(e){console.error(JSON.stringify({width,mode,theme,errors,unexpected,calls,visibleText:(await page.locator('body').innerText()).slice(0,5000)}));throw e;}finally{await context.close();}
  }
  for(const config of [{width:320,mode:'viewer',theme:'dark'},{width:390,mode:'commissioner',theme:'light'},{width:768,mode:'viewer',theme:'light'},{width:1440,mode:'commissioner',theme:'dark'}])await run(config);

@@ -25,8 +25,8 @@ export type Database = {
   public: {
     Tables: {
       emergency_reviews: {
-        Row: { id: string; reviewer: string; reviewed_at: string; declaration: string; source_url: string; scope: string; fixtures: string; reason: string; disposition: 'no_action_required'; fingerprint: string }
-        Insert: { declaration: string; source_url: string; scope: string; fixtures: string; reason: string }
+        Row: { id: string; alert_id: string | null; reviewer: string; reviewed_at: string; declaration: string; source_url: string; scope: string; fixtures: string; reason: string; disposition: 'no_action_required'; fingerprint: string }
+        Insert: { alert_id?: string | null; declaration: string; source_url: string; scope: string; fixtures: string; reason: string }
         Update: never
         Relationships: []
       }
@@ -1443,6 +1443,10 @@ export type Database = {
       }
     }
     Views: {
+      pending_emergency_alerts: {
+        Row: { id: string; received_at: string; declaration: string; source_url: string; scope: string; fixtures: string }
+        Relationships: []
+      }
       competition_fixture_status: {
         Row: {
           accepted_at: string | null
@@ -1830,5 +1834,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
-

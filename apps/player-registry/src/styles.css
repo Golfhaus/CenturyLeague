@@ -567,6 +567,19 @@ h1, h2, h3, h4 { margin-top: 0; }
 .match-table-wrap { max-width:100%; }
 
 .commissioner-inbox {margin:0 0 1rem;padding:.8rem 1rem;border:1px solid var(--c-b9c7cf);border-radius:.6rem;background:rgba(127,127,127,.04)}
+.emergency-log { margin:1rem 0; overflow-wrap:anywhere; }
+.emergency-log article { margin:.75rem 0; padding:1rem; border:1px solid var(--c-334a60); border-radius:10px; background:var(--c-101c27); }
+.emergency-log h4 { margin:1rem 0 .4rem; }
+.emergency-log article h4 { margin-top:0; }
+.emergency-log a { color:var(--c-a8d8ff); }
+.emergency-log small { color:var(--c-9aafc2); }
+.emergency-log label { display:grid; gap:.4rem; }
+.emergency-log fieldset { min-width:0; margin:1rem 0; }
+.emergency-log input, .emergency-log textarea { width:100%; min-width:0; font:inherit; padding:.6rem; border:1px solid var(--c-334a60); border-radius:6px; color:inherit; background:var(--c-0b1118); }
+.emergency-log textarea { resize:vertical; }
+.emergency-log button { margin:.7rem 0; }
+.emergency-log button:not(.primary-button) { background:transparent; padding:0; color:var(--c-a8d8ff); text-decoration:underline; }
+
 .commissioner-inbox summary {cursor:pointer;font-weight:700}
 .inbox-notice {display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:.8rem 0;border-top:1px solid var(--c-b9c7cf)}
 .inbox-notice p {margin:.3rem 0}

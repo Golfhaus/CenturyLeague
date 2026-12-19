@@ -5,7 +5,7 @@ import {simulateVersioned,V2_SOURCE} from './manage-matches/v2/dispatch.ts';
 import {executeOperation} from './manage-matches/v2/operations.ts';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const runtime={node:process.version,v8:process.versions.v8,arch:process.arch,flags:process.execArgv};
-if(!runtime.flags.includes('--no-maglev')||!((runtime.node==='v24.22.1'&&runtime.v8==='13.6.233.17-node.58'&&runtime.arch==='arm64')||(runtime.node==='v24.22.3'&&runtime.v8==='13.6.233.17-node.63'&&runtime.arch==='x64')))throw Error('Unqualified Node runtime');
+if(!runtime.flags.includes('--no-maglev')||!((runtime.node==='v24.24.0'&&runtime.v8==='13.6.233.17-node.66'&&runtime.arch==='arm64')||(runtime.node==='v24.22.1'&&runtime.v8==='13.6.233.17-node.58'&&runtime.arch==='arm64')||(runtime.node==='v24.22.3'&&runtime.v8==='13.6.233.17-node.63'&&runtime.arch==='x64')))throw Error('Unqualified Node runtime');
 let request='';for await(const chunk of process.stdin){request+=chunk.toString();if(Buffer.byteLength(request)>32*1024*1024)throw Error('Compute request too large');}
 const q=JSON.parse(request);if(q.version!==1||q.source!==V2_SOURCE)throw Error('Unknown compute contract');
 let value;

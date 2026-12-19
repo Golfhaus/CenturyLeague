@@ -11,7 +11,7 @@ export type V2Execution={simulate(input:CompetitiveMatchInput):Promise<MatchResu
 export class V2TransportError extends Error { constructor(){super('Qualified v2 compute unavailable; retained work may be retried.');} }
 export const isolatedV2Execution:V2Execution={simulate:async input=>simulateVersioned(input),accept:async j=>executeOperation(j.state,j.command,j.actor,{result:j.result}).event};
 const sha=async (s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
-const qualified=(r:any)=>Array.isArray(r?.flags)&&r.flags.length===2&&r.flags[0]==='--no-maglev'&&r.flags[1]==='--experimental-transform-types'&&((r.node==='v24.22.1'&&r.v8==='13.6.233.17-node.58'&&r.arch==='arm64')||(r.node==='v24.22.3'&&r.v8==='13.6.233.17-node.63'&&r.arch==='x64'));
+const qualified=(r:any)=>Array.isArray(r?.flags)&&r.flags.length===2&&r.flags[0]==='--no-maglev'&&r.flags[1]==='--experimental-transform-types'&&((r.node==='v24.24.0'&&r.v8==='13.6.233.17-node.66'&&r.arch==='arm64')||(r.node==='v24.22.1'&&r.v8==='13.6.233.17-node.58'&&r.arch==='arm64')||(r.node==='v24.22.3'&&r.v8==='13.6.233.17-node.63'&&r.arch==='x64'));
 export type ComputeMetric={event:'v2_compute',kind:'simulate'|'accept',requestBytes:number,responseBytes:number,elapsedMs:number,ok:boolean};
 export function remoteV2Execution(endpoint:string|undefined,token:string|undefined,fetcher:typeof fetch=fetch,observe?:(metric:ComputeMetric)=>void):V2Execution{
  async function call(kind:'simulate'|'accept',payload:unknown){

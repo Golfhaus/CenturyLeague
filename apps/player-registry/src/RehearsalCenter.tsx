@@ -5,6 +5,8 @@ import type {Review} from './lib/match-api';
 import type {ReplayReport,CompetitiveMatchInput} from '@century-league/simulation-core';
 import {APPROVED_RECOVERY_POLICY} from '@century-league/simulation-core/competitive/policies';
 import MatchReview from './MatchReview';
+import DisciplineEvidence from './DisciplineEvidence';
+import type {EvidenceCache,IncidentCase} from './lib/discipline-evidence';
 import {ClubBadge} from './Brand';
 import {closurePresentation} from './lib/commissioner-workflow';
 import {officialControls} from './lib/registry-workspace';
@@ -22,7 +24,7 @@ type Detail={closureReadiness?:ClosureEvidence;disciplinePolicy?:string|null;dis
     slots:{code:string;matchDate:string;startsAt:string;stage:string;routes:string[];teamIds:(string|null)[];status:string}[]}|null;
   records:{teamId:string;name:string;played:number;wins:number;losses:number;pointsFor:number;pointsAgainst:number}[];
   injuries:{id:string;name:string;recoveredOn:string}[];suspensions:{id:string;name:string;remaining:number}[];
-  incidents:{id:string;competitionId?:string;fixtureId?:string;name:string;reason:string;eventIds:number[];tariff?:Tariff|null}[];reviews:{id:string;resultId:string;competitionId?:string|null}[];
+  incidents:(IncidentCase & {competitionId?:string;name:string;tariff?:Tariff|null})[];reviews:{id:string;resultId:string;competitionId?:string|null}[];
   audit:{id:string;at:string;actor?:string;operation:{type:string;reason?:string}}[]};
 export default function RehearsalCenter({mode='rehearsal', competition, onCompetitionChange,attentionTarget,formatStatus,onOfficialChange,surface='commissioner',onDiscipline}:{mode?:'rehearsal'|'official';competition?:string;onCompetitionChange?:(id:string)=>void;attentionTarget?:NoticeTarget;formatStatus?:FormatStatus;onOfficialChange?:()=>void;surface?:MatchSurface;onDiscipline?:(id:string)=>void}){
   const official=mode==='official',label=official?'competition':'rehearsal';
@@ -43,6 +45,7 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
   const [reason,setReason]=useState(''),[kind,setKind]=useState<'technical'|'administrative'>('administrative'),[bans,setBans]=useState<Record<string,number>>({});
   const [replacementOptions,setReplacementOptions]=useState<Team[]>([]),[replacementFirst,setReplacementFirst]=useState(''),[replacementSecond,setReplacementSecond]=useState('');
   const requests=useRef(new Map<string,string>());
+  const disciplineEvidence=useRef<EvidenceCache>(new Map());
   const reviewed=detail?.fixtures.find(f=>f.id===review?.fixtureId);
   function key(value:unknown){const k=JSON.stringify(value);if(!requests.current.has(k))requests.current.set(k,crypto.randomUUID());return requests.current.get(k)!;}
   async function loadList(){setList(await request({action:'rehearsal-list'}));}
@@ -53,6 +56,7 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
     return()=>{ignore=true;};
   },[mode]);
   useEffect(()=>{let ignore=false;setDetail(null);setReview(null);setConditions(null);setClosureReason('');setClosureConfirm(false);setReason('');setBans({});if(!selected)return;
+    disciplineEvidence.current.clear();
     request<Detail>({action:'rehearsal-detail',rehearsalId:selected}).then(d=>{if(!ignore)setDetail(d);}).catch(e=>{if(!ignore)setError(e.message);});return()=>{ignore=true;};
   },[selected,mode]);
   useEffect(()=>{let ignore=false;setTeams([]);setFirst('');setSecond('');if(!season)return;
@@ -128,7 +132,7 @@ export default function RehearsalCenter({mode='rehearsal', competition, onCompet
       {discipline&&<><div id="competition-discipline"/>
       {unscoped&&<p role="alert">Unscoped legacy cases are not actionable here. The qualified backend must provide their originating competition.</p>}
       {!incidents.length&&!pendingReviews.length&&!unscoped&&<p>No outstanding cases for this competition.</p>}
-      {incidents.map(c=><section id={'discipline-'+c.id} className="preview-panel" key={c.id}><h4>{c.name} · incident review</h4><p>{c.reason.replaceAll('_',' ')}. Source events: {c.eventIds.join(', ')}.</p>{c.tariff&&<p>{c.tariff.reason} {c.tariff.reviewRange&&<>Suggested suspension: {c.tariff.reviewRange[0]}–{c.tariff.reviewRange[1]} matches. </>}Recent warnings: {c.tariff.priorWarnings}; prior suspensions: {c.tariff.priorSuspensions}.</p>}<label>Ban length for {c.name}<input type="number" min={1} max={20} value={bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1)} disabled={busy} onChange={e=>setBans(v=>({...v,[c.id]:Number(e.target.value)}))}/></label><div className="generator-actions"><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1),reason}))}>Record suspension</button><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:0,reason}))}>Dismiss incident</button></div></section>)}
+      {incidents.map(c=><section id={'discipline-'+c.id} className="preview-panel" key={c.id}><h4>{c.name} · incident review</h4><p>{c.reason.replaceAll('_',' ')}. Source events: {c.eventIds.join(', ')}.</p><DisciplineEvidence incident={c} fixture={detail.fixtures.find(f=>f.id===c.fixtureId)} competition={selected} official={official} cache={disciplineEvidence.current}/>{c.tariff&&<p>{c.tariff.reason} {c.tariff.reviewRange&&<>Suggested suspension: {c.tariff.reviewRange[0]}–{c.tariff.reviewRange[1]} matches. </>}Recent warnings: {c.tariff.priorWarnings}; prior suspensions: {c.tariff.priorSuspensions}.</p>}<label>Ban length for {c.name}<input type="number" min={1} max={20} value={bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1)} disabled={busy} onChange={e=>setBans(v=>({...v,[c.id]:Number(e.target.value)}))}/></label><div className="generator-actions"><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:bans[c.id]??Math.max(1,c.tariff?.reviewRange?.[0]??1),reason}))}>Record suspension</button><button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'discipline',caseId:c.id,matches:0,reason}))}>Dismiss incident</button></div></section>)}
       {pendingReviews.map(r=><p key={r.id}>Affected match {r.resultId}. <button className="primary-button" disabled={busy||!reasonReady||detail.status==='closed'} onClick={()=>run(()=>operate({type:'resolve-review',reviewId:r.id,reason}))}>Uphold reviewed match</button></p>)}</>}
       <div className="generator-actions">{!official&&<button className="primary-button" disabled={busy||!reasonReady} onClick={()=>run(()=>operate({type:detail.status==='closed'?'reopen':'close',reason}))}>{detail.status==='closed'?`Reopen ${label}`:`Close ${label}`}</button>}
       {[...new Set(detail.fixtures.map(f=>f.roundId))].map(r=><button key={r} className="primary-button" disabled={busy} onClick={()=>run(async()=>{download(`century-${mode}-${selected}-${r.replaceAll(/[^a-zA-Z0-9-]/g,'_')}.json`,await request({action:'rehearsal-briefing',rehearsalId:selected,roundId:r}));setMessage('Briefing exported from active accepted results.');})}>Export {label} {r}</button>)}</div>

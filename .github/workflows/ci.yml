@@ -28,6 +28,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - run: node --experimental-transform-types scripts/validate-discipline-evidence.mjs
       - run: npm run verify:match-baseline
       - run: npm run validate:matches
       - run: npm run validate:competition

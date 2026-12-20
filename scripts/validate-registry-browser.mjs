@@ -55,6 +55,11 @@ try{
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
   const calls=[],matchCalls=[],errors=[],unexpected=[],disciplineCalls=[];
   await context.addInitScript(({session})=>{localStorage.setItem('sb-registry-qualification-auth-token',JSON.stringify(session));},{session});
+  const alert={id:'00000000-0000-4000-8000-000000000099',received_at:'2026-12-18T23:00:00Z',
+   declaration:'Synthetic Order 1',source_url:'https://example.gov/order',scope:'Test county through Dec 23',
+   fixtures:'Dec 22 19:00 ET, Fixture A at Fixture B, Test Park'};
+  const reviews=[];
+  let rejectRead=width===390;
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===host)return route.continue();
@@ -66,6 +71,15 @@ try{
    else if(path.endsWith('/registry_account_roles_v1'))payload=(mode==='viewer'?['viewer']:['viewer','commissioner','technical']).map(role=>({role}));
    else if(path.endsWith('/auth/v1/user'))payload=user;
    else if(path.endsWith('/registry_recent_competitive_results_v1'))payload=recent;
+   else if(path.endsWith('/pending_emergency_alerts') && req.method()==='GET'){
+    if(rejectRead){rejectRead=false;return route.fulfill({status:403,headers,body:'{}'});}
+    payload=reviews.length?[]:[alert];
+   }
+   else if(path.endsWith('/emergency_reviews') && req.method()==='GET')payload=reviews;
+   else if(path.endsWith('/emergency_reviews') && req.method()==='POST'){
+    reviews.push({...req.postDataJSON(),id:'receipt',reviewer:user.id,reviewed_at:alert.received_at});
+    return route.fulfill({status:201,headers,body:''});
+   }
    else if(path.endsWith('/registry_upcoming_fixtures_v1')||path.endsWith('/seasons'))payload=[];
    else if(path.endsWith('/registry_competition_catalog_v1'))payload=catalog;
    else if(path.endsWith('/registry_competition_profile_v1'))payload=profile(req.postDataJSON().p_competition);
@@ -97,6 +111,33 @@ try{
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   assert.equal(await page.locator('.competition-selector').count(),0);
   assert.equal(calls.filter(x=>/\/players$|\/league_state$|\/generator_versions$/.test(x)).length,0);
+  if(mode==='commissioner'){
+   const inbox=page.locator('.commissioner-inbox > details');
+   await inbox.waitFor();
+   if(!await inbox.evaluate(el=>el.open))await inbox.locator(':scope > summary').click();
+   await page.getByText('Emergency review log',{exact:true}).click();
+   const log=page.locator('.emergency-log');
+   if(width===390){
+    await log.getByRole('alert').waitFor();
+    await log.getByText('Refresh declarations and history').click();
+   }
+   await log.getByText(alert.fixtures).waitFor();
+   assert.equal(await log.locator('a').getAttribute('href'),alert.source_url);
+   assert.equal(reviews.length,0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   if(width===390)await log.getByLabel('Optional review note').fill('Reviewed in test');
+   await log.getByRole('button',{name:'No Action Required',exact:true}).click();
+   await log.getByText('No declarations awaiting review in the Registry.').waitFor();
+   await log.getByText('Reviewed — No Action Required',{exact:true}).filter({visible:true}).waitFor();
+   assert.equal(reviews.length,1);
+   assert.equal(reviews[0].alert_id,alert.id);
+   for(const key of ['declaration','source_url','scope','fixtures'])assert.equal(reviews[0][key],alert[key]);
+   if(width===390)assert.equal(reviews[0].reason,'Reviewed in test');
+   await log.locator(':scope > summary').click();
+  }else{
+   assert.equal(await page.locator('.emergency-log').count(),0);
+   assert.equal(calls.some(path=>/emergency_(reviews|alerts)$/.test(path)),false);
+  }
   // The new name must appear in both navigation variants and the section heading.
   if(width<=768){
    const navigationFits=await nav.evaluate(el=>{

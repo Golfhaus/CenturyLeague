@@ -34,6 +34,7 @@ try{
    case when week=1 then case hr when 12 then 350 else 10 end else case hr when 12 then 170 else 190 end end
   from public.venue_versions v cross join generate_series(1,53) week cross join generate_series(12,13) hr;`);
  await db.exec(await fs.readFile('supabase/migrations/20261214010000_weekly_venue_weather_fallback_v1.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/migrations/20261220013000_regular_v2_readiness.sql','utf8'));
  eq((await db.query('select count(*)::int n from private.v2_weather_weekly_profiles_v1')).rows[0].n,954);
  eq((await db.query("select distinct (raw->>'windFromDegrees')::float8 direction from private.v2_weather_weekly_profiles_v1 where venue_week=1")).rows,[{direction:0}]);
  eq((await db.query("select private.v2_weather_week_v1('2026-12-31') w")).rows[0].w,53);
@@ -99,6 +100,100 @@ try{
  await db.exec('set role service_role');eq((await claim()).status,'paused');
  await db.exec('reset role;update private.regular_v2_control set enabled=true where plan_id=(select plan_id from private.regular_v2_control);set role service_role');
  await clock(at(-31));eq((await claim()).status,'idle');eq((await status())[0].jobs.length,100);eq((await status())[0].jobs.filter(j=>j.phase==='weather').length,50);
+ // Deterministic readiness fault injection, in one rollback-only isolated transaction.
+ // Synthetic event rows test the journal projection without changing engine seeds or playing a fixture.
+ await db.exec('reset role;begin;alter table private.competition_operation_events_candidate disable trigger user;set role service_role');
+ const readinessFixture=first[0].id,unrelatedFixture=first[1].id;
+ const ready=async(f=readinessFixture)=>(await db.query('select private.regular_v2_preflight_v1($1) result',[f])).rows[0].result;
+ const journal=async(f=readinessFixture)=>(await db.query('select private.regular_v2_journal_readiness_v1($1) result',[f])).rows[0].result;
+ const preflightNotices=async()=> (await act('official-commissioner-inbox')).filter(n=>n.id.startsWith('preflight:'));
+ const roster=teams.find(t=>t.id===first[0].homeTeamId).players, otherRoster=teams.find(t=>t.id===first[1].homeTeamId).players;
+ const [p1,p2]=roster, sourceId=id(), case1=sourceId+':discipline:'+p1.id, case2=sourceId+':discipline:'+p2.id;
+ let rr=1000;
+ const inject=async(operation,accepted=null)=>{
+  const eid=accepted?.id??id(),revision=++rr;
+  await db.query('insert into private.competition_operation_events_candidate(stream_id,id,revision,actor_id,payload,previous_sha256,event_sha256) values($1,$2,$3,$4,$5,$6,$6)',
+   [stream,eid,revision,actor.id,JSON.stringify({id:eid,revision,actor:actor.id,operation,...(accepted?{accepted:{...accepted,sequence:revision}}:{})}),hash]);
+  return eid;
+ };
+ const makeAccepted=(id,playerIds,discipline=[],injuries=[])=>({id,fixtureId:id,competitionId:old,matchDate:'2025-12-01',playerIds,discipline,injuries,suspensionService:[],voidedBy:null,replaces:null});
+ await inject({type:'accept'},makeAccepted(sourceId,[p1.id,p2.id],[{id:case1,playerId:p1.id,reason:'serious_foul_review'},{id:case2,playerId:p2.id,reason:'serious_foul_review'}]));
+ eq((await journal()).cases.map(x=>x.id).sort(),[case1,case2].sort());eq((await journal(unrelatedFixture)).cases,[]);
+ eq((await preflightNotices()).length,0);
+ await clock(at(-30));
+ const readinessWarning=(await preflightNotices()).find(n=>n.detail.fixtureId===readinessFixture);
+ assert(readinessWarning);eq(readinessWarning.urgency,'urgent');eq(readinessWarning.detail.cases.length,2);
+ eq((await preflightNotices()).some(n=>n.detail.fixtureId===unrelatedFixture),false);
+ await db.exec('savepoint missing_job;reset role');
+ await db.query("delete from private.regular_v2_jobs where fixture_id=$1 and phase='weather'",[unrelatedFixture]);
+ await db.exec('set role service_role');
+ assert((await preflightNotices()).some(n=>n.detail.fixtureId===unrelatedFixture&&n.detail.status.includes('Scheduled runner job missing')));
+ await db.exec('rollback to missing_job');
+ eq((await preflightNotices()).find(n=>n.detail.fixtureId===readinessFixture).id,readinessWarning.id);
+ // Pin normal archived weather; preflight must neither block this phase nor stage a match.
+ await prepareOfficialWeather(adapter,actor,readinessFixture,{clock:()=>at(-30),fetcher:async()=>{throw Error('Controlled forecast unavailable');}});
+ const weatherHash=(await db.query('select sha256 from private.official_v2_weather_pins where fixture_id=$1',[readinessFixture])).rows[0].sha256;
+ const retained=(await db.query("select id,command_id,attempts from private.regular_v2_jobs where fixture_id=$1 and phase='match'",[readinessFixture])).rows[0];
+ await clock(at(0));
+ await db.query("update private.regular_v2_jobs set status='running',attempts=1 where id=$1",[retained.id]);
+ await db.query("update private.regular_v2_jobs set status='blocked',last_code='commissioner_review' where id=$1",[retained.id]);
+ eq((await db.query("select detail->'cases' cases from private.regular_v2_audit where job_id=$1 and action='discipline-blocked'",[retained.id])).rows[0].cases.length,2);
+ const recover=()=>db.query('select private.regular_v2_requeue_discipline_v1($1)',[planId]);
+ const savedStatus=async()=>(await db.query('select status,last_code,command_id,attempts from private.regular_v2_jobs where id=$1',[retained.id])).rows[0];
+ await recover();eq((await savedStatus()).status,'blocked');
+ // Unrelated adjudication and partial clearance do not requeue.
+ await inject({type:'discipline',caseId:'other-case',matches:1});
+ await inject({type:'discipline',caseId:case1,matches:1});
+ await recover();eq((await savedStatus()).status,'blocked');eq((await journal()).cases.map(x=>x.id),[case2]);
+ await inject({type:'discipline',caseId:case2,matches:0});
+ eq((await journal()).cases,[]);eq((await journal()).eligibleCounts,[34,35]);
+ // A separate pause/emergency wins even after all recorded discipline decisions exist.
+ await db.query('update private.regular_v2_control set paused=true where plan_id=$1',[planId]);
+ assert((await ready()).blockers.includes('Match runner disabled or paused'));await recover();eq((await savedStatus()).status,'blocked');
+ await db.query('update private.regular_v2_control set paused=false where plan_id=$1',[planId]);
+ await db.exec('savepoint separate_emergency');
+ await db.query('insert into private.regular_emergency_events_v1(plan_id,root_fixture_id,actor_id,held,evidence) values($1,$2,$3,true,$4)',[planId,readinessFixture,actor.id,'Controlled test emergency declaration']);
+ assert((await ready()).blockers.includes('Declared emergency hold'));await recover();eq((await savedStatus()).status,'blocked');
+ await db.exec('rollback to separate_emergency');
+ // A correction review independent of discipline also prevents recovery.
+ await db.exec('savepoint separate_review');
+ const corrected=id(), affected=id();
+ await inject({type:'accept'},makeAccepted(corrected,[p1.id]));
+ await inject({type:'accept'},makeAccepted(affected,[p1.id]));
+ await inject({type:'correct',resultId:corrected,kind:'technical'});
+ assert((await ready()).blockers.includes('Affected match correction review required'));await recover();eq((await savedStatus()).status,'blocked');
+ await db.exec('rollback to separate_review');
+ // Too few eligible players and unknown/failed weather are separately visible.
+ await db.exec('savepoint separate_injury');
+ await inject({type:'accept'},makeAccepted(id(),roster.map(p=>p.id),[],roster.slice(0,23).map(p=>({id:'injury:'+p.id,playerId:p.id,startsOn:'2025-12-01',recoveredOn:'2025-12-31'}))));
+ assert((await ready()).blockers.includes('Fewer than 15 eligible players on a participating team'));await recover();eq((await savedStatus()).status,'blocked');
+ await db.exec('rollback to separate_injury');
+ eq((await ready()).blockers,[]);
+ await db.query('select private.refresh_regular_v2_jobs_v1($1)',[planId]);
+ eq(await savedStatus(),{status:'queued',last_code:'discipline_cleared',command_id:retained.command_id,attempts:1});
+ eq((await db.query('select sha256 from private.official_v2_weather_pins where fixture_id=$1',[readinessFixture])).rows[0].sha256,weatherHash);
+ eq((await preflightNotices()).some(n=>n.detail.fixtureId===readinessFixture),false);
+ await recover();eq((await db.query("select count(*)::int n from private.regular_v2_audit where job_id=$1 and action='discipline-auto-requeue'",[retained.id])).rows[0].n,1);
+ // Generic non-discipline and unrelated fatal failure never receive automatic retries.
+ const otherJob=(await db.query("select id from private.regular_v2_jobs where fixture_id=$1 and phase='match'",[unrelatedFixture])).rows[0].id;
+ await db.query("update private.regular_v2_jobs set status='blocked',last_code='commissioner_review' where id=$1",[otherJob]);
+ await recover();eq((await db.query('select status from private.regular_v2_jobs where id=$1',[otherJob])).rows[0].status,'blocked');
+ await db.query("update private.regular_v2_jobs set status='failed',last_code='insufficient_eligible' where id=$1",[otherJob]);
+ await recover();eq((await db.query('select status from private.regular_v2_jobs where id=$1',[otherJob])).rows[0].status,'failed');
+ assert((await preflightNotices()).some(n=>n.detail.fixtureId===unrelatedFixture&&n.detail.status.includes('Weather preparation incomplete')));
+ // No browser role receives private helper execution permission.
+ for(const role of ['anon','authenticated'])eq((await db.query("select has_function_privilege($1,'private.regular_v2_preflight_v1(uuid)','execute') allowed",[role])).rows[0].allowed,false);
+ await db.exec('reset role;rollback;set role service_role');await clock(at(-31));
+ // Immediate reversal restores the exact original refresh and Inbox wrapper without removing jobs.
+ await db.exec('reset role;begin');
+ const originalJobs=(await db.query('select count(*)::int n from private.regular_v2_jobs')).rows[0].n;
+ await db.exec(await fs.readFile('scripts/rollback/regular-v2-readiness.sql','utf8'));
+ eq((await db.query("select to_regprocedure('private.regular_v2_preflight_v1(uuid)') name")).rows[0].name,null);
+ eq((await db.query("select count(*)::int n from private.regular_v2_jobs")).rows[0].n,originalJobs);
+ await db.exec('set role service_role');
+ eq((await preflightNotices()).length,0);
+ await db.exec('reset role;rollback;set role service_role');
+ console.log(JSON.stringify({readinessFaultInjection:true,partialClearanceHeld:true,automaticRequeueOnce:true,preflightWindow:true,unrelatedAndIndependentBlockersHeld:true}));
  const holdFixture=first[1].id, holdJob=(await status())[0].jobs.find(j=>j.fixtureId===holdFixture&&j.phase==='match');const hold=held=>act('official-regular-emergency-hold',{planId,fixtureId:holdFixture,held,evidence:'Fictional test authority declaration or explicit clearance, source example.'});eq((await hold(true)).held,true);eq((await hold(true)).added,false);const inbox=()=>act('official-commissioner-inbox');eq((await db.query("select provolatile from pg_proc where oid='public.commissioner_inbox_v1(uuid)'::regprocedure")).rows[0].provolatile,'v');const heldNotice=(await inbox()).find(n=>n.kind==='emergency');eq(heldNotice.urgency,'urgent');eq((await inbox()).filter(n=>n.kind==='emergency').length,1);eq((await act('official-commissioner-ack',{noticeId:heldNotice.id})).added,true);eq((await act('official-commissioner-ack',{noticeId:heldNotice.id})).added,false);eq((await inbox()).some(n=>n.id===heldNotice.id),false);eq((await status())[0].jobs.filter(j=>j.fixtureId===holdFixture).map(j=>j.status),['blocked','blocked']);await fail(()=>act('official-regular-runner-retry',{planId,jobId:holdJob.id,reason:'Should not override emergency'}),/Declared emergency/);eq((await hold(false)).held,false);eq((await status())[0].jobs.filter(j=>j.fixtureId===holdFixture).map(j=>j.status),['queued','queued']);await db.exec('begin');await db.query("update private.regular_v2_jobs set status='failed',last_code='insufficient_eligible' where id=$1",[holdJob.id]);const failedNotice=(await inbox()).find(n=>n.kind==='eligibility');eq(failedNotice.urgency,'urgent');eq((await inbox()).find(n=>n.kind==='eligibility').id,failedNotice.id);eq((await act('official-commissioner-ack',{noticeId:failedNotice.id})).added,true);await db.query("update private.regular_v2_jobs set max_attempts=max_attempts+3 where id=$1",[holdJob.id]);assert.notEqual((await inbox()).find(n=>n.kind==='eligibility').id,failedNotice.id);checks++;await db.exec('rollback');
  // Rollback-only hold fault injection: already-claimed job fencing and post-kickoff release denial.
  await db.exec('begin');await clock(at(-30));const heldLease=await claim();const holdActive=held=>act('official-regular-emergency-hold',{planId,fixtureId:heldLease.fixtureId,held,evidence:'Test declaration from fictional authority, location and source.'});eq((await holdActive(true)).held,true);await db.exec('savepoint held_fence');await fail(()=>fenced(heldLease,'v2_fixture_context_v1',{p_fixture:heldLease.fixtureId}),/lease expired/);await db.exec('rollback to held_fence');await db.exec('savepoint held_pin');await fail(()=>db.query("insert into private.official_v2_condition_pins(fixture_id,payload,sha256) values($1,'{}',encode(sha256(convert_to('{}','UTF8')),'hex'))",[heldLease.fixtureId]),/Declared emergency/);await db.exec('rollback to held_pin');await clock(at(0));await db.exec('savepoint held_clear');await fail(()=>holdActive(false),/Original kickoff passed/);await db.exec('rollback to held_clear');eq((await status())[0].jobs.find(j=>j.fixtureId===heldLease.fixtureId).emergencyHeld,true);await db.exec('rollback');await clock(at(-31));

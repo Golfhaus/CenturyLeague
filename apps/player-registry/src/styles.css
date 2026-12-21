@@ -721,6 +721,8 @@ h1, h2, h3, h4 { margin-top: 0; }
 .profile-history-table {border-collapse:collapse;width:100%;min-width:580px;font-size:13px;}
 .profile-history-table th,.profile-history-table td {padding:10px;text-align:left;border-bottom:1px solid var(--c-223649);}
 .profile-history-table thead {background:var(--c-0e1721);color:var(--c-9fc8ea);}
+.player-profile .profile-history-table .club-identity {width:max-content;max-width:none;}
+.player-profile .profile-history-table .club-identity > span:last-child {white-space:nowrap;overflow-wrap:normal;}
 .profile-empty {padding:24px 12px;text-align:center;color:var(--c-8fa1b2);border:1px dashed var(--c-334a60);border-radius:10px;}
 .profile-timeline {display:grid;gap:8px;}
 .profile-timeline article {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:center;padding:12px;border:1px solid var(--c-223649);border-radius:10px;}
@@ -809,3 +811,13 @@ h1, h2, h3, h4 { margin-top: 0; }
 .discipline-foul dt { color:var(--c-9aafc2); font-size:.85rem; }
 .discipline-foul dd { margin:0; min-width:0; font-size:.9rem; }
 @media (max-width: 480px) { .discipline-foul dl { grid-template-columns:minmax(0,1fr); gap:2px; } .discipline-foul dd:not(:last-child) { margin-bottom:8px; } }
+
+.active-summary {padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--c-334a60);}
+.active-summary .profile-tabs {border:0;padding:0;gap:2px;}
+.active-summary .profile-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.active-summary .profile-stat {overflow-wrap:anywhere;}
+.club-leagues {font-size:14px;overflow-wrap:anywhere;margin:6px 0;}
+@media(max-width:480px){
+  .active-summary .profile-stat {padding:8px;font-size:12px;}
+  .active-summary .profile-stat strong {font-size:20px;}
+}

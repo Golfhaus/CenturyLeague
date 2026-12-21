@@ -1,3 +1,4 @@
+import ActivePlayers from './ActivePlayers';
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from './lib/supabase';
 import {ClubBadge,PortraitPlaceholder} from './Brand';
@@ -38,7 +39,7 @@ export default function PlayerDatabase({initialStatus='active',database:controll
  }catch(e){setExportError(e instanceof Error?e.message:'Export unavailable');}finally{setExporting(false);}}
  if(isProfile&&selected)return <PlayerProfile key={selected.pool+':'+selected.id} pool={selected.pool} playerId={selected.id} onBack={()=>{setSelected(null);}} onOpenClub={onOpenClub?id=>onOpenClub(id,selected.id,selected.pool):undefined}/>;
  const total=data?.filteredCount??0,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));const f=filtersForPool;
- return <section ref={sectionRef} className="database-panel player-directory" aria-label="Player directory"><div className="database-toolbar"><div><p className="eyebrow">Player populations</p><h3>Player directory</h3><p role="status">{loading?'Loading players…':data?total.toLocaleString()+' of '+data.populationCount.toLocaleString()+' players':'Directory unavailable'}</p></div><button onClick={()=>void exportCsv()} disabled={loading||exporting||!data||!total||query.trim()!==f.query.trim()}>{exporting?'Exporting…':'Export filtered CSV'}</button></div>
+ return <section ref={sectionRef} className="database-panel player-directory" aria-label="Player directory"><ActivePlayers/><div className="database-toolbar"><div><p className="eyebrow">Player populations</p><h3>Player directory</h3><p role="status">{loading?'Loading players…':data?total.toLocaleString()+' of '+data.populationCount.toLocaleString()+' players':'Directory unavailable'}</p></div><button onClick={()=>void exportCsv()} disabled={loading||exporting||!data||!total||query.trim()!==f.query.trim()}>{exporting?'Exporting…':'Export filtered CSV'}</button></div>
  <div className="filter-grid directory-filters">
  <label>Search name<input type="search" maxLength={120} value={query} placeholder="Player name" onChange={e=>setQuery(e.target.value)}/></label>
  <label>Player database<select aria-label="Player database" value={database} onChange={e=>setDatabase(e.target.value)}>{!catalog.some(d=>d.database_key===database)&&<option value={database}>{database}</option>}{catalog.map(d=><option key={d.database_key} value={d.database_key}>{d.display_name}</option>)}</select></label>

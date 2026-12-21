@@ -10,11 +10,12 @@ import {createRandom} from '../generate-players/simulation/random.ts';
 import {ATTRIBUTE_KEYS} from '../generate-players/simulation/types.ts';
 import type {Ratings,CompetitionCategory} from '../generate-players/simulation/types.ts';
 import {assessPopulation} from './population-calendar.ts';
+import {reserveFloor} from './movement-calendar.ts';
 export const TRANSITION_VERSION='century-season-transition-v1';
 export const ROSTER_SIZE=35;
 export type Player={id:string;firstName:string;lastName:string;dateOfBirth:string;ratings:Ratings;profile:DevelopmentProfile;teamId:string|null;status:'active'|'retired'|'exited_pool';peakOverall:number;unsignedMonths:number;previouslyRostered:boolean;monthsSinceRelease:number|null;twelveMonthOverallTrend:number;recentPerformance?:number;entryClass?:string;availableOn?:string;generated?:unknown};
 export type Club={id:string;name:string;coachId:string;coachName:string;tactics:Record<string,number>};
-export type Input={calendarDevelopment?:boolean;poolKey:string;leagueKey:string;category:CompetitionCategory;outgoingMonth:string;nextStart:string;lastMatch:string;founding:boolean;seed:string;clubs:Club[];placements:string[][];players:Player[];reservedNames:string[];targetFreeAgents:number};
+export type Input={firstMatchday?:string;otherSignedIds?:string[];otherAvailableIds?:string[];calendarDevelopment?:boolean;poolKey:string;leagueKey:string;category:CompetitionCategory;outgoingMonth:string;nextStart:string;lastMatch:string;founding:boolean;seed:string;clubs:Club[];placements:string[][];players:Player[];reservedNames:string[];targetFreeAgents:number};
 // Experimental recruitment policy, separate from frozen v1 receipts and lifecycle randomness.
 export type RecruitmentEvidence={clubId:string;usage:number;performance:number};
 export type ClubRecruitmentContext={relativeFinish:number;movement:"promoted"|"relegated"|"unchanged";roleNeed:Record<string,number>};
@@ -137,16 +138,32 @@ function exchanges(players:Player[],clubs:Club[],day:string,evaluator:Evaluator)
  return transactions;
 }
 async function uuid(seed:string){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(seed))).slice(0,16);b[6]=(b[6]&15)|128;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
+// The rehearsal drains the iterator. A daily worker must stop at the current date.
 export async function calculateTransition(input:Input,policy?:RecruitmentPolicy){
+ const steps=transitionSteps(input,policy);
+ let result=await steps.next();
+ while(!result.done) result=await steps.next();
+ return result.value;
+}
+export async function* transitionSteps(input:Input,policy?:RecruitmentPolicy){
  if(policy){check([policy.freeAgentMargin,policy.exchangeMargin,policy.continuityBase,policy.continuityUsage,policy.performanceWeight,policy.successWeight,policy.changeFriction].every(x=>Number.isFinite(x)&&x>=0)&&policy.exchangeMargin>policy.freeAgentMargin,'Invalid recruitment policy');check(Object.values(policy.evidence).every(e=>Number.isFinite(e.usage)&&e.usage>=0&&e.usage<=1&&Number.isFinite(e.performance)&&Math.abs(e.performance)<=1),'Invalid recruitment evidence');if(policy.context){check(input.clubs.every(c=>{const x=policy.context![c.id];return x&&Number.isFinite(x.relativeFinish)&&x.relativeFinish>=0&&x.relativeFinish<=1&&['promoted','relegated','unchanged'].includes(x.movement)&&['defensive','central','attacking'].every(r=>Number.isFinite(x.roleNeed[r])&&x.roleNeed[r]>=0&&x.roleNeed[r]<=1);})&&Object.keys(policy.context).length===input.clubs.length,'Invalid recruitment context');}}
  const evaluator=recruitmentEvaluator(input,policy);
- const {poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,seed,targetFreeAgents}=input;
+ const {poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,seed}=input;
+ // Historical receipts use the original month boundary. New previews supply an approved fixture date.
+ const revised=!founding && input.firstMatchday!==undefined;
+ const end=revised?date(input.firstMatchday!):nextStart;
+ if(revised) check(end>=nextStart && end.slice(0,7)===nextStart.slice(0,7),'Invalid opening fixture');
+ const localIds=new Set(input.players.map(p=>p.id));
+ const otherSigned=new Set((input.otherSignedIds??[]).filter(id=>!localIds.has(id)));
+ const otherAvailable=new Set((input.otherAvailableIds??[]).filter(id=>!localIds.has(id)&&!otherSigned.has(id)));
+ const minimum=reserveFloor(input.clubs.length*ROSTER_SIZE+otherSigned.size);
+ const targetFreeAgents=revised?minimum:input.targetFreeAgents;
  check(poolKey&&leagueKey&&seed&&['men','women'].includes(category),'Invalid transition scope');
  date(outgoingMonth+'-01');date(nextStart);date(lastMatch);
  const expectedNext=new Date(outgoingMonth+'-01T00:00:00Z');expectedNext.setUTCMonth(expectedNext.getUTCMonth()+1);
  check(nextStart===expectedNext.toISOString().slice(0,10),'Next season must be the next calendar month');
- check(founding?outgoingMonth==='2026-11'&&poolKey==='century-men'&&category==='men':lastMatch.startsWith(outgoingMonth)&&dayAfter(lastMatch)<nextStart,'Invalid transition dates');
- check(Number.isSafeInteger(targetFreeAgents)&&targetFreeAgents>0&&targetFreeAgents<=2000,'Invalid pool target');
+ check(founding?outgoingMonth==='2026-11'&&poolKey==='century-men'&&category==='men':lastMatch.startsWith(outgoingMonth)&&dayAfter(lastMatch)<end,'Invalid transition dates');
+ check(Number.isSafeInteger(targetFreeAgents)&&targetFreeAgents>0&&(revised||targetFreeAgents<=2000),'Invalid pool target');
  const clubs=structuredClone(input.clubs).sort(byId),players=structuredClone(input.players).sort(byId),clubIds=clubs.map(c=>c.id);
  check(clubs.length>0&&new Set(clubIds).size===clubs.length&&new Set(clubs.map(c=>c.coachId)).size===clubs.length,'Invalid club/coach set');
  check(new Set(players.map(p=>p.id)).size===players.length&&players.every(p=>active(p)&&(!p.teamId||clubIds.includes(p.teamId))&&ATTRIBUTE_KEYS.every(k=>Number.isFinite(p.ratings[k])&&p.ratings[k]>=1&&p.ratings[k]<=20)),'Invalid active player population');
@@ -156,6 +173,13 @@ export async function calculateTransition(input:Input,policy?:RecruitmentPolicy)
  const priority=founding?[]:initialPriority(input.placements,seed),initial=[...priority],transactions:Transaction[]=[],development=[],attrition=[],rounds=[];
  const start=founding?null:dayAfter(lastMatch),effective=start??nextStart;
  const calendarResults=input.calendarDevelopment?new Map(assessPopulation(poolKey,nextStart,players).map(p=>[p.playerId,p])):null;
+ const retiring=new Set<string>();
+ const checkpoint=()=>{
+  for(const p of players) if(retiring.has(p.id)){
+   transactions.push({day:nextStart,kind:'retirement',playerId:p.id,from:p.teamId,to:null});
+   p.status='retired';p.teamId=null;
+  }
+ };
  for(const p of players){const age=ageYearsOnDate(p.dateOfBirth,outgoingMonth+'-01'),before=calculateRoleRatings(p.ratings).overallRating;
   const calendarResult=calendarResults?.get(p.id);
   const result=calendarResult?{ratings:calendarResult.ratings,overallRating:calendarResult.overallAfter,breakoutAttributes:calendarResult.breakoutAttributes}:advanceRatingsOneSeason(p.ratings,age,p.profile,seed+':development:'+p.id);
@@ -164,32 +188,41 @@ export async function calculateTransition(input:Input,policy?:RecruitmentPolicy)
   const probability=founding?0:retirementProbability({ageYears:nextAge,peakOverall:p.peakOverall,currentOverall:result.overallRating,longevity:p.profile.longevity,recovery:p.ratings.recovery,retirementTendency:p.profile.retirementTendency});
   const retired=!founding&&shouldRetire(probability,seed+':retirement:'+p.id);
   development.push({playerId:p.id,ageYears:nextAge,probability,retired,overallBefore:before,overallAfter:result.overallRating,breakoutAttributes:result.breakoutAttributes});
-  if(retired){transactions.push({day:effective,kind:'retirement',playerId:p.id,from:p.teamId,to:null});p.status='retired';p.teamId=null;}
+  if(retired&&revised) retiring.add(p.id);
+  else if(retired){transactions.push({day:effective,kind:'retirement',playerId:p.id,from:p.teamId,to:null});p.status='retired';p.teamId=null;}
   else if(!p.teamId){p.unsignedMonths++;if(p.monthsSinceRelease!==null)p.monthsSinceRelease++;}
  }
  const month=Number(outgoingMonth.slice(5)),quarterly=!founding&&isEntryWindowTriggerMonth(month);
  let entryClass:string|null=null,entryCount=0;
- if(quarterly){
-  const unsigned=players.filter(p=>active(p)&&!p.teamId),percentiles=marketPercentiles(unsigned.map(p=>({id:p.id,overallRating:calculateRoleRatings(p.ratings).overallRating})));
-  for(const p of unsigned){const args={ageYears:ageYearsOnDate(p.dateOfBirth,nextStart),unsignedMonths:p.unsignedMonths,marketPercentile:percentiles.get(p.id)!,twelveMonthOverallTrend:p.twelveMonthOverallTrend,previouslyRostered:p.previouslyRostered,monthsSinceRelease:p.monthsSinceRelease,careerPersistence:p.profile.careerPersistence,freeAgentCount:unsigned.length,targetFreeAgentCount:targetFreeAgents};
+ if(quarterly||revised){
+  const unsigned=players.filter(p=>active(p)&&!p.teamId&&!retiring.has(p.id)),percentiles=marketPercentiles(unsigned.map(p=>({id:p.id,overallRating:calculateRoleRatings(p.ratings).overallRating})));
+  if(quarterly) for(const p of unsigned){const args={ageYears:ageYearsOnDate(p.dateOfBirth,nextStart),unsignedMonths:p.unsignedMonths,marketPercentile:percentiles.get(p.id)!,twelveMonthOverallTrend:p.twelveMonthOverallTrend,previouslyRostered:p.previouslyRostered,monthsSinceRelease:p.monthsSinceRelease,careerPersistence:p.profile.careerPersistence,freeAgentCount:unsigned.length+(revised?otherAvailable.size:0),targetFreeAgentCount:targetFreeAgents};
    const result=evaluateUnsignedPoolExit(args,seed+':attrition:'+p.id);attrition.push({playerId:p.id,...args,...result});if(result.exited){p.status='exited_pool';transactions.push({day:effective,kind:'pool-exit',playerId:p.id,from:null,to:null});}
   }
   const monthName=(d:string)=>new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
   entryClass=monthName(outgoingMonth+'-01')+'–'+monthName(nextStart)+' '+nextStart.slice(0,4)+' Entry Class';
-  entryCount=Math.max(0,clubs.length*ROSTER_SIZE+targetFreeAgents-players.filter(active).length);
-  if(entryCount){const names=new Set([...input.reservedNames,...players.filter(active).map(p=>normalizeFullName(p.firstName,p.lastName))]);const batch=generatePlayerBatch({seed:seed+':entry',competitionCategory:category,count:entryCount,seasonStart:nextStart,entryType:'entry_window',entryClassLabel:entryClass,reservedFullNames:[...names]});
-   for(let i=0;i<batch.players.length;i++){const p=batch.players[i];p.ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(p.ratings[k]*10000)/10000])) as Ratings;const role=calculateRoleRatings(p.ratings);p.roleRatings={defensive:role.defensiveRating,central:role.centralRating,attacking:role.attackingRating,overall:role.overallRating,bestRole:role.bestRole};players.push({id:await uuid(seed+':entry-id:'+i),firstName:p.firstName,lastName:p.lastName,dateOfBirth:p.dateOfBirth,ratings:p.ratings,profile:p.metadata,teamId:null,status:'active',peakOverall:p.roleRatings.overall,unsignedMonths:0,previouslyRostered:false,monthsSinceRelease:null,twelveMonthOverallTrend:0,entryClass,availableOn:effective,generated:p});}
+  entryCount=Math.max(0,clubs.length*ROSTER_SIZE+targetFreeAgents-players.filter(active).length
+    +(revised?retiring.size-otherAvailable.size:0));
+  if(!quarterly) entryClass=entryCount?nextStart.slice(0,7)+' Reserve Supplement':null;
+  if(entryCount){const names=new Set([...input.reservedNames,...players.filter(active).map(p=>normalizeFullName(p.firstName,p.lastName))]);const batch=generatePlayerBatch({seed:seed+':entry',competitionCategory:category,count:entryCount,seasonStart:nextStart,entryType:'entry_window',entryClassLabel:entryClass!,reservedFullNames:[...names]});
+   for(let i=0;i<batch.players.length;i++){const p=batch.players[i];p.ratings=Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,Math.round(p.ratings[k]*10000)/10000])) as Ratings;const role=calculateRoleRatings(p.ratings);p.roleRatings={defensive:role.defensiveRating,central:role.centralRating,attacking:role.attackingRating,overall:role.overallRating,bestRole:role.bestRole};players.push({id:await uuid(seed+':entry-id:'+i),firstName:p.firstName,lastName:p.lastName,dateOfBirth:p.dateOfBirth,ratings:p.ratings,profile:p.metadata,teamId:null,status:'active',peakOverall:p.roleRatings.overall,unsignedMonths:0,previouslyRostered:false,monthsSinceRelease:null,twelveMonthOverallTrend:0,entryClass:entryClass!,availableOn:effective,generated:p});}
   }
  }
- if(start){for(let day=start;day<nextStart;day=dayAfter(day)){
+ if(start){for(let day=start;day<end;day=dayAfter(day)){
+   if(revised && day===nextStart) checkpoint();
    const before=[...priority],claims=proposeClaims(players,clubs,day,evaluator),result=resolveClaims(players,priority,claims,day);
    transactions.push(...result.transactions);const trades=exchanges(players,clubs,day,evaluator);transactions.push(...trades);
-   if(dayAfter(day)===nextStart){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).sort((a,b)=>evaluator.score(b,c,team)-evaluator.score(a,c,team)||byId(a,b))[0];check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
+   if(dayAfter(day)===end){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).sort((a,b)=>evaluator.score(b,c,team)-evaluator.score(a,c,team)||byId(a,b))[0];check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
    rounds.push({day,priorityBefore:before,priorityAfter:[...priority],claims,decisions:result.decisions,tradeCount:trades.length/2});
+   if(revised) yield structuredClone({day,round:rounds[rounds.length-1],
+     transactions:transactions.filter(t=>t.day===day),
+     entrants:day===start?players.filter(p=>p.generated&&p.entryClass===entryClass).map(p=>({id:p.id,name:p.firstName+" "+p.lastName})):[]});
   }}
+ if(revised && end===nextStart) checkpoint();
+ if(revised) check(players.filter(p=>active(p)&&!p.teamId).length+otherAvailable.size>=minimum,'Reserve below floor');
  check(clubIds.every(id=>roster(players,id).length===ROSTER_SIZE),'Incomplete starting roster');
  check(new Set(players.map(p=>p.id)).size===players.length,'Duplicate player ID');
  const rosters=clubs.map(c=>({teamId:c.id,coachId:c.coachId,matchTeam:{id:c.id,name:c.name,coach:{name:c.coachName,tactics:c.tactics},players:roster(players,c.id).sort(byId).map(p=>({id:p.id,name:p.firstName+' '+p.lastName,ratings:p.ratings}))}}));
  const registrationPlayers=players.map(p=>({...p,roleRatings:calculateRoleRatings(p.ratings),ageYears:ageYearsOnDate(p.dateOfBirth,nextStart)}));
- return {version:policy?'century-season-transition-v1-recruitment-candidate':TRANSITION_VERSION,...(policy?{recruitmentPolicy:policy}:{}),poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,windowStart:start,entryClass,entryCount,initialPriority:initial,finalPriority:priority,development,attrition,rounds,transactions,players:registrationPlayers,rosters,coachMoratorium:nextStart<'2027-05-01',summary:{players:players.length,active:players.filter(active).length,freeAgents:players.filter(p=>active(p)&&!p.teamId).length,retired:development.filter(p=>p.retired).length,exited:attrition.filter(p=>p.exited).length,developed:development.length,clubs:clubs.length,rostered:rosters.length*ROSTER_SIZE,signings:transactions.filter(t=>t.kind==='signing').length,exchanges:transactions.filter(t=>t.kind==='exchange').length/2}};
+ return {...(revised?{firstMatchday:end,minimum,roundTime:'10:00 America/New_York'}:{}),version:policy?'century-season-transition-v1-recruitment-candidate':TRANSITION_VERSION,...(policy?{recruitmentPolicy:policy}:{}),poolKey,leagueKey,category,outgoingMonth,nextStart,lastMatch,founding,windowStart:start,entryClass,entryCount,initialPriority:initial,finalPriority:priority,development,attrition,rounds,transactions,players:registrationPlayers,rosters,coachMoratorium:nextStart<'2027-05-01',summary:{players:players.length,active:players.filter(active).length,freeAgents:players.filter(p=>active(p)&&!p.teamId).length,retired:development.filter(p=>p.retired).length,exited:attrition.filter(p=>p.exited).length,developed:development.length,clubs:clubs.length,rostered:rosters.length*ROSTER_SIZE,signings:transactions.filter(t=>t.kind==='signing').length,exchanges:transactions.filter(t=>t.kind==='exchange').length/2}};
 }

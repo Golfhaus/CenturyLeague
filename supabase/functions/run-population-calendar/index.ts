@@ -1,3 +1,4 @@
+import {runDailyRecruitment} from '../manage-matches/daily-recruitment.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
 import {runAutonomousCompetitions} from '../manage-matches/autonomous-competition-worker.ts';
 import {runWorldProgression} from '../manage-matches/world-progression-worker.ts';
@@ -15,8 +16,10 @@ Deno.serve(async req=>{
  if(auth.error||auth.data!==true)return new Response('Unauthorized',{status:401});
  let receipts:unknown=[],progression:unknown=[],competitions:unknown=[];
  try{receipts=await runPopulationCalendar(db);}catch{receipts=[{status:'technical-attention'}];}
+ let movement:unknown;
+ try{movement=await runDailyRecruitment(db);}catch{movement=[{status:'technical-attention'}];}
  try{progression=await runWorldProgression(db);}catch{progression=[{status:'technical-attention'}];}
  try{competitions=await runAutonomousCompetitions(db);}catch{competitions=[{status:'technical-attention'}];}
- return Response.json({receipts,progression,competitions});
+ return Response.json({receipts,progression,competitions,movement});
  }catch(e){console.error('Population checkpoint failed',e instanceof Error?e.message:'Unknown error');return new Response('Checkpoint failed',{status:500});}
 });

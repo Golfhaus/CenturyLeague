@@ -23,6 +23,7 @@ export async function handleTransitionAction(db:MatchDB,actor:{id:string;role:st
   if(existing)return report(existing,true);
   if(body.action==='season-transition-read')return null;
   const source=await rpc('season_transition_source_v1');
+  if(source.firstMatchday&&body.action==='season-transition-preview')throw Error('Movement is in progress. See Movement History for completed rounds.');
   const input={...source,reservedNames:source.reservedNamePairs.map((p:[string,string])=>normalizeFullName(...p))};
   if(!source.founding&&(source.recruitmentModel!=='moderate-v1'||!Array.isArray(source.recruitmentMatches)||!source.recruitmentMatches.length))throw Error('Canonical accepted recruitment evidence required');
   const calculated=await calculateTransition(input,source.founding?undefined:moderateRecruitment(input.players,source.recruitmentMatches));

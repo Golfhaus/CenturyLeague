@@ -12,6 +12,7 @@ type GenerateRequest = {
   count: number;
   seed?: string;
   entryType?: 'founding_pool' | 'entry_window';
+  protectedBatch?: boolean;
   entryClassLabel?: string;
   seasonId?: string;
   activeNameSnapshotHash?: string;
@@ -145,32 +146,15 @@ export default {
         return json({ error:'count must be an integer from 1–2,000.' }, 400);
       }
 
-      const { data:activeNameRows, error:activeNamesError } = await supabaseAdmin
-        .from('players')
-        .select('first_name, last_name')
-        .eq('status', 'active');
-
-      if (activeNamesError) {
-        console.error('generate-players active-name lookup failed', activeNamesError.message);
-        return json({ error:'Unable to reserve active player names.' }, 500);
+      const reservedFullNames:string[]=[];
+      for(let start=0;;start+=500){
+        const {data,error}=await supabaseAdmin.from('players')
+          .select('first_name,last_name').eq('status','active')
+          .order('id').range(start,start+499);
+        if(error||!data) return json({error:'Unable to reserve active player names.'},500);
+        for(const row of data) reservedFullNames.push(activeNameKey(row.first_name,row.last_name));
+        if(data.length<500) break;
       }
-
-      const reservedFullNames = (activeNameRows ?? []).map((row) =>
-        activeNameKey(row.first_name, row.last_name)
-      );
-      const activeNameSnapshotHash = await hashStrings(reservedFullNames);
-
-      if (body.action === 'commit') {
-        if (!body.activeNameSnapshotHash) {
-          return json({ error:'Preview name snapshot is required before commit.' }, 409);
-        }
-        if (body.activeNameSnapshotHash !== activeNameSnapshotHash) {
-          return json({
-            error:'The active player population changed after this preview. Generate a fresh preview before committing.'
-          }, 409);
-        }
-      }
-
       const { data:leagueState, error:stateError } = await supabaseAdmin
         .from('league_state')
         .select('competition_category, league_status, current_season_id, active_generator_version_id, active_development_model_version')
@@ -229,6 +213,13 @@ export default {
       const entryClassLabel = body.entryClassLabel
         ?? (entryType === 'founding_pool' ? 'Founding Player Pool' : `${season.label} Entry Class`);
       const seed = body.seed?.trim() || crypto.randomUUID();
+      if(body.protectedBatch && entryType!=='entry_window') return json({error:'Invalid expansion batch.'},400);
+      if(entryType==='entry_window' && season.id!==leagueState.current_season_id)
+        return json({error:'Season changed. Preview again.'},409);
+      const activeNameSnapshotHash=await hashStrings([...reservedFullNames,
+        JSON.stringify([competitionCategory,count,season.id,version.id,entryType,entryClassLabel,seed,!!body.protectedBatch])]);
+      if(body.action==='commit' && body.activeNameSnapshotHash!==activeNameSnapshotHash)
+        return json({error:'Population or batch changed. Preview again.'},409);
 
       const batch = generatePlayerBatch({
         seed,
@@ -241,6 +232,7 @@ export default {
       });
 
       const responseBase = {
+        generationProtocol:'population-v2',
         seed,
         action:body.action,
         competitionCategory,
@@ -265,6 +257,16 @@ export default {
           ...responseBase,
           previewPlayers:batch.players.map(visiblePlayer)
         });
+      }
+
+      if(body.protectedBatch){
+        // No active player or roster row until a separate expansion allocation.
+        const {error}=await supabaseAdmin.from('expansion_batches_v1').insert({
+          id:seed,created_by:user.id,category:competitionCategory,season_id:season.id,
+          generator_id:version.id,preview_hash:activeNameSnapshotHash,players:batch.players
+        });
+        if(error) return json({error:'Could not stage expansion batch. Check existing receipts before retrying.'},409);
+        return json({...responseBase,committed:true,commitResult:{batchId:seed,generatedCount:count}},201);
       }
 
       const { data:commitResult, error:commitError } = await supabaseAdmin.rpc(

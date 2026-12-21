@@ -28,6 +28,7 @@ type SamplePlayer = {
 };
 
 type GenerationResponse = {
+  generationProtocol?: string;
   seed: string;
   action: 'preview' | 'commit';
   generatorVersion: string;
@@ -100,7 +101,9 @@ function csvCell(value: unknown): string {
 }
 
 export default function GeneratePlayers() {
-  const [count, setCount] = useState('900');
+  const [count, setCount] = useState('');
+  const [pool,setPool] = useState<'men'|'women'>('men');
+  const [protectedBatch,setProtected] = useState(false);
   const [preview, setPreview] = useState<GenerationResponse | null>(null);
   const [busy, setBusy] = useState<'preview' | 'commit' | null>(null);
   const [error, setError] = useState('');
@@ -110,9 +113,9 @@ export default function GeneratePlayers() {
 
   const previewStillMatches = useMemo(
     () => preview
-      ? preview.summary.generatedCount === total && preview.summary.competitionCategory === 'men'
+      ? preview.summary.generatedCount === total && preview.summary.competitionCategory === pool
       : false,
-    [preview, total]
+    [preview, total, pool]
   );
 
   function updateCount(value: string) {
@@ -129,6 +132,7 @@ export default function GeneratePlayers() {
     activeNameSnapshotHash?: string
   ) {
     if (!supabase) return;
+    if(action==='preview'){setPreview(null);setCommitted(null);}
     setBusy(action);
     setError('');
 
@@ -137,11 +141,13 @@ export default function GeneratePlayers() {
       {
         body:{
           action,
-          competitionCategory:'men',
+          competitionCategory:pool,
           count:total,
           seed,
-          entryType:'founding_pool',
-          entryClassLabel:'Founding Player Pool',
+          entryType:'entry_window',
+          entryClassLabel:protectedBatch?'Expansion reserve':'Supplemental intake',
+          seasonId:action==='commit'?preview?.season.id:undefined,
+          protectedBatch,
           activeNameSnapshotHash
         }
       }
@@ -167,6 +173,7 @@ export default function GeneratePlayers() {
       setError('The generator returned no data.');
       return null;
     }
+    if(data.generationProtocol!=='population-v2'){setError('The updated generation service is required.');return null;}
     return data;
   }
 
@@ -227,7 +234,7 @@ export default function GeneratePlayers() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `century-preview-${preview.summary.generatedCount}-men-${preview.seed.slice(0, 8)}.csv`;
+    anchor.download = `century-preview-${preview.summary.generatedCount}-${pool}-${preview.seed.slice(0, 8)}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -237,31 +244,32 @@ export default function GeneratePlayers() {
       <section className="generator-panel">
         <div className="section-heading">
           <div>
-            <span className="status-tag">Founding Player Pool</span>
-            <h3>Generate permanent players</h3>
-            <p>
-              The men’s league launches first. Previewing creates nothing in the database; committing
-              uses the exact preview seed and makes that men’s population permanent. The women’s league
-              will receive its own independent founding pool when its league is initialized.
-            </p>
+            <span className="status-tag">Population Management</span>
+            <h3>Add players to an existing pool</h3>
+            <p>Keep at least 300 unsigned players or 30% of signed players, rounded up, whichever is higher.
+              A protected expansion batch stays outside the open market until allocation.</p>
           </div>
         </div>
-
+        <fieldset disabled={busy!==null} style={{border:0,padding:0,margin:0,minWidth:0}}>
         <div className="preset-row">
-          <button onClick={() => { setCount('1'); setPreview(null); }}>
-            One men’s player
-          </button>
-          <button onClick={() => { setCount('900'); setPreview(null); }}>
-            900-player founding pool
-          </button>
-          <span>Women’s League: planned separately</span>
+          <label>Population{' '}
+            <select value={pool} onChange={e=>{setPool(e.target.value==='men'?'men':'women');updateCount('');}}>
+              <option value="men">Men’s</option>
+              <option value="women">Women’s (requires activation)</option>
+            </select>
+          </label>
+          <label>Purpose{' '}
+            <select value={protectedBatch?'hold':'open'} onChange={e=>{setProtected(e.target.value==='hold');updateCount('');}}>
+              <option value="open">Supplemental free agents</option>
+              <option value="hold">Protected expansion batch</option>
+            </select>
+          </label>
         </div>
-
         <div className="count-grid single-league">
           <div className="league-box">
-            <span>League</span>
-            <strong>Men’s</strong>
-            <small>Season 1 · November 2026</small>
+            <span>Eligibility season</span>
+            <strong>{preview?.season.label??'Current season'}</strong>
+            <small>{protectedBatch?'Held for expansion':'Open recruitment'}</small>
           </div>
           <label>
             Players to generate
@@ -272,11 +280,13 @@ export default function GeneratePlayers() {
             />
           </label>
           <div className="total-box">
-            <span>Founding target</span>
-            <strong>900</strong>
+            <span>Batch size</span>
+            <strong>{total.toLocaleString()}</strong>
+            <small>1–2,000 per batch</small>
           </div>
         </div>
 
+        </fieldset>
         <div className="generator-actions">
           <button
             className="primary-button"
@@ -322,8 +332,8 @@ export default function GeneratePlayers() {
           <div className="metric-grid compact">
             <article>
               <span>League</span>
-              <strong>Men’s</strong>
-              <small>Independent competition</small>
+              <strong>{pool==="men"?"Men’s":"Women’s"}</strong>
+              <small>{preview.season.label}</small>
             </article>
             <article>
               <span>Players</span>
@@ -379,10 +389,9 @@ export default function GeneratePlayers() {
 
           <div className="commit-box">
             <div>
-              <h4>Make this preview permanent</h4>
+              <h4>{protectedBatch?'Hold this batch for expansion':'Add these free agents'}</h4>
               <p>
-                This writes the exact seeded population above to CenturyLeague. There is no reroll or
-                individual-rating adjustment after commit.
+                {protectedBatch?'Save this exact group privately. No club can claim these players during staging.':'These players will join the active population. Ratings cannot be adjusted after commit.'}
               </p>
             </div>
             <button
@@ -400,7 +409,7 @@ export default function GeneratePlayers() {
 
           {committed && (
             <div className="notice success">
-              Permanent generation completed. Batch {committed.commitResult?.batchId ?? 'recorded'} contains{' '}
+              {protectedBatch?'Expansion batch held.':'Players added.'} Batch {committed.commitResult?.batchId ?? 'recorded'} contains{' '}
               {committed.commitResult?.generatedCount ?? committed.summary.generatedCount} players.
             </div>
           )}

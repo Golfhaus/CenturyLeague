@@ -12,7 +12,9 @@ import pg from 'pg';
 import {generatePlayerBatch} from '../supabase/functions/generate-players/simulation/batch.ts';
 import {handleTransitionAction} from '../supabase/functions/manage-matches/season-transition-service.ts';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+const dedup=process.argv.includes('--official-references');
 const localUrl=process.env.CENTURY_QUALIFICATION_DATABASE_URL;
+if(dedup&&localUrl)throw Error('In-memory qualification only');
 if(localUrl){
  const u=new URL(localUrl);
  if(!['localhost','127.0.0.1','[::1]'].includes(u.hostname)||!/^\/century_qualification_[a-z0-9_]+$/.test(u.pathname)||process.env.CENTURY_QUALIFICATION_ALLOW_DISPOSABLE!=='1')throw Error('Explicitly authorized empty disposable localhost qualification database required');
@@ -104,10 +106,19 @@ try{
  const proposal2=crypto.randomUUID(),fixturePlayers=ids.slice(0,70).map((id,i)=>({id,side:i<35?0:1,secondsPlayed:2400+i,stats:{completedPasses:i%10,interceptions:i%4,points:i%3}}));
  const acceptedAvailability=fixturePlayers.map(p=>({playerId:p.id,eligible:true}));
  const result2={id:fixture2,playingSeconds:5400,players:fixturePlayers};
+ if(dedup)Object.assign(result2,{status:'complete',scores:[100,80],winner:0,input:{teams:teams.slice(0,2).map(id=>({id}))}});
  const resultHash=(await db.query("select encode(sha256(convert_to($1::jsonb::text,'UTF8')),'hex') data",[JSON.stringify(result2)])).rows[0].data;
  await db.query('insert into match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5)',[proposal2,fixture2,JSON.stringify(result2),resultHash,actor]);
  await db.query('insert into match_results(fixture_id,proposal_id,accepted_by) values($1,$2,$3)',[fixture2,proposal2,actor]);
- await db.query('insert into private.competition_operation_events_candidate(stream_id,id,revision,actor_id,payload,previous_sha256,event_sha256,source_proposal_id) values($1,$2,2,$3,$4,$5,$5,$6)',[stream,event2,actor,JSON.stringify({accepted:{competitionId:plan,fixtureId:fixture2,resultSHA256:resultHash,teamIds:teams.slice(0,2),availability:{players:acceptedAvailability}}}),hash,proposal2]);
+ await db.query('insert into private.competition_operation_events_candidate(stream_id,id,revision,actor_id,payload,previous_sha256,event_sha256,source_proposal_id) values($1,$2,2,$3,$4,$5,$5,$6)',[stream,event2,actor,JSON.stringify({accepted:{...(dedup?{proposalId:proposal2}:{}),competitionId:plan,fixtureId:fixture2,resultSHA256:resultHash,teamIds:teams.slice(0,2),availability:{players:acceptedAvailability}}}),hash,proposal2]);
+ if(dedup){
+  // Complete the synthetic predecessor's journal links so it qualifies for conversion.
+  await db.query("insert into private.competition_operation_streams_candidate(id,purpose,category,policy,created_by) values($1,'official','men','{}',$2)",[stream,actor]);
+  await db.query('insert into private.official_competition_bindings values($1,$2)',[plan,stream]);
+  await db.query("insert into public.competition_fixtures values($1,$2,1,'Test',$3)",[fixture2,plan,JSON.stringify(result2.input)]);
+  await db.query("insert into private.official_fixture_inputs(fixture_id,match_input,input_sha256,pinned_by) values($1,$2,encode(sha256(convert_to($2::jsonb::text,'UTF8')),'hex'),$3)",[fixture2,JSON.stringify(result2.input),actor]);
+  await db.query('insert into private.competition_operation_proposals_candidate(stream_id,id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5,$6)',[stream,proposal2,fixture2,JSON.stringify(result2),resultHash,actor]);
+ }
  // A voided result and unrelated proposed result are not recruitment evidence.
  const voidFixture=crypto.randomUUID(),voidEvent=crypto.randomUUID();
  await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-26')",[voidFixture,plan,stream]);
@@ -171,6 +182,13 @@ try{
   await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
  }
 
+ if(dedup){
+  await db.exec('begin;'+await fs.readFile('supabase/migrations/20261210110000_registry_projection_owner_acl_v1.sql','utf8')+'commit;');
+  await db.exec(await fs.readFile('supabase/maintenance/official-results/apply.sql','utf8'));
+  await db.exec('set role service_role');
+  assert.deepEqual((await db.query('select public.season_transition_source_v1($1,$2) data',[actor,jan])).rows[0].data,canonicalSource);
+  await db.exec('reset role');
+ }
  const viewer=crypto.randomUUID();await db.query('insert into auth.users values($1)',[viewer]);await db.query("insert into public.app_users(user_id,role) values($1,'viewer')",[viewer]);await db.query("insert into public.registry_account_roles_v1(user_id,role) values($1,'viewer')",[viewer]);
  // Only the disposable SQL clock and Vault schema are substituted. No host
  // endpoints are invoked. All transition and activation RPCs remain real.
@@ -311,6 +329,10 @@ try{
  // pretending that 50 complete engine simulations were performed.
  await db.exec('reset role');
  const real=(await db.query("select f.id,p.result from public.competition_fixtures f join public.match_results r on r.fixture_id=f.id join public.match_proposals p on p.id=r.proposal_id where f.competition_id=$1",[jan])).rows[0];
+ if(dedup){
+  assert.equal(real.result.storage,'official-reference-v1');
+  real.result=(await db.query('select private.accepted_ledger_v1(fixture_id,id) r from public.match_proposals where fixture_id=$1',[real.id])).rows[0].r;
+ }
  const ordering=structuredClone(membership),realTeams=real.result.input.teams.map(t=>t.id),realWinner=realTeams[real.result.winner],realLoser=realTeams[1-real.result.winner];
  const realStage=actualPlan.slots.find(s=>s.id===real.id).stageId;
  if(ordering[realStage].indexOf(realWinner)>ordering[realStage].indexOf(realLoser)){const g=ordering[realStage],i=g.indexOf(realWinner),j=g.indexOf(realLoser);[g[i],g[j]]=[g[j],g[i]];}
@@ -322,13 +344,14 @@ try{
  for(let index=0;index<remaining.length;index++){
   const f=remaining[index],slot=actualPlan.slots.find(s=>s.id===f.id),teamIds=f.match_input.teams.map(t=>t.id),rank=ordering[slot.stageId],winner=Number(rank.indexOf(teamIds[1])<rank.indexOf(teamIds[0])),scores=winner?[50,100]:[100,50],pid=crypto.randomUUID(),eid=crypto.randomUUID();
   const result={id:f.id,input:f.match_input,scores,winner};
+  if(dedup)result.status='complete';
   const resultSHA=(await db.query("select encode(sha256(convert_to($1::jsonb::text,'UTF8')),'hex') data",[JSON.stringify(result)])).rows[0].data;
   const playerIds=f.match_input.teams.flatMap(t=>t.players.map(p=>p.id)),discipline=index===remaining.length-1?[{id:caseId,playerId:playerIds[0],eventIds:[1],reason:'serious_foul_review'}]:[];
   const at=new Date(new Date(slot.startsAt).getTime()+3600000).toISOString();
   const payload={id:eid,revision:++rev,actor,at,request:'disposable synthetic qualification evidence',operation:{type:'accept',proposalId:pid,resultSHA256:resultSHA,competitionId:jan,matchDate:f.date},accepted:{id:eid,fixtureId:f.id,competitionId:jan,proposalId:pid,resultSHA256:resultSHA,matchDate:f.date,sequence:rev,teamIds,playerIds,scores,winner,availability:{},injuries:[],discipline,suspensionService:[],voidedBy:null,replaces:null,seed:f.match_input.seed}};
   const h=(await db.query("select encode(sha256(convert_to($1||$2::jsonb::text,'UTF8')),'hex') data",[head,JSON.stringify(payload)])).rows[0].data;
   await db.query('insert into private.competition_operation_proposals_candidate(stream_id,id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5,$6)',[runnerStream,pid,f.id,JSON.stringify(result),resultSHA,actor]);
-  await db.query('insert into public.match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,$3,$4,$5)',[pid,f.id,JSON.stringify(result),resultSHA,actor]);
+  await db.query('insert into public.match_proposals(id,fixture_id,result,result_sha256,generated_by) values($1,$2,'+(dedup?'private.official_reference_v1($3)':'$3')+',$4,$5)',[pid,f.id,JSON.stringify(result),resultSHA,actor]);
   await db.query('insert into public.match_results(fixture_id,proposal_id,accepted_by,accepted_at) values($1,$2,$3,$4)',[f.id,pid,actor,at]);
   await db.query('insert into private.competition_operation_events_candidate(stream_id,id,revision,actor_id,payload,previous_sha256,event_sha256,source_proposal_id) values($1,$2,$3,$4,$5,$6,$7,$8)',[runnerStream,eid,rev,actor,JSON.stringify(payload),head,h,pid]);
   await db.query('insert into public.official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)',[f.id,runnerStream,eid]);
@@ -406,6 +429,7 @@ try{
  assert.equal(profile.player.id,actualPlayer.id);assert(Number.isInteger(profile.player.overall_rating));assert(profile.snapshots.length>0);
  assert(!('profile' in profile.player));assert(!('baseline' in profile));assert(profile.checkpoints.every(x=>!('baseline' in x)&&!('profile' in x)));
  const stats=(await db.query("select public.registry_player_competitive_stats_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data;
+ if(dedup)await assert.rejects(db.query('select private.accepted_ledger_v1($1,$2)',[real.id,real.id]),/permission denied/);
  assert.equal(stats.career.appearances,1);assert.equal(stats.career.seconds,actualPlayer.secondsPlayed);assert.equal(stats.career.points,actualPlayer.stats.points??0);
  assert.equal(stats.seasons[0].competition_id,jan);
  const catalog=(await db.query('select public.registry_competition_catalog_v1() data')).rows[0].data;
@@ -440,6 +464,38 @@ try{
  await assert.rejects(db.query('select public.registry_coach_profile_v1($1)',[clubProfile.coach.id]),/Registered Registry access required/);
  await assert.rejects(db.query('select public.registry_competition_catalog_v1()'),/Registered Registry access required/);
  await db.exec('reset role');
+ if(dedup){
+  await db.exec("set role authenticated");
+  await assert.rejects(db.query("select public.registry_player_competitive_stats_v1('century-men',$1)",[actualPlayer.id]),/Registered Registry access required/);
+  await db.exec('reset role');
+  // Pin the remaining mock inputs only for the conversion audit. They lack
+  // the live weather envelope and are not executable match inputs.
+  await db.exec("set session_replication_role=replica");
+  await db.query("insert into private.official_fixture_inputs(fixture_id,match_input,input_sha256,pinned_by) select id,match_input,encode(sha256(convert_to(match_input::text,'UTF8')),'hex'),$2 from public.competition_fixtures f where competition_id=$1 and not exists(select from private.official_fixture_inputs i where i.fixture_id=f.id)",[jan,actor]);
+  await db.exec("set session_replication_role=origin");
+  const exhibitions=async()=> (await db.query("select p.id, p.result_sha256, encode(sha256(convert_to(p.result::text,'UTF8')),'hex') actual from public.match_proposals p join public.competition_fixtures f on p.fixture_id=f.id join public.competitions c on c.id=f.competition_id where c.classification='exhibition' order by p.id")).rows;
+  const original=await exhibitions();
+  assert(original.length===2 && original.every(r=>r.actual===r.result_sha256));
+  const compareTime=[];
+  for(const step of ['rollback','apply']){
+   await db.exec(await fs.readFile('supabase/maintenance/official-results/'+step+'.sql','utf8'));
+   assert.deepEqual(await exhibitions(),original);
+   await db.exec('set role authenticated');
+   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+   const samples=[];
+   for(let i=0;i<8;i++){
+    const started=performance.now();
+    assert.deepEqual((await db.query("select public.registry_player_competitive_stats_v1('century-men',$1) data",[actualPlayer.id])).rows[0].data,stats);
+    assert.deepEqual((await db.query('select public.registry_competition_match_v1($1,$2) data',[jan,real.id])).rows[0].data,detailMatch);
+    assert.deepEqual((await db.query('select public.registry_competition_profile_v1($1) data',[jan])).rows[0].data,ref);
+    if(i>0)samples.push(Math.round(performance.now()-started));
+   }
+   samples.sort((a,b)=>a-b);
+   compareTime.push({step,threeViewerReadsMedianMs:samples[3],samples});
+   await db.exec('reset role');
+  }
+  console.log(JSON.stringify({compareTime,officialReferences:'passed',registryRoundTrip:true,exhibitions:original.length,successor:true}));
+ }
  // Phase 6C: metadata-only assertions of the intended ownership and privilege
  // contract, followed by ordinary registered-viewer pagination on disposable data.
  const projectionNames=['registry_club_movement_page_v1','registry_club_profile_v1','registry_coach_profile_v1','registry_competition_catalog_v1','registry_competition_match_v1','registry_competition_profile_v1','registry_player_profile_v1','registry_recent_competitive_results_v1','registry_upcoming_fixtures_v1'];

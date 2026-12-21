@@ -26,6 +26,13 @@ try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role;grant usage on schema auth to authenticated;");
  const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261103134708')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261127180000')||x.startsWith('20261128100000')||x.startsWith('20261128120000')||x.startsWith('20261128230000')||x.startsWith('20261128234500')||x.startsWith('20261128235000')||x.startsWith('20261129010000')||x.startsWith('20261129020000')||x.startsWith('20261129030000')||x.startsWith('20261129040000')||x.startsWith('20261129041000')||x.startsWith('20261129190000')).sort();
  for(const name of migrations)await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));
+ const dedup=process.argv.includes('--official-references');
+ if(dedup){
+  for(const name of (await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('2026120')||x.startsWith('20261210')||x.startsWith('20261212')).sort())
+   // Retain this fixture's historical Inbox assertions. The lifecycle suite
+   // exercises the December notice upgrade with the same migration.
+   if(!name.startsWith('20261207100000'))await db.exec('begin;'+await fs.readFile('supabase/migrations/'+name,'utf8')+'commit;');
+ }
  // Seed compact hours before the new migration so the actual backfill is exercised.
  await db.exec(`insert into private.v2_weather_sources_v1 values (1,'Controlled','`+hash+`');
   insert into private.v2_weather_hours_v1
@@ -308,6 +315,11 @@ try{
  const lostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if((!lost||disciplineStress)&&name==='regular_v2_rpc_v1'&&args.p_rpc==='append_operation_candidate_v1'&&args.p_args.p_event.operation.type==='accept'&&!r.error){lost=true;throw Error('Controlled transport failure after acceptance');}return r;}};
  const accepted=await runScheduled(lostAdapter,token);eq(accepted.status,'accepted');eq(lost,true);
  eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,1);
+ if(dedup){
+  await db.exec('reset role');
+  await (await import('../../scripts/qualify-official-references.mjs')).roundTrip(db,planId);
+  await db.exec('set role service_role');
+ }
  let lostProposal=false;
  const proposalLostAdapter={rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(!lostProposal&&name==='regular_v2_rpc_v1'&&args.p_rpc==='stage_operations_proposal_candidate_v1'&&!r.error){lostProposal=true;throw Error('Controlled lost proposal acknowledgement');}return r;}};
  eq((await runScheduled(proposalLostAdapter,token)).status,'retry');eq(lostProposal,true);
@@ -317,6 +329,14 @@ try{
  await clock(at(4));eq((await runScheduled(disciplineStress?lostAdapter:adapter,token)).status,'accepted');
  eq((await db.query('select count(*)::int n from public.match_proposals')).rows[0].n,first.length);
  eq((await claim()).status,'idle');eq((await db.query('select count(*)::int n from public.match_results')).rows[0].n,first.length);
+ if(dedup){
+  eq((await db.query("select count(*)::int n from public.match_proposals where result->>'storage'='official-reference-v1' and not result ? 'players'")).rows[0].n,first.length);
+  const prior=(await db.query('select * from private.competition_operation_proposals_candidate limit 1')).rows[0];
+  const saved=await act('official-proposal',{proposalId:prior.id});
+  assert.equal(saved.sha256,prior.result_sha256);
+  assert.deepEqual(saved.result,prior.result);
+  await fail(()=>rpc('stage_operations_proposal_candidate_v1',{p_actor:actor.id,p_stream_id:stream,p_proposal_id:prior.id,p_result:{...prior.result,winner:1-prior.result.winner}}),/Conflicting saved proposal/);
+ }
  const afterTariff=await act('official-detail');const tariffs=afterTariff.disciplineTariffs;
  const matchSummary=(await inbox()).find(n=>n.kind==='matchday');eq(matchSummary.detail.matches.length,first.length);eq(matchSummary.urgency,'summary');eq((await inbox()).find(n=>n.kind==='matchday').id,matchSummary.id);eq((await act('official-commissioner-ack',{noticeId:matchSummary.id})).added,true);eq((await inbox()).some(n=>n.id===matchSummary.id),false);
  console.log(JSON.stringify({tariffActualMatches:first.length,tariffs:tariffs.map(t=>({kind:t.kind,matches:t.matches}))}));

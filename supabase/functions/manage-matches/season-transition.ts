@@ -216,7 +216,7 @@ export async function* transitionSteps(input:Input,policy?:RecruitmentPolicy){
    rounds.push({day,priorityBefore:before,priorityAfter:[...priority],claims,decisions:result.decisions,tradeCount:trades.length/2});
    if(revised) yield structuredClone({day,round:rounds[rounds.length-1],
      transactions:transactions.filter(t=>t.day===day),
-     entrants:day===start?players.filter(p=>p.generated&&p.entryClass===entryClass).map(p=>p.id):[]});
+     entrants:day===start?players.filter(p=>p.generated&&p.entryClass===entryClass).map(p=>({id:p.id,name:p.firstName+" "+p.lastName})):[]});
   }}
  if(revised && end===nextStart) checkpoint();
  if(revised) check(players.filter(p=>active(p)&&!p.teamId).length+otherAvailable.size>=minimum,'Reserve below floor');

@@ -4,7 +4,15 @@ Approved by the commissioner on November 1, 2026. This records the adopted polic
 
 ## Fatigue and exhibitions
 
-Fatigue remains within-match. Exhibition injuries reset at the end of the match. Exhibitions neither enforce nor serve competitive suspensions, and their results remain separate from official competitive records.
+**V1 baseline.** Fatigue remains within-match. The original exhibition injury reset is superseded for v3 by the decision below. Exhibitions neither enforce nor serve competitive suspensions, and their results remain separate from official competitive records.
+
+### V3 decision · December 22, 2026 · implementation pending
+
+An accepted in-universe exhibition counts toward the player’s injury history. Apply the same recovery calendar and eligibility checks across exhibitions, leagues and cups, regardless of the injury’s origin. Exhibition penalties apply during play and create no disciplinary carryover into other competitions.
+
+Test simulations occur outside the league world. Whatever fixture type they simulate, discard all simulated effects. They cannot change player or competition records, availability, discipline, statistics, standings or development.
+
+This decision supersedes the exhibition injury reset in the v1.0 roadmap and v1.1 additional provisions for future v3 implementation. Preserve historical replay behavior. See [v3 review 6A](ENGINE_V3_ROADMAP.md#6a-exhibition-player-behavior).
 
 ## Competitive injuries and availability
 

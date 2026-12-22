@@ -11,7 +11,7 @@ Start with the two questions raised by December match evidence. Establish how of
 | 3 | Travel, recovery and sharpness | Deferred from v2 | Workload report |
 | 4 | Coaching evolution and scouting | [Design proposed](COACH_EXPERIMENTATION_V3.md) | Coaching behavior rehearsal |
 | 5 | Chemistry and leadership | Deferred from v2 | Player relationship analysis |
-| 6 | Composure, momentum, expectations and significance | Deferred from v2 | Pressure and confidence comparison |
+| 6 | Composure, momentum, expectations and significance | Exhibition behavior added Dec 22, 2026 | Pressure, confidence and exhibition comparison |
 | 7 | Club finances and recruitment | Deferred | Multi-season recruitment study |
 
 ## 1. Fatigue and substitutions
@@ -57,6 +57,21 @@ Establish how much existing confidence and frustration already explain. Test eac
 | Match significance | Should promotion, relegation or championship stakes change late tactical risk? |
 
 Compare close finishes with ordinary situations at similar score margins and playing time. Check for double counting and runaway feedback. A short streak of narrow wins alone is insufficient evidence of composure.
+
+### 6A. Exhibition player behavior
+
+**Commissioner request · December 22, 2026.** In exhibitions, players should generally conserve effort and take fewer risks with their own safety and that of opponents than in league or cup play. Expect fewer injuries and fewer penalties for dangerous conduct over many matches. Individual incidents remain possible.
+
+- Use the declared fixture type from the start. An officially recorded exhibition still qualifies. A low-stakes league fixture remains competitive. Preserve competitive behavior for legacy inputs without an explicit exhibition designation.
+- Model choices before outcomes. A player might contain an opponent instead of committing to a marginal tackle, pull out of a dangerous aerial contest or skip a low-value recovery sprint. Preserve skill and the desire to win. Let reduced exposure and contact intensity affect both participants. Avoid a second blanket reduction to injuries or penalties.
+- Vary restraint by personality. Calm, disciplined players should adjust more than impulsive players, who may revert toward their competitive behavior after provocation. Test discipline and composure as separate predictors of the change from each player’s own baseline. Check for overlap with existing discipline and frustration effects. Keep team defensive aggression separate from individual temperament and durability separate from willingness to risk injury.
+- Apply the same rules and sanctions for the same conduct. Preserve [exhibition availability and discipline policy](COMPETITION_POLICY_V1.md), including injury reset after the match. Measure injuries before reset.
+
+**Additional scenarios to evaluate.** A reserve seeking selection may run harder while still avoiding dangerous contact. Test coach instructions, planned rotation, fatigue, rivalry, provocation and close finishes separately. Check whether late urgency narrows the difference without routinely erasing it. Keep accidental injuries and ordinary technical fouls possible.
+
+**Validation.** During priorities 1 and 2, capture effort, substitutions, contact opportunities and incident types for comparison. At priority 6, pair exhibitions with league and cup runs using the same squads, tactics, conditions and seeds. Compare within-player changes across temperament groups. Track high-risk attempts per opportunity, exertion, injuries to each participant per player-hour and per contest, and safety-related penalties per match and per contact. Until incident types are available, report penalty durations separately and flag the limits of that proxy.
+
+Check scoring, match length, competitiveness and rotation for unintended changes. Use uncertainty intervals for rare incidents and verify identical competitive replays with the exhibition feature enabled and disabled. Record findings before selecting coefficients or approving release.
 
 ## 7. Club finances and recruitment
 

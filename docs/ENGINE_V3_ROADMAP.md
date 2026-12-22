@@ -77,6 +77,16 @@ Compare close finishes with ordinary situations at similar score margins and pla
 
 Check scoring, match length, competitiveness and rotation for unintended changes. Use uncertainty intervals for rare incidents and verify identical competitive replays with the exhibition feature enabled and disabled. Record findings before selecting coefficients or approving release.
 
+### 6B. Unsigned player showcases
+
+**Commissioner request · December 22, 2026 · proposed for study.** Model in-universe exhibitions between temporary teams of unsigned players seeking club roster spots. Temporary selection leaves players unsigned. Use the showcase purpose to signal a personal opportunity. Unsigned status alone should not make every exhibition a tryout.
+
+Separate the effort a player invests in being seen from the danger they accept. A player might sprint to offer a passing option, make a recovery run or track an opponent, yet stay down for the loose ball when a ball-up jump would risk a collision. Compare a controlled defensive approach with a dangerous tackle. Preserve skill ratings, normal fatigue costs and the injury and discipline rules in 6A.
+
+Evaluate how personality affects the response. Some players may showcase judgment through positioning, distribution and restraint. Others may force shots or overextend themselves under selection pressure. Allow a strong performance in a defensive or supporting role to be visible to scouts. Review how recruitment interprets this evidence under priority 7, without guaranteeing offers or rewarding raw action counts.
+
+**Validation.** Compare the same unsigned players on identical temporary teams in an ordinary exhibition and a showcase using matched seeds, minutes where feasible and equal familiarity. Use a competitive simulation as a separate safety reference. Measure effort per playing minute, dangerous tackles and risky jumps per opportunity, fatigue, injuries and role-specific contributions. Check whether effort can approach competitive levels while dangerous choices remain less frequent. Track contact exposure separately because greater activity can create more opportunities for injury. Verify that temporary teams leave club contracts unchanged and test runs leave no in-universe effects.
+
 ## 7. Club finances and recruitment
 
 Model club budgets, competing offers, player preferences and resource allocation. Separate a club’s ability to acquire a player from its coach’s willingness to change the roster. Compare against current recruitment across multiple seasons. Track failed acquisitions, roster depth, concentration of talent and the ability of promoted clubs to compete.

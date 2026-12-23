@@ -821,3 +821,11 @@ h1, h2, h3, h4 { margin-top: 0; }
   .active-summary .profile-stat {padding:8px;font-size:12px;}
   .active-summary .profile-stat strong {font-size:20px;}
 }
+
+.division-legend {display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;}
+.division-legend > span {display:inline-flex;align-items:center;gap:6px;}
+.division-mark {display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;font:700 13px/1 system-ui;vertical-align:middle;}
+.competition-standings td .division-mark {margin-inline-start:6px;}
+.mark-x {color:#075235;background:#b5f1d5;}
+.mark-y {color:#163d70;background:#cde5ff;}
+.mark-z {color:#822238;background:#ffdae1;}

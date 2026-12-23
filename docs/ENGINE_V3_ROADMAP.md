@@ -1,11 +1,12 @@
 # Century v3 development roadmap
 
-Agreed review order · December 20, 2026
+Agreed review order · December 20, 2026 · infrastructure priority added December 22, 2026
 
-Start with the two questions raised by December match evidence. Establish how often players change and how often officials intervene before adding new influences on energy, tactics or player behavior. The order sets review priorities. Each mechanic remains a candidate pending evidence and a separate adoption decision.
+Start with the two questions raised by December match evidence. Establish how often players change and how often officials intervene before adding new influences on energy, tactics or player behavior. The numbered gameplay priorities set the review order. Priority 0 is a parallel infrastructure prerequisite and does not displace the first two evidence reviews. Each mechanic remains a candidate pending evidence and a separate adoption decision.
 
 | Priority | Review | Status | First deliverable |
 | --- | --- | --- | --- |
+| 0 (parallel) | Verified operational checkpoints and bounded journal replay | Proposed, high priority | Checkpoint and full-history parity qualification |
 | 1 | Fatigue and substitutions | Baseline available | Shift and substitution analysis |
 | 2 | Fouls and discipline | [Open issue #26](https://github.com/Golfhaus/CenturyLeague/issues/26) | Foul and penalty audit |
 | 3 | Travel, recovery and sharpness | Deferred from v2 | Workload report |
@@ -13,6 +14,17 @@ Start with the two questions raised by December match evidence. Establish how of
 | 5 | Chemistry and leadership | Deferred from v2 | Player relationship analysis |
 | 6 | Composure, momentum, expectations and significance | Exhibition behavior added Dec 22, 2026 | Pressure, confidence and exhibition comparison |
 | 7 | Club finances and recruitment | Deferred | Multi-season recruitment study |
+
+## 0. Verified operational checkpoints and bounded journal replay
+
+**Commissioner request · December 22, 2026 · proposed for v3 infrastructure review.** Prioritize this in parallel with gameplay research and complete qualification before expanding match volume. The December 22 runner incident demonstrated the cost of repeated competition-wide reads; the fixture-scoped read fix ([PR #31](https://github.com/Golfhaus/CenturyLeague/pull/31)) reduced the read payload by approximately 83%, but still verifies the complete operations journal for each read.
+
+- Maintain a versioned, verified checkpoint of current competitive state, bound to its journal revision and integrity hash. Apply only subsequent journal entries during normal processing; keep the entire authoritative journal and retained match evidence available for audit and recovery.
+- Preserve eligibility, injuries, suspensions, streaks, unresolved reviews, accepted results, and correction/replacement semantics across competitions and monthly seasons. Never change sporting rules, pinned inputs or recorded outcomes to improve performance.
+- Qualify exact state and outcome parity against full-history replay, including historical corrections, supersessions, duplicate or lost acknowledgments, concurrent acceptance, corrupt or stale checkpoints, recovery from the full journal, and season transitions. Fail safely if a checkpoint cannot be verified.
+- Measure CPU time, database and transport load, storage growth, and operating cost as journal history grows. Test the long-term target of 16–20 matches per day within the $5 monthly operating budget, without claiming that target is achieved until measured.
+
+Treat this as a separately gated reliability and capacity release, not a v3 gameplay mechanic or permission to deploy. Retain the existing full-history path as a verified fallback. Review evidence and authorize adoption separately.
 
 ## 1. Fatigue and substitutions
 

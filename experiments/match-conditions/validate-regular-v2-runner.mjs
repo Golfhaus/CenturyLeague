@@ -42,6 +42,19 @@ try{
   from public.venue_versions v cross join generate_series(1,53) week cross join generate_series(12,13) hr;`);
  await db.exec(await fs.readFile('supabase/migrations/20261214010000_weekly_venue_weather_fallback_v1.sql','utf8'));
  await db.exec(await fs.readFile('supabase/migrations/20261220013000_regular_v2_readiness.sql','utf8'));
+ const fixtureScopeMigration='supabase/migrations/20261223022533_regular_v2_fixture_scope.sql';
+ const originalRunnerRead=(await db.query("select pg_get_functiondef('public.regular_v2_rpc_v1(text,uuid,uuid,text,jsonb)'::regprocedure) def")).rows[0].def;
+ const originalCompetitionRead=(await db.query("select pg_get_functiondef('public.read_official_competition_v1(uuid,uuid)'::regprocedure) def")).rows[0].def;
+ await db.exec(await fs.readFile(fixtureScopeMigration,'utf8'));
+ for(const role of ['anon','authenticated'])eq((await db.query("select has_function_privilege($1,'private.read_regular_v2_fixture_v1(uuid,uuid,uuid)','execute') allowed",[role])).rows[0].allowed,false);
+ eq((await db.query("select has_function_privilege('service_role','private.read_regular_v2_fixture_v1(uuid,uuid,uuid)','execute') allowed")).rows[0].allowed,true);
+ eq((await db.query("select pg_get_functiondef('public.read_official_competition_v1(uuid,uuid)'::regprocedure) def")).rows[0].def,originalCompetitionRead);
+ await db.exec('begin');
+ await db.exec(await fs.readFile('scripts/rollback/regular-v2-fixture-scope.sql','utf8'));
+ eq((await db.query("select pg_get_functiondef('public.regular_v2_rpc_v1(text,uuid,uuid,text,jsonb)'::regprocedure) def")).rows[0].def,originalRunnerRead);
+ eq((await db.query("select to_regprocedure('private.read_regular_v2_fixture_v1(uuid,uuid,uuid)') name")).rows[0].name,null);
+ await db.exec('rollback');
+
  eq((await db.query('select count(*)::int n from private.v2_weather_weekly_profiles_v1')).rows[0].n,954);
  eq((await db.query("select distinct (raw->>'windFromDegrees')::float8 direction from private.v2_weather_weekly_profiles_v1 where venue_week=1")).rows,[{direction:0}]);
  eq((await db.query("select private.v2_weather_week_v1('2026-12-31') w")).rows[0].w,53);
@@ -275,6 +288,9 @@ try{
  const nextRelated=makeupJobs.find(j=>j.phase==='match'&&Date.parse(j.kickoffAt)>Date.parse(firstTime)&&[j.home,j.away].some(t=>[makeupTarget.job.home,makeupTarget.job.away].includes(t)));await db.exec('savepoint bad_sequence');await fail(()=>approve(nextRelated.kickoffAt),/match sequence|turnaround/);await db.exec('rollback to bad_sequence');
  const tooClose=new Date(Date.parse(nextRelated.kickoffAt)-59.99*3600000).toISOString();await db.exec('savepoint short_gap');await fail(()=>approve(tooClose),/60-hour|match sequence/);await db.exec('rollback to short_gap');
  const replacement=await approve();eq(replacement.added,true);eq((await approve()).added,false);const replacementId=replacement.fixtureId;
+ const originalScoped=(await db.query('select private.read_regular_v2_fixture_v1($1,$2,$3) data',[actor.id,planId,original])).rows[0].data;
+ eq(new Set(originalScoped.fixtures.map(f=>f.id)),new Set([original,replacementId]));
+
  eq((await status())[0].jobs.filter(j=>j.fixtureId===original).map(j=>j.status),['superseded','superseded']);
  eq((await status())[0].jobs.filter(j=>j.fixtureId===replacementId).map(j=>j.status),['queued','queued']);
  const before=await rpc('v2_fixture_context_v1',{p_actor:actor.id,p_fixture:replacementId});
@@ -309,6 +325,19 @@ try{
  await clock(at(0));const kickoffClaim=await claim();eq(kickoffClaim.phase,'match');eq(kickoffClaim.fixtureId,first[0].id);
  await fail(()=>fenced(kickoffClaim,'append_operation_candidate_v1',{p_stream_id:stream,p_event:{operation:{type:'discipline'}}}),/cannot make commissioner decisions/);
  await fail(()=>fenced(kickoffClaim,'read_official_competition_v1',{p_id:old}),/competition scope/);
+ const fullRead=await rpc('read_official_competition_v1',{p_actor:actor.id,p_id:planId});
+ const scopedRead=await fenced(kickoffClaim,'read_official_competition_v1',{p_id:planId,p_fixture:first[1].id});
+ eq(scopedRead,{...fullRead,fixtures:fullRead.fixtures.filter(f=>f.id===kickoffClaim.fixtureId||f.source_fixture_id===kickoffClaim.fixtureId)});
+ eq(scopedRead.fixtures.length,1);
+ assert(fullRead.fixtures.length>scopedRead.fixtures.length);checks++;
+ // The scheduled lease, not an optional request field, controls the fixture scope.
+ const fullDetail=await act('official-detail');
+ const scopedAdapter={rpc:(name,args)=>adapter.rpc('regular_v2_rpc_v1',{p_token:token,p_job:kickoffClaim.jobId,p_lease:kickoffClaim.leaseId,p_rpc:name,p_args:args})};
+ const scopedDetail=await handleOfficialAction(scopedAdapter,actor,{action:'official-detail',competitionId:planId});
+ for(const key of ['status','eligibleCounts','blocked','proposalId','acceptedId','eligibilityChanged'])eq(scopedDetail.fixtures[0][key],fullDetail.fixtures.find(f=>f.id===kickoffClaim.fixtureId)[key]);
+ eq(scopedDetail.revision,fullDetail.revision);
+ console.log(JSON.stringify({fixtureScope:{fixtureCountBefore:fullRead.fixtures.length,fixtureCountAfter:scopedRead.fixtures.length,bytesBefore:Buffer.byteLength(JSON.stringify(fullRead)),bytesAfter:Buffer.byteLength(JSON.stringify(scopedRead))}}));
+
  await finish(kickoffClaim,'retry');await clock(at(2));
  // Simulate loss of the successful acceptance reply. The completed journal is authoritative.
  let lost=false;

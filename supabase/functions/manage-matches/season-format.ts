@@ -37,7 +37,25 @@ export async function buildPlan(args:{id:string;leagueKey:string;playerPoolKey:s
  const {id,leagueKey,playerPoolKey,category,month,timeZone,policy,membership,windows,openingTuesday}=args;validatePolicy(policy);check(uuid.test(id)&&ID.test(leagueKey)&&ID.test(playerPoolKey)&&['men','women'].includes(category)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month),'Invalid season identity');
  check(eqSet(Object.keys(membership),policy.stages.map(s=>s.id)),'Stage memberships must match policy');
  const all=Object.values(membership).flat();check(unique(all)&&all.every(x=>uuid.test(x)),'Teams must be canonical distinct IDs');const slots:Slot[]=[];
- if(policy.id==='century-league-divisional'&&!windows){const {calendarPolicy,rows}=centuryCalendarSlots(openingTuesday!,month,timeZone,membership);for(const {code,day,...row} of rows){const fixtureId=await slotUUID(id,code);slots.push({id:fixtureId,seed:`${id}:${fixtureId}`,...row});}return {id,leagueKey,playerPoolKey,category,month,timeZone,policy:structuredClone(policy),calendarPolicy,membership:structuredClone(membership),slots};}
+ if(policy.id==='century-league-divisional'&&!windows){
+  // The automatic three-week calendar only covers the national divisional format.
+  for(const stage of policy.stages){
+   check(Array.isArray(membership[stage.id])&&membership[stage.id].length===stage.size,'Stage size mismatch');
+   if(stage.id==='Championship'){
+    check(stage.kind==='series'&&stage.winsRequired===2&&stage.hosting.join(',')==='0,1,0','Expected Championship best-of-three with alternating hosts');
+   }else{
+    check(stage.kind==='round-robin'&&stage.size===4&&stage.legs===2,'Expected four-club double round robin');
+   }
+  }
+  // Membership can come from JSONB. Only the versioned policy defines division order.
+  const ordered=Object.fromEntries(policy.stages.map(s=>[s.id,membership[s.id]]));
+  const {calendarPolicy,rows}=centuryCalendarSlots(openingTuesday!,month,timeZone,ordered);
+  for(const {code,day,...row} of rows){
+   const fixtureId=await slotUUID(id,code);
+   slots.push({id:fixtureId,seed:`${id}:${fixtureId}`,...row});
+  }
+  return {id,leagueKey,playerPoolKey,category,month,timeZone,policy:structuredClone(policy),calendarPolicy,membership:structuredClone(membership),slots};
+ }
  check(windows&&eqSet(Object.keys(windows),policy.stages.map(s=>s.id)),'Stage windows must match policy');
  for(const s of policy.stages){const members=membership[s.id];check(members.length===s.size,'Stage size mismatch');const base=s.kind==='round-robin'?orientedPairs(s.size):s.hosting.map(x=>[[x,1-x]]);const rounds=s.kind==='round-robin'&&s.legs===2?[...base,...(s.size===4?[base[1],base[0],base[2]]:base).map(ps=>ps.map(([a,b])=>[b,a]))]:base;const times=windows![s.id];check(Array.isArray(times)&&times.length===rounds.length,'Incorrect calendar window count');for(let i=0;i<times.length;i++){const t=times[i];check(typeof t==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(t)&&Number.isFinite(Date.parse(t))&&localMonth(t,timeZone)===month&&(i===0||Date.parse(t)>Date.parse(times[i-1])),'Invalid dated kickoff');for(let j=0;j<rounds[i].length;j++){const [a,b]=rounds[i][j];const fixtureId=await slotUUID(id,`${s.id}:${i+1}:${j+1}`);slots.push({id:fixtureId,seed:`${id}:${fixtureId}`,stageId:s.id,round:i+1,startsAt:new Date(t).toISOString(),homeTeamId:members[a],awayTeamId:members[b],conditional:s.kind==='series'&&i>=s.winsRequired});}}}
  if(policy.id==='century-league-divisional'){validateFixtureRest(slots);const weeks=new Set<string>();for(const f of slots.filter(f=>f.stageId!=='Championship')){const day=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(f.startsAt));const stamp=Date.parse(day+'T00:00:00Z')/86400000;const key=JSON.stringify([...[f.homeTeamId,f.awayTeamId].sort(),Math.floor((stamp+3)/7)]);check(!weeks.has(key),'Return fixture must be in a different week');weeks.add(key);}return {id,leagueKey,playerPoolKey,category,month,timeZone,policy:structuredClone(policy),calendarPolicy:{id:'century-explicit-calendar',version:1,openingTuesday:''},membership:structuredClone(membership),slots};}

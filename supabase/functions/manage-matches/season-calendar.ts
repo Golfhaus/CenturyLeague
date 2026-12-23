@@ -14,11 +14,68 @@ export function centuryCalendarSlots(openingTuesday:string,month:string,zone:str
  check(zone==='America/New_York','Century calendar uses Eastern time');
  check(typeof openingTuesday==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(openingTuesday)&&Number.isFinite(Date.parse(openingTuesday+'T00:00:00Z')),'Choose the opening Tuesday');
  const opening=new Date(openingTuesday+'T00:00:00Z');check(opening.toISOString().slice(0,10)===openingTuesday&&opening.getUTCDay()===2&&openingTuesday.startsWith(month+'-'),'Opening date must be a Tuesday within the selected month');
- const members=new Map<string,string>();for(const [stage,labels] of Object.entries(template.teamLabelsByStage)){const teams=membership[stage];check(teams?.length===labels.length,'Century calendar requires canonical stage sizes');labels.forEach((label,i)=>members.set(label,teams[i]));}
- const rows=template.rows.map((r,i)=>{const day=new Date(opening.getTime()+r.dayOffset*86400000);check(day.toISOString().slice(0,7)===month,'All three weeks must fit within the selected month');return {code:`${template.id}:v${template.version}:${i+1}`,stageId:r.stageId,round:r.round,week:r.week,day:r.day,startsAt:zonedKickoff(day,r.localTime,zone),homeTeamId:members.get(r.homeLabel)!,awayTeamId:members.get(r.awayLabel)!,conditional:r.conditional};});
- // Verify the original template's sporting constraints before returning any dates.
- const lower=rows.filter(r=>r.stageId!=='Championship');check(lower.length===48&&rows.length===51,'Invalid calendar slot count');
- for(const team of [...members.values()].filter(id=>!membership.Championship.includes(id))){const fixtures=lower.filter(r=>r.homeTeamId===team||r.awayTeamId===team);check(fixtures.length===6&&fixtures.filter(r=>r.homeTeamId===team).length===3,'Home/away imbalance');const played=new Map<string,Set<number>>(),hosts=new Set<string>();for(let i=0;i<fixtures.length;i++){const f=fixtures[i],other=f.homeTeamId===team?f.awayTeamId:f.homeTeamId;const weeks=played.get(other)??new Set();check(!weeks.has(f.week),'Two meetings with the same opponent in one week');weeks.add(f.week);played.set(other,weeks);if(f.homeTeamId===team){check(!hosts.has(other),'Home rematch not reversed');hosts.add(other);}}check(played.size===3&&hosts.size===3&&[...played.values()].every(w=>w.size===2),'Invalid opponent coverage');for(const wk of [1,2,3])check(fixtures.filter(f=>f.week===wk&&f.round===(wk-1)*2+1).length===1&&fixtures.filter(f=>f.week===wk&&f.round===(wk-1)*2+2).length===1,'Missing weekly matchday');}
+ const entries=Object.entries(membership);
+ check(membership.Championship?.length===2&&entries.length>1,'Expected Championship and at least one division');
+ const clubs=entries.flatMap(([,teams])=>teams);
+ check(clubs.every(id=>typeof id==='string'&&id.length>0)&&new Set(clubs).size===clubs.length,'Invalid or duplicate club');
+
+ // Each workbook division supplies a complete three-week pattern. Keep the original
+ // row numbers for fixture IDs, even when other divisions are omitted or added.
+ const labelsByStage=new Map(Object.entries(template.teamLabelsByStage));
+ const patterns=[...labelsByStage.keys()].filter(id=>id!=='Championship');
+ const prefix=`${template.id}:v${template.version}`;
+ const kickoffs=new Map<string,string>();
+ function kickoff(offset:number,clock:string){
+  const key=offset+' '+clock;
+  let at=kickoffs.get(key);
+  if(!at){
+   const day=new Date(opening.getTime()+offset*86400000);
+   check(day.toISOString().slice(0,7)===month,'All three weeks must fit within the selected month');
+   at=zonedKickoff(day,clock,zone);
+   kickoffs.set(key,at);
+  }
+  return at;
+ }
+ let additional=0;
+ const rows=entries.flatMap(([stageId,teams])=>{
+  const original=labelsByStage.has(stageId);
+  const pattern=original ? stageId : patterns[additional++ % patterns.length];
+  const labels=labelsByStage.get(pattern)!;
+  check(Array.isArray(teams)&&teams.length===labels.length,'Century calendar requires canonical stage sizes');
+  const members=new Map(labels.map((label,i)=>[label,teams[i]]));
+  return template.rows.flatMap((r,index)=>{
+   if(r.stageId!==pattern)return [];
+   const homeTeamId=members.get(r.homeLabel),awayTeamId=members.get(r.awayLabel);
+   if(!homeTeamId||!awayTeamId||homeTeamId===awayTeamId)throw Error('Invalid template pairing');
+   const code=original?`${prefix}:${index+1}`:`${prefix}:${stageId}:${index+1}`;
+   return [{index,code,stageId,round:r.round,week:r.week,day:r.day,startsAt:kickoff(r.dayOffset,r.localTime),
+    homeTeamId,awayTeamId,conditional:r.conditional}];
+  });
+ }).sort((a,b)=>a.startsAt.localeCompare(b.startsAt)||a.index-b.index)
+   .map(({index,...row})=>row);
+
+ const series=rows.filter(r=>r.stageId==='Championship');
+ const hosts=membership.Championship;
+ check(series.length===3&&series.every((r,i)=>r.round===i+1&&r.week===i+1&&r.conditional===(i===2)&&
+  r.homeTeamId===hosts[i%2]&&r.awayTeamId===hosts[1-(i%2)]),'Invalid Championship series');
+ for(const [stageId,teams] of entries){
+  if(stageId==='Championship')continue;
+  const fixtures=rows.filter(r=>r.stageId===stageId);
+  // One match for every ordered pair guarantees both legs at opposite venues.
+  const pairCount=teams.length*(teams.length-1);
+  check(fixtures.length===pairCount&&!fixtures.some(f=>f.conditional),'Invalid divisional slot count');
+  for(const team of teams){
+   const played=fixtures.filter(f=>f.homeTeamId===team||f.awayTeamId===team);
+   check(played.length===2*(teams.length-1)&&played.every((f,i)=>f.round===i+1&&f.week===1+Math.floor(i/2)),
+    'Missing weekly matchday');
+   for(const other of teams){
+    if(team===other)continue;
+    const home=played.filter(f=>f.homeTeamId===team&&f.awayTeamId===other);
+    const away=played.filter(f=>f.homeTeamId===other&&f.awayTeamId===team);
+    check(home.length===1&&away.length===1&&home[0].week!==away[0].week,'Invalid home and away meetings');
+   }
+  }
+ }
  validateFixtureRest(rows);
  return {calendarPolicy:{id:template.id,version:template.version,openingTuesday},rows};
 }

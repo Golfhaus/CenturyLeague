@@ -1,5 +1,7 @@
 # Century production scheduling
 
+Approved [Registry appearance changes](docs/INFRASTRUCTURE_ROADMAP.md#registry-appearance-changes) may ship outside maintenance windows after build and browser validation. Check the full diff for unchanged data access, records, permissions, actions and engine behavior. Separate mixed changes or schedule the whole release normally. Respect explicit freezes and the player development reservation unless the Commissioner specifically overrides them.
+
 Under Technical Apparatus 1.2G, reserve the first of every month from midnight through the 01:00 maintenance start until 03:00 America/New_York for player development. Skip that window when scheduling or executing production changes, even if development finishes early. Check for overlap across midnight. For ordinary next-day approval, use the first eligible 01:00 on or after the second if the first would be selected. Never transfer date-specific authority. See [the reservation and examples](docs/POPULATION_CALENDAR_DEVELOPMENT.md#first-of-month-maintenance).
 
 # Century engine study reliability

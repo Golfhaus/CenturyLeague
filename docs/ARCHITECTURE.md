@@ -51,6 +51,7 @@ The men's league began in November 2026 with 900 players and 18 clubs of 35. The
 
 ## Versioning and decisions
 
+- The Commissioner adopted independent release timing for [Registry appearance changes](INFRASTRUCTURE_ROADMAP.md#registry-appearance-changes) on December 24, 2026. Validated visual changes that preserve the underlying data and behavior may ship outside maintenance windows.
 - Keep Match Engine releases independent of Universe Engine releases. Preserve the [original gameplay baseline](MATCH_ENGINE_V0_RELEASE.md), existing engine identifiers, generator versions, model versions, rules, input snapshots, seeds and event evidence. A new version must leave earlier records replayable.
 - For a change spanning engines, identify the inputs and outputs that change, the compatible versions and the behavior for older fixtures. Test the handoff, including retries and corrections, before changing live behavior. Infrastructure has its own release history and must demonstrate sporting equivalence for operational changes.
 - Record each proposal on its owning roadmap. Link dependent work from the others. Record the date, evidence, version, decision and rationale, including deferrals. Track production approval, deployment and verification separately. The adopted rules and Technical Apparatus govern operations.

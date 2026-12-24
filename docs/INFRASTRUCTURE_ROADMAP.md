@@ -48,6 +48,8 @@ Use [official result references](../supabase/maintenance/official-results/README
 
 ## Migration and release
 
+**Standing reservation.** Exclude the [first-of-month development window](POPULATION_CALENDAR_DEVELOPMENT.md#first-of-month-maintenance) when booking and executing releases. The Universe Engine retains 00:00–03:00 Eastern on the first, including the normal 01:00 deployment start. A routine release that would fall on the first must wait for the next eligible window, no earlier than 01:00 on the second.
+
 January is for review and prototypes. February is a proposed window for load, migration and recovery rehearsals. The preferred migration opportunity is the extended March break, subject to actual fixtures, movement, the first-of-month reservation, verified recovery and the cost target. No migration is authorized by this plan.
 
 For each change, record the candidate revision, compatible engine versions, benchmark results, remaining risks and rollback evidence. Check the approved maintenance window, current backups, runner activity and release conflicts before deployment. Verify service health and unchanged sporting state afterward. Track operational approval separately from engine version changes.

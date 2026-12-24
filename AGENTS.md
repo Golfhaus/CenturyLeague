@@ -1,3 +1,7 @@
+# Century production scheduling
+
+Under Technical Apparatus 1.2G, reserve the first of every month from midnight through the 01:00 maintenance start until 03:00 America/New_York for player development. Skip that window when scheduling or executing production changes, even if development finishes early. Check for overlap across midnight. For ordinary next-day approval, use the first eligible 01:00 on or after the second if the first would be selected. Never transfer date-specific authority. See [the reservation and examples](docs/POPULATION_CALENDAR_DEVELOPMENT.md#first-of-month-maintenance).
+
 # Century engine study reliability
 
 These instructions apply to long-running engine laboratory studies in this repository. Preserve the scientific plan, fixed samples/seeds, qualified no-Maglev runtime, v1.0 lock and immutable outcomes. Never tune or replace seeds to hide a technical failure.

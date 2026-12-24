@@ -1,30 +1,28 @@
-# Century v3 development roadmap
+# Match Engine roadmap
 
-Agreed review order · December 20, 2026 · infrastructure priority added December 22, 2026
+[Architecture](ARCHITECTURE.md) · [Universe Engine](UNIVERSE_ENGINE_ROADMAP.md) · [Infrastructure](INFRASTRUCTURE_ROADMAP.md)
 
-Start with the two questions raised by December match evidence. Establish how often players change and how often officials intervene before adding new influences on energy, tactics or player behavior. The numbered gameplay priorities set the review order. Priority 0 is a parallel infrastructure prerequisite and does not displace the first two evidence reviews. Each mechanic remains a candidate pending evidence and a separate adoption decision.
+**Adopted December 23, 2026.** December regular play uses v2. The Match Engine owns simulation from the prepared fixture through match evidence. The Universe Engine owns acceptance and persistent consequences. This file retains the December 20 v3 review order and existing section links.
 
-| Priority | Review | Status | First deliverable |
-| --- | --- | --- | --- |
-| 0 (parallel) | Verified operational checkpoints and bounded journal replay | Proposed, high priority | Checkpoint and full-history parity qualification |
-| 1 | Fatigue and substitutions | Baseline available | Shift and substitution analysis |
-| 2 | Fouls and discipline | [Open issue #26](https://github.com/Golfhaus/CenturyLeague/issues/26) | Foul and penalty audit |
-| 3 | Travel, recovery and sharpness | Deferred from v2 | Workload report |
-| 4 | Coaching evolution and scouting | [Design proposed](COACH_EXPERIMENTATION_V3.md) | Coaching behavior rehearsal |
-| 5 | Chemistry and leadership | Deferred from v2 | Player relationship analysis |
-| 6 | Composure, momentum, expectations and significance | Exhibition behavior added Dec 22, 2026 | Pressure, confidence and exhibition comparison |
-| 7 | Club finances and recruitment | Deferred | Multi-season recruitment study |
+## Century v3 development roadmap
+
+Begin with the two questions raised by December evidence. Establish how often players change and how often officials intervene before introducing new influences on energy, tactics or behavior. Continue both reviews in January–February 2027 if feasible. April–June is a possible window for independently qualified changes. No v3 production date or new coefficient is approved.
+
+| Review | Match Engine deliverable | Dependency or status |
+| --- | --- | --- |
+| 0 (parallel) | Supply replay fixtures and expected outcomes | [Infrastructure owns checkpoint qualification](INFRASTRUCTURE_ROADMAP.md#verified-checkpoints) |
+| 1 | Shift and substitution analysis | December baseline available |
+| 2 | Foul and penalty audit | [Open issue #26](https://github.com/Golfhaus/CenturyLeague/issues/26) |
+| 3 | Workload response and starting energy | Universe supplies recent activity and travel history |
+| 4 | In-match tactical response | [Universe owns coaching and scouting history](UNIVERSE_ENGINE_ROADMAP.md#coaching-and-signing-showcases) |
+| 5 | Chemistry and leadership effects | Universe supplies prior shared minutes and observations |
+| 6 | Pressure, confidence and match significance | Universe supplies pre-match context and purpose |
+| 6A / 6B | Exhibition restraint and Showcase effort | [Availability policy and temporary teams](UNIVERSE_ENGINE_ROADMAP.md#availability-and-exhibitions) |
+| 7 | Provide role-specific match evidence | [Universe owns recruitment and finances](UNIVERSE_ENGINE_ROADMAP.md#club-finances-and-recruitment) |
 
 ## 0. Verified operational checkpoints and bounded journal replay
 
-**Commissioner request · December 22, 2026 · proposed for v3 infrastructure review.** Prioritize this in parallel with gameplay research and complete qualification before expanding match volume. The December 22 runner incident demonstrated the cost of repeated competition-wide reads; the fixture-scoped read fix ([PR #31](https://github.com/Golfhaus/CenturyLeague/pull/31)) reduced the read payload by approximately 83%, but still verifies the complete operations journal for each read.
-
-- Maintain a versioned, verified checkpoint of current competitive state, bound to its journal revision and integrity hash. Apply only subsequent journal entries during normal processing; keep the entire authoritative journal and retained match evidence available for audit and recovery.
-- Preserve eligibility, injuries, suspensions, streaks, unresolved reviews, accepted results, and correction/replacement semantics across competitions and monthly seasons. Never change sporting rules, pinned inputs or recorded outcomes to improve performance.
-- Qualify exact state and outcome parity against full-history replay, including historical corrections, supersessions, duplicate or lost acknowledgments, concurrent acceptance, corrupt or stale checkpoints, recovery from the full journal, and season transitions. Fail safely if a checkpoint cannot be verified.
-- Measure CPU time, database and transport load, storage growth, and operating cost as journal history grows. Test the long-term target of 16–20 matches per day within the $5 monthly operating budget, without claiming that target is achieved until measured.
-
-Treat this as a separately gated reliability and capacity release, not a v3 gameplay mechanic or permission to deploy. Retain the existing full-history path as a verified fallback. Review evidence and authorize adoption separately.
+Follow the [Infrastructure qualification plan](INFRASTRUCTURE_ROADMAP.md#verified-checkpoints) in parallel with reviews 1 and 2. Provide matched inputs, events and outcomes to prove parity before expanding match volume. Gameplay research can proceed independently.
 
 ## 1. Fatigue and substitutions
 
@@ -48,6 +46,8 @@ The 32 December league matches completed through December 19 produced 61 fouls a
 Use the fatigue findings from priority 1 to distinguish accumulated workload from energy spent during a match. Report travel, time between starts, recent minutes and player availability first. Check for overlap with existing travel effects. Then evaluate a capped adjustment to starting energy for incomplete recovery and a lineup tie-break for match sharpness. Compare rested regulars, heavily used players and returning reserves.
 
 ## 4. Coaching evolution and scouting
+
+Use only the versioned coaching state supplied before kickoff. The [Universe Engine](UNIVERSE_ENGINE_ROADMAP.md#coaching-and-signing-showcases) maintains the history and evaluates changes between fixtures.
 
 Follow the [Willingness to Experiment design](COACH_EXPERIMENTATION_V3.md). Compare first-time promotion with repeated movement across the same divisional boundary. Examine how coaching identity and experience affect recruitment, personnel choices, tactics and halftime changes.
 
@@ -79,7 +79,7 @@ Compare close finishes with ordinary situations at similar score margins and pla
 - Vary restraint by personality. Calm, disciplined players should adjust more than impulsive players, who may revert toward their competitive behavior after provocation. Test discipline and composure as separate predictors of the change from each player’s own baseline. Check for overlap with existing discipline and frustration effects. Keep team defensive aggression separate from individual temperament and durability separate from willingness to risk injury.
 - Apply the same rules and sanctions for the same conduct. Exhibition penalties apply in the match and do not carry into other competitions. Exhibitions neither enforce nor serve competitive suspensions.
 
-**Commissioner decision · December 22, 2026 · implementation pending.** Replace the exhibition injury reset. Injuries in accepted in-universe exhibitions follow the player across all fixtures until recovery under the [availability policy](COMPETITION_POLICY_V1.md). Check existing injuries before exhibition selection too. Keep simulation mode independent of fixture type. A test of any fixture occurs outside the league world and leaves no persistent match, player, club or competition changes.
+**Commissioner decision · December 22, 2026 · implementation pending.** The [Universe Engine](UNIVERSE_ENGINE_ROADMAP.md#availability-and-exhibitions) owns the following persistence requirements. The Match Engine supplies injury and incident evidence. Replace the exhibition injury reset. Injuries in accepted in-universe exhibitions follow the player across all fixtures until recovery under the [availability policy](COMPETITION_POLICY_V1.md). Check existing injuries before exhibition selection too. Keep simulation mode independent of fixture type. A test of any fixture occurs outside the league world and leaves no persistent match, player, club or competition changes.
 
 **Acceptance checks.** Injure a player in an exhibition, verify exclusion from a cup, league and exhibition fixture before recovery, then verify eligibility on the recovery date. Confirm an acceptance retry records the injury only once. Verify exhibition penalties leave competitive discipline unchanged. Repeat in test mode and compare all in-universe state before and after for equality.
 
@@ -95,14 +95,14 @@ Check scoring, match length, competitiveness and rotation for unintended changes
 
 Separate the effort a player invests in being seen from the danger they accept. A player might sprint to offer a passing option, make a recovery run or track an opponent, yet stay down for the loose ball when a ball-up jump would risk a collision. Compare a controlled defensive approach with a dangerous tackle. Preserve skill ratings, normal fatigue costs and the injury and discipline rules in 6A.
 
-Evaluate how personality affects the response. Some players may showcase judgment through positioning, distribution and restraint. Others may force shots or overextend themselves under selection pressure. Allow a strong performance in a defensive or supporting role to be visible to scouts. Review how recruitment interprets this evidence under priority 7, without guaranteeing offers or rewarding raw action counts.
+Evaluate how personality affects the response. Some players may showcase judgment through positioning, distribution and restraint. Others may force shots or overextend themselves under selection pressure. Allow a strong performance in a defensive or supporting role to be visible to scouts. Review how the [Universe Engine interprets this evidence](UNIVERSE_ENGINE_ROADMAP.md#coaching-and-signing-showcases), without guaranteeing offers or rewarding raw action counts.
 
 **Validation.** Compare the same unsigned players on identical temporary teams in an ordinary exhibition and a showcase using matched seeds, minutes where feasible and equal familiarity. Use a competitive simulation as a separate safety reference. Measure effort per playing minute, dangerous tackles and risky jumps per opportunity, fatigue, injuries and role-specific contributions. Check whether effort can approach competitive levels while dangerous choices remain less frequent. Track contact exposure separately because greater activity can create more opportunities for injury. Verify that temporary teams leave club contracts unchanged and test runs leave no in-universe effects.
 
 ## 7. Club finances and recruitment
 
-Model club budgets, competing offers, player preferences and resource allocation. Separate a club’s ability to acquire a player from its coach’s willingness to change the roster. Compare against current recruitment across multiple seasons. Track failed acquisitions, roster depth, concentration of talent and the ability of promoted clubs to compete.
+The [Universe Engine roadmap](UNIVERSE_ENGINE_ROADMAP.md#club-finances-and-recruitment) owns this study. The Match Engine supplies evidence of performance in context. Offers, contracts and persistent roster choices are handled outside match simulation.
 
 ## Recording decisions
 
-Update the status table as reviews progress. For each priority, link the study or issue, record the engine version and sample, compare with the baseline using matched seeds where applicable, and summarize side effects. Record the decision, date and rationale here, including decisions to retain current behavior or defer an idea. Track release approval separately.
+Update the status table as reviews progress. For each priority, link the study or issue, record the match version, compatible Universe Engine inputs and sample, compare with the baseline using matched seeds where applicable, and summarize side effects. Record the decision, date and rationale here, including decisions to retain current behavior or defer an idea. Track release approval separately.

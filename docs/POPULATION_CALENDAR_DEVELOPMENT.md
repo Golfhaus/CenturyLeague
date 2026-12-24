@@ -2,6 +2,15 @@
 
 Approved policy: 01:00 America/New_York on the first day of each month; reserve 00:00–03:00 ET across all scheduled competitions, with three hours reserved from kickoff as a conservative runtime envelope. Repeated 01:00 on fall-back day uses the later occurrence. The completed December legacy assessment is recognized; January 1 is the first standalone checkpoint.
 
+## First-of-month maintenance
+
+**Commissioner decision, December 24, 2026 · Technical Apparatus 1.2G.** The Universe Engine owns the first maintenance window every month. Reserve the entire interval from 00:00 inclusive to 03:00 exclusive on day one in America/New_York. The existing player development assessment remains at 01:00, using the later occurrence when the hour repeats. No additional assessment is scheduled.
+
+- Check the planned interval when booking and again before work begins. Allow time for verification and rollback. No routine production deployment, migration, Registry release, engine upgrade or infrastructure maintenance may overlap, including work started the previous evening. Early completion does not free the window. Keep unrelated work on hold while an unresolved assessment would be affected.
+- For an approved change using the next-day rule, skip day one. Select the first eligible 01:00 Eastern starting on day two, subject to other reservations, freezes and preflight. For example, a normal December 31 approval is eligible January 2 at the earliest. A January 1 approval is also eligible January 2. A December 30 approval can still use December 31.
+- If a task is authorized only for a conflicting date, hold it and report the conflict. Obtain a new approved window before proceeding. Never move development to accommodate a release.
+- Preserve the existing match safety checks, monitoring, assessment recovery and receipt verification. No duplicate assessment, new match blackout, runner shutdown or change to the 10 a.m. movement rule follows from this reservation.
+
 ## Operation
 - Each enabled population uses its stable database key and incoming month. All active players, signed or unsigned, participate. The stable seed is derived from population, month, and player UUID. The existing formula and attribute rounding are unchanged.
 - SQL commit locks population, ratings and regular match work; validates complete immutable input and unique player IDs; refuses unresolved due match jobs or active execution leases. If a non-regular competition is active and lacks a qualified runner, defer conservatively. A successful commit writes current ratings, per-player before/after checkpoint and a single calendar receipt atomically. Global player/month identity prevents a second checkpoint after a future transfer. Missing prior months require reconciliation, never silent skipping.

@@ -79,7 +79,7 @@ export async function checkTableLayouts(page) {
           const reachable=end<=wrap.getBoundingClientRect().right+1;
           const scrolls=wrap.scrollLeft>1;
           wrap.scrollLeft=0;
-          return {intact,reachable,scrolls};
+          return {intact,reachable,scrolls,extra:table.offsetWidth-wrap.clientWidth};
         })
       }));
       assert.equal(rows.length,shapes.length);
@@ -88,7 +88,7 @@ export async function checkTableLayouts(page) {
       rows.forEach((row,i)=>{
         const label=shapes[i].file+' '+shapes[i].headers.slice(0,2).join('/');
         assert.ok(row.intact && row.reachable,label+' at '+width+' '+JSON.stringify(row));
-        if(row.scrolls)scrolls.push(label);
+        if(row.scrolls)scrolls.push(label+' +'+row.extra+'px');
       });
       console.log('Registry table shapes',JSON.stringify({width,count:rows.length,scrolling:scrolls.length,desktop:width>=1024?scrolls:[]}));
       if(width>=1280)assert.deepEqual(scrolls,[],'Unnecessary desktop scrolling at '+width);

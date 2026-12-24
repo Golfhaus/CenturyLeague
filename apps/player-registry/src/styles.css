@@ -472,6 +472,18 @@ h1, h2, h3, h4 { margin-top: 0; }
   word-break: normal;
   overflow-wrap: normal;
 }
+/* Give dense statistics more room without shrinking text in ordinary tables. */
+@container (max-width: 980px) {
+  .match-table-wrap > table { font-size: 14px; }
+  :is(.table-scroll, .match-table-wrap) > table:has(thead th:nth-child(9)) :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 700px) {
+  :is(.table-scroll, .match-table-wrap) > table:not(.competition-standings) :is(th, td) {
+    padding-inline: 5px;
+  }
+}
 table .club-identity {
   flex: none;
   width: max-content;
@@ -479,7 +491,7 @@ table .club-identity {
 }
 table .club-identity > span:last-child,
 table .table-club, table .table-value,
-.competition-standings :is(th, td) {
+.competition-standings tbody :is(th, td) {
   white-space: nowrap;
   overflow-wrap: normal;
 }

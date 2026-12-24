@@ -1,0 +1,42 @@
+name: January movement isolated qualification
+on:
+  push:
+    branches: [release/january-movement-20261228]
+    paths:
+      - '.github/workflows/january-movement-qualification.yml'
+      - 'supabase/functions/manage-matches/**'
+      - 'supabase/functions/run-population-calendar/**'
+      - 'supabase/migrations/20261222010000_daily_movement_v2.sql'
+      - 'supabase/maintenance/movement/**'
+      - 'scripts/validate-january-staging.mjs'
+      - 'scripts/validate-movement-performance.mjs'
+      - 'scripts/validate-population-cycle.mjs'
+      - 'scripts/test-daily-db.mjs'
+      - 'apps/player-registry/**'
+      - 'packages/**'
+permissions:
+  contents: read
+concurrency:
+  group: january-movement-qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/registry-browser" --no-save --package-lock=false playwright@1.57.0
+      - run: |
+          "$RUNNER_TEMP/registry-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run build:registry
+        env:
+          VITE_SUPABASE_URL: https://registry-qualification.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: qualification-fixture-only
+      - run: node scripts/validate-registry-browser.mjs
+        env:
+          CENTURY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/registry-browser/node_modules/playwright/index.mjs

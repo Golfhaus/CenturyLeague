@@ -1,6 +1,7 @@
 -- Read only. No secret values.
 select c.month_at,c.opening_tuesday,c.plan_id,w.enabled policy_enabled,m.enabled enrolled,
  g.ordinary_enabled,sc.opening,sc.first_day,r.enabled runner_enabled,
+ private.movement_runner_ready_v2(c.plan_id) runner_credential_ready,
  (select enabled from private.population_calendar_dispatch where singleton) dispatcher_enabled,
  (select count(*) from private.movement_rounds_v2 d where d.plan_id=c.plan_id) rounds,
  (select max(day) from private.movement_rounds_v2 d where d.plan_id=c.plan_id) latest,

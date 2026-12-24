@@ -6,6 +6,7 @@ begin
  where c.month_at=date '2027-01-01' and c.pool_key='century-men'
  and c.league_key='century-league-men' and c.opening_tuesday=date '2027-01-05';
  perform pg_advisory_xact_lock(hashtext('movement-v2'),hashtext(pid::text));
+ if not private.movement_runner_ready_v2(pid) then raise exception 'January runner authorization or credential unavailable';end if;
  if exists(select 1 from private.season_transition_rehearsals where plan_id=pid)
  or exists(select 1 from private.movement_rounds_v2 where plan_id=pid)
  or exists(select 1 from private.movement_plans_v2 where plan_id<>pid and enabled)

@@ -13,6 +13,32 @@ alter table private.movement_plans_v2 enable row level security;
 alter table private.movement_rounds_v2 enable row level security;
 revoke all on private.movement_plans_v2,private.movement_rounds_v2 from public,anon,authenticated,service_role;
 
+-- This release requires enrollment specifically for the January founding-men
+-- transition. It does not initialize other populations or authorize February.
+create function private.movement_required_v2(p_plan uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from private.season_management_plans p where p.id=p_plan
+  and p.season_month='2027-01' and p.player_pool_key='century-men'
+  and p.league_key='century-league-men' and p.opening_source->>'kind'='previous-season')
+$$;
+create function private.movement_before_buffer_v2(p_plan uuid,p_now timestamptz) returns boolean
+language sql stable security definer set search_path='' as $$
+ select coalesce(p_now+interval '30 minutes'<min((slot->>'startsAt')::timestamptz),false)
+ from private.season_management_plans p cross join lateral jsonb_array_elements(p.plan->'slots') slot
+ where p.id=p_plan
+$$;
+-- Inspect the credential only inside the database. Return a boolean, never
+-- the bearer or a credential reference. An enabled row alone is insufficient.
+create function private.movement_runner_ready_v2(p_plan uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from private.world_runner_release_v1 r
+ join vault.decrypted_secrets v on v.id=r.vault_secret_id
+ where r.plan_id=p_plan and r.enabled and v.decrypted_secret ~ '^[a-f0-9]{64}$'
+ and encode(sha256(convert_to(v.decrypted_secret,'UTF8')),'hex')=r.token_sha256)
+$$;
+revoke all on function private.movement_required_v2(uuid),private.movement_before_buffer_v2(uuid,timestamptz),private.movement_runner_ready_v2(uuid) from public,anon,authenticated,service_role;
+grant execute on function private.movement_required_v2(uuid),private.movement_before_buffer_v2(uuid,timestamptz) to service_role;
+
 create function private.movement_scope_v2() returns table(plan uuid,actor uuid,opening date,first_day date,month_at date,pool text)
 language sql stable security definer set search_path='' as $$
  select p.id,w.actor_id,accepted.last_day+1,c.opening_tuesday,c.month_at,c.pool_key
@@ -26,7 +52,7 @@ language sql stable security definer set search_path='' as $$
  join private.season_movement_finalizations f on f.plan_id=pred.id
  cross join lateral (select max(md.match_date) last_day from private.official_fixture_metadata md
   join public.official_result_dispositions d on d.fixture_id=md.fixture_id and d.voided_by is null where md.competition_id=pred.id) accepted
- where m.enabled and p.opening_source->>'kind'='previous-season'
+ where m.enabled and private.movement_runner_ready_v2(p.id) and p.opening_source->>'kind'='previous-season'
  and p.plan->'calendarPolicy'->>'openingTuesday'=c.opening_tuesday::text
  and (select min((s->>'startsAt')::timestamptz at time zone 'America/New_York')::date from jsonb_array_elements(p.plan->'slots') s)=c.opening_tuesday
  and exists(select 1 from private.season_transition_release_gate g where g.pool_key=c.pool_key and g.enabled and g.ordinary_enabled)
@@ -43,6 +69,8 @@ create function public.season_transition_source_v1(p_actor uuid,p_plan uuid) ret
 language plpgsql security definer set search_path='' as $$
 declare src jsonb; sc record;
 begin
+ if private.movement_required_v2(p_plan) and not exists(select 1 from private.movement_plans_v2 where plan_id=p_plan and enabled) then
+  raise exception 'January daily movement enrollment required';end if;
  src:=public.season_transition_source_calendar_v1(p_actor,p_plan);
  if not exists(select 1 from private.movement_plans_v2 where plan_id=p_plan) then return src; end if;
  select * into sc from private.movement_scope_v2() where plan=p_plan and actor=p_actor;
@@ -55,8 +83,7 @@ create function public.movement_work_v2() returns jsonb language sql stable secu
  cross join lateral (select now() at time zone 'America/New_York' t) clock
  cross join lateral (select s.opening+count(*)::int due from private.movement_rounds_v2 r where r.plan_id=s.plan) next_round
  where due<s.first_day and t>=due+time '10:00'
- and now()+interval '30 minutes'<(select min((slot->>'startsAt')::timestamptz) from private.season_management_plans p
-  cross join lateral jsonb_array_elements(p.plan->'slots') slot where p.id=s.plan)
+ and private.movement_before_buffer_v2(s.plan,now())
  and not exists(select 1 from private.season_transition_registrations r where r.plan_id=s.plan)
 $$;
 create function public.movement_input_v2(p_plan uuid) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -77,6 +104,7 @@ declare ctx jsonb; d date:=(p_event->>'day')::date;
 begin
  perform pg_advisory_xact_lock(hashtext('movement-v2'),hashtext(p_plan::text));
  if exists(select 1 from private.movement_rounds_v2 where plan_id=p_plan and day=d and digest=p_digest and event=p_event and fingerprint=p_source) then return false;end if;
+ if not private.movement_before_buffer_v2(p_plan,clock_timestamp()) then raise exception 'January kickoff buffer elapsed';end if;
  ctx:=public.movement_input_v2(p_plan);
  if ctx->>'fingerprint' is distinct from p_source or jsonb_array_length(ctx->'history') is distinct from p_expected
  or (ctx->'source'->>'lastMatch')::date+1+p_expected<>d or d is null or d>=(ctx->'source'->>'firstMatchday')::date or (now() at time zone 'America/New_York')<d+time '10:00'
@@ -93,7 +121,11 @@ grant execute on function public.season_transition_source_v1(uuid,uuid),public.m
 create function private.movement_guard_v2() returns trigger language plpgsql security definer set search_path='' as $$
 declare sc record; calc jsonb; src jsonb; n int; tx jsonb; rounds jsonb;
 begin
+ if private.movement_required_v2(new.plan_id) and not exists(select 1 from private.movement_plans_v2 where plan_id=new.plan_id and enabled) then
+  raise exception 'January daily movement enrollment required';end if;
  if not exists(select 1 from private.movement_plans_v2 where plan_id=new.plan_id) then return new;end if;
+ -- Recheck wall time at the final database write, including after waiting on locks.
+ if not private.movement_before_buffer_v2(new.plan_id,clock_timestamp()) then raise exception 'January kickoff buffer elapsed';end if;
  select * into sc from private.movement_scope_v2() where plan=new.plan_id;
  if not found then raise exception 'Movement plan not eligible';end if;
  if tg_table_name='season_transition_rehearsals' then
@@ -113,6 +145,47 @@ end $$;
 revoke all on function private.movement_guard_v2() from public,anon,authenticated,service_role;
 create trigger check_rounds before insert on private.season_transition_rehearsals for each row execute function private.movement_guard_v2();
 create trigger check_rounds before insert on private.season_transition_registrations for each row execute function private.movement_guard_v2();
+-- Also check the clock at commit, so a transaction begun before the buffer
+-- cannot commit a new receipt after waiting for a lock or slow database write.
+create function private.movement_commit_buffer_v2() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if private.movement_required_v2(new.plan_id)
+ and not private.movement_before_buffer_v2(new.plan_id,clock_timestamp())
+ then raise exception 'January kickoff buffer elapsed';end if;
+ return new;
+end $$;
+revoke all on function private.movement_commit_buffer_v2() from public,anon,authenticated,service_role;
+create constraint trigger movement_round_commit_v2 after insert on private.movement_rounds_v2
+ deferrable initially deferred for each row execute function private.movement_commit_buffer_v2();
+create constraint trigger movement_registration_commit_v2 after insert on private.season_transition_registrations
+ deferrable initially deferred for each row execute function private.movement_commit_buffer_v2();
+
+-- A deferred constraint trigger checks at transaction completion, after all
+-- fixture setup or activation work. This protects direct and automated RPCs.
+create function private.movement_competition_buffer_v2() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if private.movement_required_v2(new.id) then
+  if not exists(select 1 from private.movement_scope_v2() where plan=new.id)
+   or not exists(select 1 from private.season_transition_registrations where plan_id=new.id)
+   or not private.movement_before_buffer_v2(new.id,clock_timestamp())
+  then raise exception 'January competition setup or activation gate unavailable (enrollment, release or kickoff buffer)';end if;
+ end if;
+ return new;
+end $$;
+revoke all on function private.movement_competition_buffer_v2() from public,anon,authenticated,service_role;
+create trigger movement_competition_setup_start_v2 before insert on public.competitions
+ for each row execute function private.movement_competition_buffer_v2();
+create trigger movement_competition_activation_start_v2 before update on public.competitions
+ for each row when (old.status is distinct from new.status and new.status='active' and old.status='draft')
+ execute function private.movement_competition_buffer_v2();
+create constraint trigger movement_competition_setup_v2 after insert on public.competitions
+ deferrable initially deferred for each row execute function private.movement_competition_buffer_v2();
+create constraint trigger movement_competition_activation_v2 after update on public.competitions
+ deferrable initially deferred for each row when (old.status is distinct from new.status and new.status='active' and old.status='draft')
+ execute function private.movement_competition_buffer_v2();
+
 create or replace function private.world_progression_candidates_v1(p_now timestamptz)
 returns table(plan_id uuid,actor_id uuid,pool_key text,month_at date,ready text)
 language sql stable security definer set search_path='' as $$
@@ -127,6 +200,9 @@ language sql stable security definer set search_path='' as $$
  and exists(select 1 from private.official_competition_bindings b where b.competition_id=p.id) then 'registered'
  when c.id is not null then 'review-required'
  when ws.status='review-required' then 'review-required'
+ when private.movement_required_v2(p.id) and (not exists(select 1 from private.movement_plans_v2 m where m.plan_id=p.id and m.enabled)
+ or not private.movement_runner_ready_v2(p.id)) then 'waiting-release'
+ when private.movement_required_v2(p.id) and not private.movement_before_buffer_v2(p.id,p_now) then 'technical-attention'
  when not exists(select 1 from public.app_users a join public.registry_account_roles_v1 g on g.user_id=a.user_id and g.role='commissioner' where a.user_id=w.actor_id and a.role='commissioner') then 'waiting-release'
  when not exists(select 1 from private.season_transition_release_gate g where g.pool_key=p.player_pool_key and g.enabled and g.ordinary_enabled)
  or not exists(select 1 from private.official_v2_release g where g.pool_key=p.player_pool_key and g.enabled and g.engine_source=p.plan->'engineTarget'->>'sourceSHA256')
@@ -141,7 +217,10 @@ language sql stable security definer set search_path='' as $$
  left join public.competitions c on c.id=p.id
  left join private.world_progression_status_v1 ws on ws.plan_id=p.id
  where p.opening_source->>'kind'='previous-season'
- and (not exists(select 1 from private.movement_plans_v2 m where m.plan_id=p.id) or exists(select 1 from private.movement_scope_v2() s where s.plan=p.id and (select count(*) from private.movement_rounds_v2 r where r.plan_id=p.id)=s.first_day-s.opening))
+ and (not exists(select 1 from private.movement_plans_v2 m where m.plan_id=p.id)
+ or exists(select 1 from private.movement_scope_v2() s where s.plan=p.id and (select count(*) from private.movement_rounds_v2 r where r.plan_id=p.id)=s.first_day-s.opening)
+ or (private.movement_required_v2(p.id) and (not exists(select 1 from private.movement_plans_v2 m where m.plan_id=p.id and m.enabled)
+ or not private.movement_runner_ready_v2(p.id) or not private.movement_before_buffer_v2(p.id,p_now))))
  and p.season_month=to_char(p_now at time zone 'America/New_York','YYYY-MM')
  and p_now>=((p.season_month||'-01')::date::timestamp+interval '1 hour') at time zone 'America/New_York';
 $$;
@@ -203,6 +282,7 @@ begin
  perform pg_advisory_xact_lock(hashtext('century-transition-register-v1'),hashtext('century-men'));
  select sr.receipt into receipt from private.season_transition_registrations sr where plan_id=p_plan;
  if found then return receipt;end if;
+ if private.movement_required_v2(p_plan) and not private.movement_before_buffer_v2(p_plan,clock_timestamp()) then raise exception 'January kickoff buffer elapsed';end if;
  select * into r from private.season_transition_rehearsals where plan_id=p_plan;
  if not found then raise exception 'Saved transition rehearsal required';end if;
  inp:=r.input_snapshot;calc:=r.calculated;

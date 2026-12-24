@@ -65,11 +65,10 @@ export function resolveClaims(players:Player[],priority:string[],claims:Claim[],
 }
 const roleCache=new WeakMap<Ratings,ReturnType<typeof calculateRoleRatings>>();
 function roleOf(p:Player){let r=roleCache.get(p.ratings);if(!r){r=calculateRoleRatings(p.ratings);roleCache.set(p.ratings,r);}return r;}
-function valuation(p:Player,club:Club,team:Player[]){
+function valuation(p:Player,club:Club,same:number){
  const r=p.ratings,t=club.tactics,f=(key:string)=>(t[key]??3)/5;
  const role=roleOf(p),roles=[role.defensiveRating,role.centralRating,role.attackingRating];
  const fit=mean([r.aerialMarking*f('aerial_emphasis')+r.groundBallSkill*(1-f('aerial_emphasis')),r.strength*f('physicality')+r.agility*(1-f('physicality')),r.tackling*f('defensive_posture')+r.kickingAccuracy*(1-f('defensive_posture')),r.speed*f('tempo')+r.awareness*(1-f('tempo')),r.stamina*f('running_movement_emphasis')+r.decisionMaking*(1-f('running_movement_emphasis'))]);
- const same=team.reduce((n,q)=>n+Number(roleOf(q).bestRole===role.bestRole),0);
  const depth=Math.max(-2,Math.min(2,(11-same)/4)),versatility=mean(roles)-role.overallRating;
  // Founding quality / fit / need / upside weighting; performance evidence optional (not invented).
  return .55*role.overallRating+.25*fit+.12*(role.overallRating+depth+versatility*.25)+.08*p.profile.developmentPotential+(p.recentPerformance??0)*.035;
@@ -90,14 +89,26 @@ function recruitmentEvaluator(input:Input,policy?:RecruitmentPolicy){
   value=.30*need*Math.max(-1,Math.min(1,(roleQuality-10)/5)) + (.25+.35*style)*upside + scouting;
   contextScores.set(key,value);return value;
  };
- return {score(p:Player,c:Club,team:Player[]){
-  const base=valuation(p,c,team);if(!policy)return base;
+ // A valuation depends on roster composition only through the count of players
+ // in the candidate's best role. Keep the exact floating-point scoring order.
+ const valuationCache=new WeakMap<Player,Map<Club,number[]>>();
+ function scoreWithSameRole(p:Player,c:Club,same:number){
+  // Ratings and evidence are fixed throughout the recruitment rounds. The
+  // mutable assignment affects which roster is scored, never the score itself.
+  let clubs=valuationCache.get(p);if(!clubs){clubs=new Map();valuationCache.set(p,clubs);}
+  let counts=clubs.get(c);if(!counts){counts=[];clubs.set(c,counts);}
+  const cached=counts[same];if(cached!==undefined)return cached;
+  const base=valuation(p,c,same);if(!policy)return counts[same]=base;
   const e=policy.evidence[p.id],observed=e?.performance??0;
   // Reward observed contribution only; missing evidence is neutral. Continuity belongs to the incumbent club.
   const established=original.get(p.id)===c.id;
   const success=Math.max(0,placements.indexOf(c.id))/Math.max(1,placements.length-1);
   const ctx=policy.context?.[c.id],relative=ctx?.relativeFinish??success;
-  return base+policy.performanceWeight*observed+contextValue(p,c)+(established?policy.continuityBase+policy.continuityUsage*(e?.clubId===c.id?e.usage:0)+policy.successWeight*relative:0);
+  return counts[same]=base+policy.performanceWeight*observed+contextValue(p,c)+(established?policy.continuityBase+policy.continuityUsage*(e?.clubId===c.id?e.usage:0)+policy.successWeight*relative:0);
+ }
+ return {scoreWithSameRole,score(p:Player,c:Club,team:Player[]){
+  const role=roleOf(p).bestRole;
+  return scoreWithSameRole(p,c,team.reduce((n,q)=>n+Number(roleOf(q).bestRole===role),0));
  },margin(c:Club,team:Player[],exchange:boolean){
   if(!policy)return .20;
   // Increasing disruption cost, not a cap: a sufficiently valuable move still wins.
@@ -123,10 +134,23 @@ function exchanges(players:Player[],clubs:Club[],day:string,evaluator:Evaluator)
  for(let i=0;i<clubs.length;i++)for(let j=i+1;j<clubs.length;j++){
   const a=clubs[i],b=clubs[j],ra=roster(players,a.id),rb=roster(players,b.id);
   const candidates: {p:Player;q:Player;gain:number}[]=[];const ma=evaluator.margin(a,ra,true),mb=evaluator.margin(b,rb,true);
-  const cache=new Map<string,number>();const score=(p:Player,c:Club,team:Player[],removed:Player)=>{const key=c.id+'|'+p.id+'|'+roleOf(removed).bestRole;let v=cache.get(key);if(v===undefined){v=evaluator.score(p,c,team.filter(x=>x.id!==removed.id));cache.set(key,v);}return v;};
-  for(const p of ra.filter(p=>!moved.has(p.id)))for(const q of rb.filter(q=>!moved.has(q.id))){
-   const ga=score(q,a,ra,p)-score(p,a,ra,p),gb=score(p,b,rb,q)-score(q,b,rb,q);
-   if(ga>ma&&gb>mb)candidates.push({p,q,gain:ga+gb});
+  // Precompute both incoming valuations and incumbent removal valuations.
+  // Before the pair's trades the roster and role counts are fixed. An incoming
+  // player's score varies only if the removed player has that same best role.
+  // The existing live-roster recheck below still governs every accepted trade.
+  const counts=(team:Player[])=>{const n={defensive:0,central:0,attacking:0};for(const p of team)n[roleOf(p).bestRole]++;return n;};
+  const ca=counts(ra),cb=counts(rb);
+  const values=(team:Player[],own:Club,other:Club,ownCount:typeof ca,otherCount:typeof ca)=>team.filter(p=>!moved.has(p.id)).map(p=>{
+   const role=roleOf(p).bestRole;
+   return {p,role,own:evaluator.scoreWithSameRole(p,own,ownCount[role]-1),
+    incoming:evaluator.scoreWithSameRole(p,other,otherCount[role]),
+    incomingSame:otherCount[role]>0?evaluator.scoreWithSameRole(p,other,otherCount[role]-1):0};
+  });
+  const av=values(ra,a,b,ca,cb),bv=values(rb,b,a,cb,ca);
+  for(const p of av)for(const q of bv){
+   const same=p.role===q.role;
+   const ga=(same?q.incomingSame:q.incoming)-p.own,gb=(same?p.incomingSame:p.incoming)-q.own;
+   if(ga>ma&&gb>mb)candidates.push({p:p.p,q:q.p,gain:ga+gb});
   }
   candidates.sort((x,y)=>y.gain-x.gain||byId(x.p,y.p)||byId(x.q,y.q));
   for(const {p,q} of candidates){if(moved.has(p.id)||moved.has(q.id))continue;
@@ -212,7 +236,7 @@ export async function* transitionSteps(input:Input,policy?:RecruitmentPolicy){
    if(revised && day===nextStart) checkpoint();
    const before=[...priority],claims=proposeClaims(players,clubs,day,evaluator),result=resolveClaims(players,priority,claims,day);
    transactions.push(...result.transactions);const trades=exchanges(players,clubs,day,evaluator);transactions.push(...trades);
-   if(dayAfter(day)===end){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).sort((a,b)=>evaluator.score(b,c,team)-evaluator.score(a,c,team)||byId(a,b))[0];check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
+   if(dayAfter(day)===end){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).map(p=>({p,score:evaluator.score(p,c,team)})).sort((a,b)=>b.score-a.score||byId(a.p,b.p))[0]?.p;check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
    rounds.push({day,priorityBefore:before,priorityAfter:[...priority],claims,decisions:result.decisions,tradeCount:trades.length/2});
    if(revised) yield structuredClone({day,round:rounds[rounds.length-1],
      transactions:transactions.filter(t=>t.day===day),

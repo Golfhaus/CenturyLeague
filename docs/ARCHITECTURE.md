@@ -1,91 +1,56 @@
-# CenturyLeague Architecture
+# Century architecture
 
-## Goals
+**Commissioner decision · December 23, 2026 · Adopted**
 
-CenturyLeague will ultimately contain several applications that share one player database and one simulation model.
+Century has two independently versioned engines. The **Match Engine** simulates a fixture. The **Universe Engine** advances the sporting world through time and determines the lasting consequences of accepted results. **Infrastructure** supports both. The Registry is the interface for viewing records, making sporting decisions and administering operations.
 
-### Player Registry
+## Development roadmaps
 
-Responsible for:
+| Owner | Question | Current work |
+| --- | --- | --- |
+| [Match Engine](ENGINE_V3_ROADMAP.md) | What happens on the field? | December regular play uses v2. Begin v3 with fatigue, substitutions and fouls. |
+| [Universe Engine](UNIVERSE_ENGINE_ROADMAP.md) | Who plays, when, and what changes afterward? | Validate the first ordinary transition and January operations before designating v1.0. |
+| [Infrastructure](INFRASTRUCTURE_ROADMAP.md) | Can both engines run and recover reliably at the required scale and cost? | Qualify journal checkpoints alongside gameplay research and before increasing match volume. |
 
-- generating one player or populations in bulk
-- viewing and filtering players
-- exporting population data
-- assigning players to teams
-- preserving season-by-season ratings
-- advancing careers after each monthly season
-- processing retirements
+These are responsibility and release boundaries within the existing repository. The current workers, shared code, databases and deployment units can remain in place. This decision changes no sporting rule, match result, release authorization or maintenance window.
 
-### League Manager
+## From the calendar to an accepted result
 
-Future responsibilities:
+1. **Prepare.** The Universe Engine checks the approved competition, kickoff, rest, registrations, availability and pending decisions. It selects the applicable Match Engine version, resolves the venue and weather, and fixes the squads, tactics, rules, fixture purpose, seed and permitted pre-match information.
+2. **Simulate.** The Match Engine uses those inputs to produce the score, events, player statistics and incident evidence. Its simulation can be replayed without advancing the calendar or committing a result.
+3. **Accept.** The Universe Engine validates the evidence against the fixture. Acceptance applies consequences once. A retry must recover the same result. A correction retains the original evidence and reconciles affected records under the [competition policy](COMPETITION_POLICY_V1.md).
+4. **Continue.** The Universe Engine updates availability, competition records and eligible future work. A pending sporting decision blocks only work that depends on it. The Registry exposes that decision to the Commissioner and operational faults to Technical Administration.
+5. **Recover.** Infrastructure provides scheduling, job ownership, storage, verification and recovery throughout. A completed scheduled job alone cannot establish an accepted sporting result.
 
-- teams and rosters
-- transactions and drafts
-- competitions and schedules
-- standings and season state
+Fixture purpose and execution mode are independent. A test of a league match or an exhibition leaves no sporting effects. An official exhibition has a separate record. The [adopted exhibition policy](UNIVERSE_ENGINE_ROADMAP.md#availability-and-exhibitions) still needs implementation and verification.
 
-### Match Simulator
+## Shared responsibilities
 
-Implemented in the shared core as the adopted v0.1 baseline:
+| Area | Universe Engine | Match Engine |
+| --- | --- | --- |
+| Injury and discipline | Check eligibility, process reviews, track recovery and suspension service | Generate incidents, injury evidence, calls and in-match penalties |
+| Workload and travel | Supply elapsed rest, recent minutes, distance and prior availability | Apply approved starting conditions, exertion, bench recovery and substitutions |
+| Coaches and scouting | Manage appointments, learning, personnel choices and evidence available before kickoff | Execute tactics and in-match adjustments |
+| Psychology and chemistry | Maintain history, familiarity and competitive stakes | Model responses during play |
+| Venue and weather | Select venue, obtain conditions and record fallback use | Apply the effect on play |
+| Signing Showcase | Form temporary squads, check unsigned status, maintain records and inform recruitment | Model effort, judgment and risk under selection pressure |
 
-- match state and possessions
-- contests for possession
-- kicking, hand-passing, carrying and bouncing
-- aerial contests
-- tackling and loose balls
-- fatigue and substitutions
-- scoring and match statistics
+This table assigns ownership of proposed features as well as existing ones. For instance, a future workload effect needs evidence from both engines before adoption.
 
-The core also provides exact seeded replay, event-derived box scores and summary briefings. The CLI can run one all-club exhibition round without changing persistent league state. Browser controls, scheduled competitions, official result commits/standings and persistent availability are separate future integrations. See [the v0.1 release scope](MATCH_ENGINE_V0_RELEASE.md).
+## Current implementation
 
-## Shared simulation core
+- The [regular runner](../supabase/functions/run-regular-season/index.ts) and [population clock](../supabase/functions/run-population-calendar/index.ts) check for different kinds of work. A month can advance even when no match is due. The latter coordinates [population assessments](../supabase/functions/manage-matches/population-calendar-worker.ts), [world progression](../supabase/functions/manage-matches/world-progression-worker.ts) and [competition administration](../supabase/functions/manage-matches/autonomous-competition-worker.ts). Each workflow has its own eligibility and release checks.
+- The [season planner](../supabase/functions/manage-matches/season-format.ts) and [transition model](../supabase/functions/manage-matches/season-transition.ts) belong to the Universe Engine. So do the [player generator](../packages/simulation-core/src/playerFactory.ts), [development model](../packages/simulation-core/src/development.ts) and [pool lifecycle](../packages/simulation-core/src/poolLifecycle.ts). They keep their own versions. The shared core supplies authoritative attributes, generation, development and role calculations.
+- [Versioned simulation](../supabase/functions/manage-matches/v2/dispatch.ts) selects the implementation associated with a fixture. The [execution service](../supabase/functions/manage-matches/v2/execution.ts) can host simulation and acceptance together. They still serve distinct responsibilities.
 
-All applications must use `packages/simulation-core` for attribute names, role calculations, player-generation rules, and career-development rules.
+## Records and authority
 
-No application may maintain a separate copy of player ratings.
+Supabase/PostgreSQL holds authoritative sporting records. Use stable player identities and one authoritative ratings history per player. Current values are continuous, with rounded 1–20 values for ordinary display. Preserve historical season snapshots and keep hidden generation and development values private. Authorized users can view Registry data. Creation, development and retirement remain privileged backend operations. The Commissioner can configure future generation but cannot directly edit individual abilities.
 
-## Database authority
+The men's league began in November 2026 with 900 players and 18 clubs of 35. The women's league will begin with its own Season 1 and founding population. Independent leagues have their own calendars, registrations and histories. A [population](PLAYER_DATABASE_ARCHITECTURE.md) can supply more than one competition. A cup appearance never triggers a second [monthly assessment](POPULATION_CALENDAR_DEVELOPMENT.md).
 
-Supabase/PostgreSQL is the authoritative persistent store.
+## Versioning and decisions
 
-Current ratings are stored as continuous values. The normal UI displays rounded 1–20 values. Historical season snapshots preserve prior ratings rather than overwriting career history.
-
-Hidden generation and development variables are stored in a non-exposed `private` schema.
-
-## Security model
-
-The browser may read registry data for authorized application users.
-
-Player creation, career advancement, and retirement are privileged backend operations. Individual ratings are never directly writable from the browser.
-
-The commissioner can edit generator configuration for future players, but cannot directly change an existing player's ability ratings.
-
-## Versioning
-
-Each player stores the generator version used to create them.
-
-Each post-season development run stores the development-model version and random seed used.
-
-Match results preserve engine identity, seed, public input snapshot, rules configuration and the full event ledger. The adopted match baseline has a checked source/default manifest; CI flags changes to it. Preserve historical replay compatibility when advancing match-model versions.
-
-## Season calendar
-
-CenturyLeague uses a monthly competition calendar: twelve seasons per calendar year. Season 1 is the November 2026 Inaugural Tournament. A completed season triggers one month of player aging/development and one month of retirement hazard before the next season begins.
-
-Changing a model does not retroactively regenerate existing players.
-
-
-## Independent league timelines
-
-Men's and women's Century competitions run independently.
-
-Each competition category has its own league-state record, current season, season numbering, development cycle, entry windows, player population, free-agent pool, and roster history. Season numbers therefore have meaning only within a competition category.
-
-The men's league is initialized first:
-- Season 1: November 2026
-- Inaugural Tournament
-- planned founding population: 900 men
-- planned roster capacity: 18 teams × 35 = 630
-
-The women's league currently exists only as a planned league-state record. It has no current season and no player population until its launch date, team count, and founding-pool size are established.
+- Keep Match Engine releases independent of Universe Engine releases. Preserve the [original gameplay baseline](MATCH_ENGINE_V0_RELEASE.md), existing engine identifiers, generator versions, model versions, rules, input snapshots, seeds and event evidence. A new version must leave earlier records replayable.
+- For a change spanning engines, identify the inputs and outputs that change, the compatible versions and the behavior for older fixtures. Test the handoff, including retries and corrections, before changing live behavior. Infrastructure has its own release history and must demonstrate sporting equivalence for operational changes.
+- Record each proposal on its owning roadmap. Link dependent work from the others. Record the date, evidence, version, decision and rationale, including deferrals. Track production approval, deployment and verification separately. The adopted rules and Technical Apparatus govern operations.

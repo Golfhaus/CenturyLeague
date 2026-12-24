@@ -4,6 +4,16 @@ CenturyLeague is the simulation platform for the sport of Century.
 
 The repository is organized as a monorepo so player generation, lifecycle development, league management, and match simulation share one authoritative player model.
 
+## Two engines and shared infrastructure
+
+The Commissioner adopted the [two-engine model](docs/ARCHITECTURE.md) on December 23, 2026. Each engine has its own release history. The Registry is the interface to both.
+
+| Development roadmap | Scope | Next milestone |
+| --- | --- | --- |
+| [Match Engine](docs/ENGINE_V3_ROADMAP.md) | Play within a fixture | Review v2 substitution and foul evidence for v3 |
+| [Universe Engine](docs/UNIVERSE_ENGINE_ROADMAP.md) | Time, populations, clubs, competitions and lasting results | Qualify v1.0 through the first ordinary transition and January operations |
+| [Infrastructure](docs/INFRASTRUCTURE_ROADMAP.md) | Reliable execution, capacity, storage and recovery | Verify journal checkpoints before increasing match volume |
+
 ## Applications and packages
 
 - `apps/player-registry` — player creation, population browsing, lifecycle advancement, exports, retirements, and roster assignment.
@@ -14,9 +24,13 @@ The repository is organized as a monorepo so player generation, lifecycle develo
 
 ## Commissioner principle
 
-The commissioner may configure universe-wide generation and development rules, but may not manually edit an individual player's abilities. Player ratings are generated and subsequently changed only by the simulation engine.
+The commissioner may configure universe-wide generation and development rules, but may not manually edit an individual player's abilities. Player ratings are generated and subsequently changed only by the Universe Engine’s player models.
 
 ## Status
+
+December regular play uses Match Engine v2. The first ordinary Universe Engine transition is awaiting qualification. See the [development roadmaps](#two-engines-and-shared-infrastructure) for current priorities.
+
+### Original gameplay baseline and launch history
 
 The shared player generator and lifecycle models are implemented. Match Engine v0.1 is the adopted permanent simulation baseline as of November 1, 2026. It supports fluid player deployment, all 35 eligible players, fatigue and authorized interchanges, score-triggered quarters, bonuses, a qualifying central kick to finish at exactly 100, event-derived team/player box scores and podcast briefing data.
 
@@ -34,7 +48,7 @@ The [1.0 roadmap](docs/MATCH_ENGINE_1_0_ROADMAP.md), earlier readiness records a
 
 The [approved tournament integration](docs/INAUGURAL_TOURNAMENT_V1.md) implements the 18-team double-elimination inaugural, seeded by the full-league 7,650-game exhibition study. The [canonical bracket specification](docs/inaugural-tournament-v1.json) defines seeds, dated slots and winner/loser feeder routes for M01–M39: 38 guaranteed official games, including four division placement games, plus one conditional grand-final reset. Byes create no fixtures, wins or statistics.
 
-All scheduled windows open at **19:00 America/New_York**: November 3, 6, 10, 13, 17, 20, 24 and 27, then December 1, 2026. M38 is the December 1 grand final; M39 runs on December 4 only if the lower finalist wins M38. November entry rosters and coaches remain frozen throughout the event, whose approved span crosses the monthly boundary. December divisional play has a reserved December 8–27 window; those fixtures still require generation from the inaugural's division allocations and separate scheduling.
+All scheduled windows open at **19:00 America/New_York**: November 3, 6, 10, 13, 17, 20, 24 and 27, then December 1, 2026. M38 is the December 1 grand final; M39 runs on December 4 only if the lower finalist wins M38. November entry rosters and coaches remain frozen throughout the event, whose approved span crosses the monthly boundary. The December regular season uses a separate divisional calendar and Match Engine v2.
 
 Registration creates a draft with 39 immutable bracket slots and eight known opening fixtures. Advancement resolves later fixtures only from active accepted feeder results, with retry and correction guards. See [registration and progression](docs/INAUGURAL_TOURNAMENT_V1.md#registration-and-progression) for placement pools, division allocation, downstream corrections and closure checks.
 

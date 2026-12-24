@@ -52,4 +52,17 @@ Use [official result references](../supabase/maintenance/official-results/README
 
 January is for review and prototypes. February is a proposed window for load, migration and recovery rehearsals. The preferred migration opportunity is the extended March break, subject to actual fixtures, movement, the first-of-month reservation, verified recovery and the cost target. No migration is authorized by this plan.
 
-For each change, record the candidate revision, compatible engine versions, benchmark results, remaining risks and rollback evidence. Check the approved maintenance window, current backups, runner activity and release conflicts before deployment. Verify service health and unchanged sporting state afterward. Track operational approval separately from engine version changes.
+For changes subject to maintenance windows, record the candidate revision, compatible engine versions, benchmark results, remaining risks and rollback evidence. Check the approved maintenance window, current backups, runner activity and release conflicts before deployment. Verify service health and unchanged sporting state afterward. Track operational approval separately from engine version changes.
+
+### Registry appearance changes
+
+**Standing Commissioner decision · December 24, 2026.** Approved changes to the Registry’s appearance may ship outside scheduled maintenance windows as soon as validation passes. Examples include table layout, spacing, typography, colors, responsive wrapping and presentation markup. This decision applies to the Registry independently of either engine.
+
+- Review the entire production diff. The same users must be able to see the same records, take the same actions and get the same results. Data access, stored values, API requests, permissions, validation, workflow behavior and engine logic must stay unchanged. Tests using isolated fixtures may accompany the change.
+- If a release includes functional changes, separate the visual changes or use the normal maintenance process for the whole release. A change confined to frontend files can still change behavior.
+- Check the build and affected screens on desktop and mobile. Confirm that no other release will be overwritten, keep the previous frontend available for rollback and verify the published build. Preserve this layout when integrating pending releases.
+- This changes ordinary release timing. Respect explicit freezes and the first-of-month player development reservation unless the Commissioner grants a specific exception.
+
+**First application.** The Commissioner expressly approved [PR #36](https://github.com/Golfhaus/CenturyLeague/pull/36) during the December rehearsal freeze. [Browser validation](https://github.com/Golfhaus/CenturyLeague/actions/runs/51640360134) passed and the [Registry deployment](https://github.com/Golfhaus/CenturyLeague/actions/runs/51642412916) published `ea8aa7d` on December 24. The live sign-in page loaded the expected stylesheet. The December 30 booking was retired.
+
+**December 28 integration.** The approved daily movement candidate `45e9d147` also edits `MovementHistory.tsx`. Preserve the date and club cell classes when applying the daily round display. [Combined browser validation](https://github.com/Golfhaus/CenturyLeague/actions/runs/51640522112) tested that file at `f38def9a3ba6fa686cc36ce9fbb2df02fa2cd1e1`. Use it for comparison only. Retain the approved movement package, its release conditions and the actual current Registry as the rollback baseline.

@@ -1,6 +1,7 @@
 // Browser qualification of the actual compiled Registry against a synthetic HTTP fixture.
 // No real authentication, secrets, external project, or hosted sporting records are used.
 import assert from 'node:assert/strict';
+import {checkTableLayouts} from './validate-registry-tables.mjs';
 import {spawn} from 'node:child_process';
 const {chromium}=await import(process.env.CENTURY_PLAYWRIGHT_MODULE??'playwright');
 
@@ -38,6 +39,8 @@ try{
  const match=(id,fixtureId)=>{const f=(id==='a'?fixturesA:fixturesB).find(f=>f.id===fixtureId&&f.status==='accepted');return f?{fixtureId:f.id,competitionId:id,matchDate:f.match_date,acceptedAt:f.accepted_at,scores:f.scores,winner:0,playingSeconds:3600,winningPlay:null,teams:f.teams,quarters:[],teamStats:[],players:[]}:null;};
  const recent=[['b',fixturesB[0]],['a',fixturesA[0]]].map(([id,f])=>({...f,competition_id:id,competitions:{name:'Fixture competition '+id.toUpperCase(),classification:'competitive',competition_category:'men'}}));
  const disciplineCompetition='00000000-0000-4000-8000-000000000100',disciplineFixture='00000000-0000-4000-8000-000000000101';
+ const recordNames=['Greensboro Crescent CC','Philadelphia Northwest','Silver Spring Athletic','Manchester Borough CC','Unbranded Athletic Club'];
+ const recordRows=recordNames.map((name,i)=>({teamId:'record-'+i,name,played:6,wins:3,losses:3,pointsFor:575,pointsAgainst:561}));
  const incidentFixture={id:disciplineFixture,roundId:'Round One',matchDate:'2026-12-01',seasonId:'fixture-season',teams,proposalId:'proposal-a',acceptedId:'result-a',scores:[100,75],status:'accepted',blocked:false,eligibilityChanged:false,eligibleCounts:[35,35],availability:[]};
  const incidentCases=[
   {id:'case-a',competitionId:disciplineCompetition,fixtureId:disciplineFixture,playerId:'p-one',name:'Fixture Defender',reason:'serious_foul_review',eventIds:[3],tariff:{reason:'Recent suspension',reviewRange:[2,3],priorWarnings:0,priorSuspensions:1}},
@@ -111,7 +114,7 @@ try{
      if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
      else if(body.action==='official-commissioner-push-config')payload={enabled:false};
      else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
-     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1,fixtures:[incidentFixture],records:[],injuries:[],suspensions:[],incidents:incidentCases,reviews:[],audit:[],tournament:null};
+     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1,fixtures:[incidentFixture],records:recordRows,injuries:[],suspensions:[],incidents:incidentCases,reviews:[],audit:[],tournament:null};
      else if(body.action==='official-proposal'){
       disciplineCalls.push(body);
       if(disciplineCalls.length===1)return route.fulfill({status:503,headers,body:JSON.stringify({error:'Synthetic temporary evidence read failure'})});
@@ -313,7 +316,27 @@ try{
    assert.equal(await first.getByRole('button',{name:'Record suspension'}).isDisabled(),true);
    assert.equal(await first.getByRole('button',{name:'Dismiss incident'}).isDisabled(),true);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Discipline detail overflow at '+width);
+   const records=page.getByRole('table',{name:'Active accepted competition records',exact:true});
+   await records.waitFor();
+   const layout=await records.evaluate(table=>{
+    const wrap=table.parentElement;
+    const labels=Array.from(table.querySelectorAll('.club-identity > span:last-child'));
+    const complete=labels.every(label=>{
+     const r=document.createRange();r.selectNodeContents(label);
+     return r.getClientRects().length===1 && label.scrollWidth<=label.clientWidth+1 &&
+       label.getBoundingClientRect().right<=label.closest('th').getBoundingClientRect().right+1;
+    });
+    wrap.scrollLeft=wrap.scrollWidth;
+    const last=table.rows[1].cells[5].getBoundingClientRect();
+    const reachable=last.right<=wrap.getBoundingClientRect().right+1 && last.left>=wrap.getBoundingClientRect().left-1;
+    const scrolls=wrap.scrollLeft>1;
+    wrap.scrollLeft=0;
+    return {names:labels.map(l=>l.textContent),complete,reachable,scrolls};
+   });
+   assert.deepEqual(layout,{names:recordNames,complete:true,reachable:true,scrolls:width<=390},'Discipline records at '+width);
+   console.log('Discipline records',width,JSON.stringify(layout));
   }else assert.equal(disciplineCalls.length,0);
+  if(width===1440)await checkTableLayouts(page);
   // Exercise both standings table shapes with the built Registry stylesheet.
   const standingsLayout=await page.evaluate(()=>{
    const names=['Erie City Rovers','Sporting Durham','Lancaster Red Rose CC'];

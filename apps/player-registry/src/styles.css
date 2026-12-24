@@ -451,23 +451,68 @@ h1, h2, h3, h4 { margin-top: 0; }
   border-radius: 8px;
   padding: 9px 10px;
 }
-.table-scroll {
+/* Registry tables. Let content set the minimum width and scroll only the
+   table. Size padding against its panel, including when the sidebar is open. */
+.table-scroll, .match-table-wrap {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  container-type: inline-size;
+}
+:is(.table-scroll, .match-table-wrap) > table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+:is(.table-scroll, .match-table-wrap) :is(th, td) {
+  text-align: left;
+  padding-inline: 8px;
+  padding-inline: clamp(6px, 1cqi, 12px);
+  word-break: normal;
+  overflow-wrap: normal;
+}
+/* Give dense statistics more room without shrinking text in ordinary tables. */
+@container (max-width: 980px) {
+  .match-table-wrap > table { font-size: 14px; }
+  :is(.table-scroll, .match-table-wrap) > table:has(thead th:nth-child(9)) :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 700px) {
+  :is(.table-scroll, .match-table-wrap) > table:not(.competition-standings) :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+table .club-identity {
+  flex: none;
+  width: max-content;
+  max-width: none;
+}
+table .club-identity > span:last-child,
+table .table-club, table .table-value,
+.competition-standings tbody :is(th, td) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+table .profile-inline-link, table .player-name-button {
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: min-content;
+}
+:is(.table-scroll, .match-table-wrap) .table-prose {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 14ch;
+}
+.table-scroll {
   border: 1px solid var(--c-253949);
   border-radius: 10px;
 }
-.player-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 1000px;
-}
 .player-table th,
 .player-table td {
-  text-align: left;
-  padding: 11px 12px;
+  padding-block: 10px;
   border-bottom: 1px solid var(--c-203241);
-  white-space: nowrap;
 }
 .player-table th {
   background: var(--c-0d1721);
@@ -549,10 +594,9 @@ h1, h2, h3, h4 { margin-top: 0; }
 .match-controls { display:flex; flex-wrap:wrap; align-items:end; gap:14px; margin:20px 0; }
 .match-controls label { display:grid; gap:7px; flex:1 1 180px; color:var(--c-c8d8e6); }
 .match-controls select,.match-controls input { width:100%; min-width:0; padding:11px; border:1px solid var(--c-334a60); border-radius:9px; background:var(--c-0b1118); color:var(--c-edf5fb); font:inherit; }
-.match-table-wrap { overflow-x:auto; margin:24px 0; }
-.match-table-wrap table { border-collapse:collapse; width:100%; text-align:left; font-variant-numeric:tabular-nums; }
+.match-table-wrap { margin:24px 0; }
 .match-table-wrap caption { text-align:left; font-weight:800; margin-bottom:12px; }
-.match-table-wrap th,.match-table-wrap td { padding:12px; border-bottom:1px solid var(--c-2a3a4b); }
+.match-table-wrap th,.match-table-wrap td { padding-block:12px; border-bottom:1px solid var(--c-2a3a4b); }
 .match-table-wrap thead { color:var(--c-9fc8ea); background:var(--c-0e1721); }
 .match-center details { margin-top:12px; }
 .match-center summary { cursor:pointer; font-weight:700; padding:10px 0; }
@@ -564,7 +608,6 @@ h1, h2, h3, h4 { margin-top: 0; }
 .match-center button:disabled { opacity:.45; cursor:not-allowed; }
 .match-center :focus-visible { outline:3px solid var(--c-a8d8ff); outline-offset:3px; }
 .main-content,.match-center,.match-center > * { min-width:0; }
-.match-table-wrap { max-width:100%; }
 
 .commissioner-inbox {margin:0 0 1rem;padding:.8rem 1rem;border:1px solid var(--c-b9c7cf);border-radius:.6rem;background:rgba(127,127,127,.04)}
 .emergency-log { margin:1rem 0; overflow-wrap:anywhere; }
@@ -678,8 +721,6 @@ h1, h2, h3, h4 { margin-top: 0; }
 .directory-filters {grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;}
 .directory-filters input,.directory-filters select {width:100%;min-width:0;}
 .profile-reset,.profile-back,.directory-pagination button {border:1px solid var(--c-334a60);border-radius:8px;padding:9px 12px;background:var(--c-0b1118);color:var(--c-e8edf2);font:inherit;font-weight:700;}
-.directory-table {min-width:780px;}
-.directory-table th,.directory-table td {padding:10px 12px;}
 .player-name-button {display:flex;align-items:center;text-align:left;gap:10px;min-width:0;width:100%;padding:3px 0;border:0;background:none;color:var(--c-e8edf2);font:inherit;}
 .player-name-button:hover strong {text-decoration:underline;color:var(--c-7db3e5);}
 .player-name-button small,.profile-history-table td small {display:block;color:var(--c-8fa1b2);font-size:12px;margin-top:3px;}
@@ -718,11 +759,9 @@ h1, h2, h3, h4 { margin-top: 0; }
 .attribute-row strong {text-align:right;font-variant-numeric:tabular-nums;}
 .attribute-track {height:6px;border-radius:99px;background:var(--c-20364a);overflow:hidden;}
 .attribute-track>span {display:block;height:100%;background:var(--c-7db3e5);border-radius:99px;}
-.profile-history-table {border-collapse:collapse;width:100%;min-width:580px;font-size:13px;}
-.profile-history-table th,.profile-history-table td {padding:10px;text-align:left;border-bottom:1px solid var(--c-223649);}
+.profile-history-table {font-size:13px;}
+.profile-history-table th,.profile-history-table td {padding-block:10px;border-bottom:1px solid var(--c-223649);}
 .profile-history-table thead {background:var(--c-0e1721);color:var(--c-9fc8ea);}
-.player-profile .profile-history-table .club-identity {width:max-content;max-width:none;}
-.player-profile .profile-history-table .club-identity > span:last-child {white-space:nowrap;overflow-wrap:normal;}
 .profile-empty {padding:24px 12px;text-align:center;color:var(--c-8fa1b2);border:1px dashed var(--c-334a60);border-radius:10px;}
 .profile-timeline {display:grid;gap:8px;}
 .profile-timeline article {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:center;padding:12px;border:1px solid var(--c-223649);border-radius:10px;}
@@ -763,7 +802,6 @@ h1, h2, h3, h4 { margin-top: 0; }
 .profile-results article small,.profile-results article>div:first-child strong {display:block;}
 .profile-results article small {font-size:12px;color:var(--c-8fa1b2);}
 .club-result-score {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:17px;}
-.club-roster-table {min-width:680px;}
 @media(max-width:720px){
  .profile-crest {width:76px;height:76px;flex-basis:76px;}
  .profile-crest img {width:70px;height:70px;}
@@ -777,10 +815,6 @@ h1, h2, h3, h4 { margin-top: 0; }
 .competition-reference {min-width:0;display:grid;gap:14px;}
 .competition-selector {display:grid;gap:6px;font-weight:700;color:var(--c-8fa1b2);}
 .competition-selector select {width:100%;min-width:0;border:1px solid var(--c-334a60);border-radius:9px;padding:12px;background:var(--c-0b1118);color:var(--c-e8edf2);font:inherit;}
-.competition-standings {min-width:620px;}
-.competition-standings th,.competition-standings td {white-space:nowrap;}
-.competition-standings .profile-inline-link,.competition-standings .club-identity {flex-wrap:nowrap;max-width:none;}
-.competition-standings .club-identity > span:last-child {white-space:nowrap;overflow-wrap:normal;}
 .competition-fixture-filters {margin:0;}
 .competition-fixtures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;}
 .competition-fixture {display:grid;gap:10px;padding:12px;}
@@ -796,7 +830,7 @@ h1, h2, h3, h4 { margin-top: 0; }
 .bracket-match small {color:var(--c-8fa1b2);}
 .bracket-match>div {display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--c-223649);}
 .competition-mode-switch {display:flex;gap:10px;flex-wrap:wrap;}
-@media(max-width:720px){.competition-reference {padding:12px;}.competition-fixtures {grid-template-columns:1fr;}.competition-standings {min-width:575px;}.bracket-stage {grid-template-columns:1fr 1fr;}}
+@media(max-width:720px){.competition-reference {padding:12px;}.competition-fixtures {grid-template-columns:1fr;}.bracket-stage {grid-template-columns:1fr 1fr;}}
 @media(max-width:380px){.bracket-stage {grid-template-columns:1fr;}}
 
 @media(max-width:420px){.mobile-nav button{flex:1 1 auto;min-width:max-content;padding-inline:2px;font-size:11px;}}

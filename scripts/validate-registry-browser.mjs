@@ -65,6 +65,7 @@ try{
    declaration:'Synthetic Order 1',source_url:'https://example.gov/order',scope:'Test county through Dec 23',
    fixtures:'Dec 22 19:00 ET, Fixture A at Fixture B, Test Park'};
   const reviews=[];
+  let closed=false;
   const commands=[];
   const outstanding=[{id:'review-a',resultId:'result-a',competitionId:disciplineCompetition},{id:'foreign-review',resultId:'other',competitionId:'other'}];
   const referrals=[...incidentCases,{...incidentCases[0],id:'foreign',competitionId:'other',name:'Foreign case'}];
@@ -117,7 +118,7 @@ try{
      if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
      else if(body.action==='official-commissioner-push-config')payload={enabled:false};
      else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
-     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1+commands.length,fixtures:[incidentFixture],records:recordRows,injuries:[{id:'injury',name:'Unrelated injury',recoveredOn:'2026-12-04'}],suspensions:[{id:'ban-1',name:'Fixture Suspended',remaining:2,matches:3,servedBy:['match1'],sourceResultId:'result-a',playerId:'p-three'}],disciplinePolicy:'test',
+     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:closed?'closed':'active',revision:1+commands.length,fixtures:[incidentFixture],records:recordRows,injuries:[{id:'injury',name:'Unrelated injury',recoveredOn:'2026-12-04'}],suspensions:[{id:'ban-1',name:'Fixture Suspended',remaining:2,matches:3,servedBy:['match1'],sourceResultId:'result-a',playerId:'p-three'}],disciplinePolicy:'test',
        disciplineTariffs:[
         {caseId:'warning',name:'Fixture Warned',matchDate:'2026-12-01',kind:'warning',reason:'Warning fixture',playerId:'p-four',sourceResultId:'result-a'},
         {caseId:'auto',name:'Fixture Suspended',matchDate:'2026-12-01',kind:'commissioner-review',reason:'Serious incident',playerId:'p-three',sourceResultId:'result-a',disposition:{id:'ban-1',reason:'Ban confirmed',matches:3}},
@@ -381,6 +382,15 @@ try{
     {type:'discipline',caseId:'case-b',matches:0,reason:'Separate evidence for player two'}
    ]);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Discipline page width');
+   closed=true;
+   referrals.push(incidentCases[0]);
+   await discipline.getByRole('button',{name:'Refresh',exact:true}).click();
+   await discipline.getByText(/Reopen the competition in Commissioner operations/).waitFor();
+   assert.equal(await discipline.getByText('Record suspension').count(),0);
+   assert.equal(await discipline.getByText('Dismiss incident').count(),0);
+   assert.equal(commands.length,2);
+   referrals.pop();closed=false;
+   console.log('Closed competition remains read-only',width);
    // Check the full records table in its original competition workspace.
    await nav.getByRole('button',{name:'Competitions',exact:true}).click();
    await page.getByRole('button',{name:'Commissioner operations',exact:true}).click();

@@ -22,7 +22,7 @@ const MatchCenter = lazy(() => import('./MatchCenter'));
 
 const SeasonCenter = lazy(() => import('./SeasonCenter'));
 const TechnicalCenter=lazy(()=>import('./TechnicalCenter'));
-const RehearsalCenter=lazy(()=>import('./RehearsalCenter'));
+const DisciplineCenter=lazy(()=>import('./DisciplineCenter'));
 const OfficialCenter = lazy(() => import('./OfficialCenter'));
 const CompetitionReference = lazy(() => import('./CompetitionReference'));
 
@@ -286,7 +286,7 @@ function App() {
         </header>
 
         {workspaceMessage&&<p role="alert">{workspaceMessage}</p>}
-        {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} expanded={selected.id==='inbox'}/></Suspense></div>}
+        {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} onOpen={()=>navigate('inbox')} expanded={selected.id==='inbox'}/></Suspense></div>}
 
         <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
         {selected.id === 'dashboard' ? (
@@ -318,7 +318,7 @@ function App() {
         ) : selected.id === 'database' ? (
           directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={setDatabase} onOpenClub={(id,playerId,pool)=>openDirectory({kind:'club',id},{kind:'player',id:playerId,pool})}/>
         ) : selected.id === 'discipline' ? (
-          <Suspense fallback={<p>Loading discipline…</p>}><RehearsalCenter mode="official" surface="discipline" competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
+          <Suspense fallback={<p>Loading discipline…</p>}><DisciplineCenter onMatch={openMatchSummary} competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (
           <Suspense fallback={<p>Loading technical administration…</p>}><TechnicalCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : null}

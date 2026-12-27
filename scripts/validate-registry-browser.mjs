@@ -114,7 +114,8 @@ try{
      if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
      else if(body.action==='official-commissioner-push-config')payload={enabled:false};
      else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
-     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1,fixtures:[incidentFixture],records:recordRows,injuries:[],suspensions:[],incidents:incidentCases,reviews:[],audit:[],tournament:null};
+     else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1,fixtures:[incidentFixture],records:recordRows,injuries:[{id:'injury',name:'Unrelated injury',recoveredOn:'2026-12-04'}],suspensions:[{id:'ban-1',name:'Fixture Suspended',remaining:2}],disciplinePolicy:'test',disciplineTariffs:[{caseId:'warning',name:'Fixture Warned',matchDate:'2026-12-01',kind:'warning',reason:'Warning fixture'}],incidents:incidentCases,reviews:[],audit:[],tournament:null};
+     else if(body.action==='official-detail')payload={id:body.competitionId,name:'Empty competition',status:'active',revision:1,fixtures:[],records:[],injuries:[],suspensions:[],incidents:[],reviews:[],audit:[],tournament:null};
      else if(body.action==='official-proposal'){
       disciplineCalls.push(body);
       if(disciplineCalls.length===1)return route.fulfill({status:503,headers,body:JSON.stringify({error:'Synthetic temporary evidence read failure'})});
@@ -316,6 +317,19 @@ try{
    assert.equal(await first.getByRole('button',{name:'Record suspension'}).isDisabled(),true);
    assert.equal(await first.getByRole('button',{name:'Dismiss incident'}).isDisabled(),true);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Discipline detail overflow at '+width);
+   const discipline=page.getByRole('region',{name:'Discipline',exact:true});
+   for(const label of ['Fixture evidence','Injuries and outstanding bans','Active accepted competition records','Inaugural bracket','Adopted recovery policy','Export competition','Commissioner audit','Unrelated injury']){
+    assert.equal(await discipline.getByText(label,{exact:false}).count(),0,label);
+   }
+   await discipline.getByText('Fixture Suspended',{exact:false}).waitFor();
+   await discipline.getByText('Fixture Warned',{exact:false}).waitFor();
+   assert.equal(await discipline.locator('details').filter({hasText:'Disciplinary policy'}).evaluate(d=>d.open),false);
+   assert.ok(await first.evaluate(el=>Boolean(el.compareDocumentPosition(el.closest('section[aria-label="Discipline"]').querySelector('table')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+   // Check the full records table in its original competition workspace.
+   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
+   await page.getByRole('button',{name:'Commissioner operations',exact:true}).click();
+   const picker=page.getByRole('combobox',{name:'Saved competition',exact:true});
+   await picker.selectOption(disciplineCompetition);
    const records=page.getByRole('table',{name:'Active accepted competition records',exact:true});
    await records.waitFor();
    const layout=await records.evaluate(table=>{
@@ -333,8 +347,8 @@ try{
     wrap.scrollLeft=0;
     return {names:labels.map(l=>l.textContent),complete,reachable,scrolls};
    });
-   assert.deepEqual(layout,{names:recordNames,complete:true,reachable:true,scrolls:width<=390},'Discipline records at '+width);
-   console.log('Discipline records',width,JSON.stringify(layout));
+   assert.deepEqual(layout,{names:recordNames,complete:true,reachable:true,scrolls:width<=390},'Competition records at '+width);
+   console.log('Competition records',width,JSON.stringify(layout));
   }else assert.equal(disciplineCalls.length,0);
   if(width===1440)await checkTableLayouts(page);
   // Exercise both standings table shapes with the built Registry stylesheet.

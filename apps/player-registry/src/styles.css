@@ -863,3 +863,16 @@ table .profile-inline-link, table .player-name-button {
 .mark-x {color:#075235;background:#b5f1d5;}
 .mark-y {color:#163d70;background:#cde5ff;}
 .mark-z {color:#822238;background:#ffdae1;}
+
+/* Commissioner summaries and discipline records */
+.inbox-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:14px; }
+.discipline-center, .discipline-center > *, .discipline-center .match-controls label,
+.discipline-center .workflow-panel > *, .review-decision { min-width:0; }
+.discipline-center .match-controls, .discipline-center .match-table-wrap { margin:6px 0; }
+.discipline-center .match-controls select { max-width:100%; }
+.discipline-center h3, .discipline-case h4 { margin:0; }
+.discipline-center summary { font-weight:700; cursor:pointer; }
+.discipline-case label { display:grid; gap:6px; }
+.discipline-case textarea { min-height:90px; width:100%; font:inherit; resize:vertical; padding:10px; border:1px solid var(--c-334a60); border-radius:9px; color:var(--c-edf5fb); background:var(--c-0b1118); }
+.review-decision p,.discipline-case h4 { overflow-wrap:anywhere; }
+@media(max-width:520px){.discipline-case {padding:12px;} .discipline-center .workflow-panel{padding:10px;}}

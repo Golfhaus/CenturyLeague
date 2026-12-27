@@ -7,7 +7,7 @@ import type {NoticeTarget} from './lib/commissioner-workflow';
 import type {PushConfig} from './lib/commissioner-push';
 type Notice={id:string;acknowledged?:boolean;urgency:'urgent'|'summary';kind:string;occurred_at:string;title:string;detail:{planId?:string;competitionId?:string;fixtureId?:string;caseId?:string;month?:string;date?:string;teams?:string[];code?:string;evidence?:string;decision?:{reason?:string};status?:string;matches?:{id:string;teams:string[];scores:number[];automaticDiscipline:{kind:string;matches?:number;playerId:string;reason?:string}[]}[];transactions?:{day:string;kind:string}[]}};
 const permission=()=>typeof Notification==='undefined'?'unsupported':Notification.permission;
-export default function CommissionerInbox({actorId,onReview,expanded=false}:{actorId:string;onReview:(target?:NoticeTarget)=>void;expanded?:boolean}){
+export default function CommissionerInbox({actorId,onReview,onOpen,expanded=false}:{actorId:string;onOpen:()=>void;onReview:(target?:NoticeTarget)=>void;expanded?:boolean}){
  const [filter,setFilter]=useState<'all'|'decision'|'attention'|'summary'>('all');
  const [notices,setNotices]=useState<Notice[]>([]),[error,setError]=useState(''),[ready,setReady]=useState(false),[busy,setBusy]=useState<string|null>(null),[allowed,setAllowed]=useState(permission),[background,setBackground]=useState(false),[config,setConfig]=useState<PushConfig>({enabled:false}),[pushBusy,setPushBusy]=useState(false),[pushMessage,setPushMessage]=useState('');
  useEffect(()=>{if(!pushSupported())return;pushConfig().then(setConfig).catch(()=>{});pushRegistered().then(setBackground).catch(()=>{});},[actorId]);
@@ -19,8 +19,13 @@ export default function CommissionerInbox({actorId,onReview,expanded=false}:{act
  const urgent=notices.filter(n=>n.urgency==='urgent').length;
  const counts={decision:notices.filter(n=>noticeClass(n)==='decision').length,attention:notices.filter(n=>noticeClass(n)==='attention').length,summary:notices.filter(n=>noticeClass(n)==='summary').length};
  const shown=notices.filter(n=>filter==='all'||noticeClass(n)===filter);
+ if(!expanded)return <section className="commissioner-inbox inbox-strip" aria-label="Commissioner inbox">
+   <span role="status">{ready?counts.decision+' decisions · '+counts.attention+' attention · '+counts.summary+' summaries':'Loading inbox…'}{urgent>0&&<strong> · {urgent} urgent</strong>}</span>
+   {error&&<span role="alert">Inbox refresh failed. Check the Inbox.</span>}
+   <button className="link-button" onClick={onOpen}>Open Inbox →</button>
+ </section>;
  return <section className="commissioner-inbox" aria-label="Commissioner inbox">
- <details open={expanded||urgent>0||undefined}><summary>Commissioner Inbox · {ready?counts.decision+' decisions · '+counts.attention+' attention · '+counts.summary+' summaries':'Loading…'}</summary>
+ <details open><summary>Commissioner Inbox · {ready?counts.decision+' decisions · '+counts.attention+' attention · '+counts.summary+' summaries':'Loading…'}</summary>
  <p>Decisions and operational exceptions remain here until their source resolves. Marking a notice reviewed records receipt only; it does not resolve a decision. Summaries may be dismissed.</p>
  <EmergencyReviews key={actorId}/>
  {error&&<p role="alert">{error} — last available inbox retained.</p>}

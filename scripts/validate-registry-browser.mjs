@@ -359,7 +359,7 @@ try{
    assert.equal(await history.locator('tbody tr').count(),1);
    await history.getByText('Clear filters').click();
    await history.getByText('Load clubs for history').click();
-   await history.getByLabel('Club',{exact:true}).selectOption({label:'Fixture A'});
+   await history.getByRole('combobox',{name:'Club',exact:true}).selectOption({label:'Fixture A'});
    await history.getByLabel('Player',{exact:true}).fill('Warned');
    await history.getByLabel('Match date').fill('2026-12-01');
    assert.equal(await history.locator('tbody tr').count(),1);

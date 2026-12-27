@@ -124,7 +124,7 @@ export function DisciplineRecords({detail,list,onMatch,onOrigin,busy}:Props){
     </section>
     <section className="workflow-panel" id="discipline-history">
       <h3>Disciplinary history · {visible.length}</h3>
-      <p className="match-note">Recorded decisions for {detail.name}. Pending incidents appear above.</p>
+      <p className="match-note">Recorded tariff decisions for {detail.name}. Pending incidents appear above.</p>
       {rows.length>0&&<div className="match-controls">
         <label>Player<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <label>Match date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
@@ -133,7 +133,7 @@ export function DisciplineRecords({detail,list,onMatch,onOrigin,busy}:Props){
           {['Warning','Automatic suspension','Commissioner suspension','Dismissed','Completed suspension'].map(k=><option key={k}>{k}</option>)}
         </select></label>
         {!history?<button className="link-button" onClick={()=>setHistory(true)}>Load clubs for history</button>:
-          <label>Club<select value={club} disabled={loading} onChange={e=>setClub(e.target.value)}>
+          <label>Club<select aria-label="Club" value={club} disabled={loading} onChange={e=>setClub(e.target.value)}>
             <option value="">All clubs</option>{options.map(t=><option key={t}>{t}</option>)}
           </select></label>}
         <button className="link-button" onClick={clear}>{focus?'Show all decisions':'Clear filters'}</button>

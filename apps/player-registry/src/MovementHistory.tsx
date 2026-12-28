@@ -1,9 +1,97 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import type {DirectoryTarget} from './lib/club-profile';
 import {request} from './lib/match-api';
+import {supabase} from './lib/supabase';
+
 type History={through?:string;roundCount?:number;seasonId:string;nextStart:string;entryClass:string|null;summary:{developed:number;retired:number;exited:number;signings:number;exchanges:number;rostered:number};transactions:{day:string;kind:string;playerId:string;playerName:string;from:string|null;to:string|null;conditional?:boolean;contested?:boolean}[]};
-export default function MovementHistory(){
- const [history,setHistory]=useState<History[]|null>(null),[error,setError]=useState('');
- useEffect(()=>{request<History[]>({action:'season-transition-history'}).then(setHistory).catch(e=>setError(e.message));},[]);
- return <section className="generator-panel generate-stack"><h3>Season development and player movement</h3><p>Daily movement rounds run at 10 a.m. Eastern. The current window shows completed rounds through the date listed.</p>{error&&<p role="alert">{error}</p>}{!error&&!history&&<p>Loading career history…</p>}{history?.length===0&&<p>No registered transitions yet.</p>}{history?.map(h=><details key={h.seasonId}><summary>{h.nextStart.slice(0,7)} · {h.through ? 'Through '+h.through+' · '+h.roundCount+' rounds' : h.summary.developed+' developed'} · {h.summary.signings} signings · {h.summary.exchanges} exchanges</summary>{!h.through&&<p>{h.summary.rostered} rostered · {h.summary.retired} retirements · {h.summary.exited} pool exits</p>}{h.entryClass&&<p>{h.entryClass}</p>}<div className="match-table-wrap"><table><thead><tr><th>Date</th><th>Player</th><th>Type</th><th>From</th><th>To</th></tr></thead><tbody>{h.transactions.map((t,i)=><tr key={i}><td className="table-value">{t.day}</td><td>{t.playerName}</td><td>{t.kind}{t.contested?' · contested':''}{t.conditional?' · conditional':''}</td><td className="table-club">{t.from??'Free agent'}</td><td className="table-club">{t.to??(t.kind==='retirement'||t.kind==='pool-exit'?'Inactive':'Free agent')}</td></tr>)}</tbody></table></div></details>)}</section>;
+type Props={visible:boolean;onOpen:(target:DirectoryTarget)=>void};
+
+// History has player IDs but no pool. New entrants can precede registration.
+async function playerPools(history:History){
+ if(!supabase)throw Error('Registry not configured');
+ const ids=[...new Set(history.transactions.map(t=>t.playerId).filter(Boolean))];
+ const pools=new Map<string,string>();
+ for(let i=0;i<ids.length;i+=50){
+  const {data,error}=await supabase.from('player_registry_scoped').select('id,player_database_key').in('id',ids.slice(i,i+50));
+  if(error)throw error;
+  for(const p of data??[])if(p.id&&p.player_database_key)pools.set(p.id,p.player_database_key);
+ }
+ return pools;
 }
 
+// The movement feed supplies current club names only. Never guess between namesakes.
+async function clubIds(){
+ if(!supabase)throw Error('Registry not configured');
+ const ids=new Map<string,string|null>();
+ for(let i=0;;i+=500){
+  const {data,error}=await supabase.from('teams').select('id,name').order('id').range(i,i+499);
+  if(error)throw error;
+  for(const c of data??[])ids.set(c.name,ids.has(c.name)?null:c.id);
+  if(!data||data.length<500)return ids;
+ }
+}
+
+function Season({history:h,clubs,onExpand,onOpen}:{history:History;clubs:Map<string,string|null>|null;onExpand:()=>void;onOpen:Props['onOpen']}){
+ const [expanded,setExpanded]=useState(false);
+ const [pools,setPools]=useState<Map<string,string>|null>(null);
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>{
+  if(!expanded)return;
+  let live=true;
+  playerPools(h).then(data=>{if(live)setPools(data);}).catch(()=>{if(live)setFailed(true);});
+  return ()=>{live=false;};
+ },[expanded,h]);
+
+ function club(name:string|null,empty:string){
+  if(!name)return empty;
+  const id=clubs?.get(name);
+  return id?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'club',id})}>{name}</button>:name;
+ }
+ return <details onToggle={e=>{if(e.currentTarget.open&&h.transactions.length){setExpanded(true);onExpand();}}}>
+  <summary>{h.nextStart.slice(0,7)} · {h.through ? 'Through '+h.through+' · '+h.roundCount+' rounds' : h.summary.developed+' developed'} · {h.summary.signings} signings · {h.summary.exchanges} exchanges</summary>
+  {!h.through&&<p>{h.summary.rostered} rostered · {h.summary.retired} retirements · {h.summary.exited} pool exits</p>}
+  {h.entryClass&&<p>{h.entryClass}</p>}
+  {failed&&<p role="status">Player links are temporarily unavailable.</p>}
+  <div className="match-table-wrap"><table>
+   <thead><tr><th>Date</th><th>Player</th><th>Type</th><th>From</th><th>To</th></tr></thead>
+   <tbody>{h.transactions.map((t,i)=>{
+    const pool=pools?.get(t.playerId);
+    return <tr key={i}>
+     <td className="table-value">{t.day}</td>
+     <td>{pool?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'player',id:t.playerId,pool})}>{t.playerName}</button>
+      :<>{t.playerName}{pools&&h.through&&<small> · Profile pending</small>}</>}</td>
+     <td>{t.kind}{t.contested?' · contested':''}{t.conditional?' · conditional':''}</td>
+     <td className="table-club">{club(t.from,'Free agent')}</td>
+     <td className="table-club">{club(t.to,t.kind==='retirement'||t.kind==='pool-exit'?'Inactive':'Free agent')}</td>
+    </tr>;
+   })}</tbody>
+  </table></div>
+ </details>;
+}
+
+export default function MovementHistory({visible,onOpen}:Props){
+ const [history,setHistory]=useState<History[]|null>(null),[error,setError]=useState('');
+ const [started,setStarted]=useState(false);
+ const [clubs,setClubs]=useState<Map<string,string|null>|null>(null);
+ const [clubError,setClubError]=useState(false);
+ const lastLink=useRef<HTMLButtonElement|null>(null);
+ useEffect(()=>{request<History[]>({action:'season-transition-history'}).then(setHistory).catch(e=>setError(e.message));},[]);
+ useEffect(()=>{
+  if(!started)return;
+  let live=true;
+  clubIds().then(data=>{if(live)setClubs(data);}).catch(()=>{if(live)setClubError(true);});
+  return ()=>{live=false;};
+ },[started]);
+ useEffect(()=>{if(visible)lastLink.current?.focus();},[visible]);
+ return <div hidden={!visible}>
+  <section className="generator-panel generate-stack" onClick={e=>{if(e.target instanceof HTMLButtonElement)lastLink.current=e.target;}}>
+   <h3>Season development and player movement</h3>
+   <p>Daily movement rounds run at 10 a.m. Eastern. The current window shows completed rounds through the date listed.</p>
+   {error&&<p role="alert">{error}</p>}
+   {!error&&!history&&<p>Loading career history…</p>}
+   {history?.length===0&&<p>No registered transitions yet.</p>}
+   {clubError&&<p role="status">Club links are temporarily unavailable.</p>}
+   {history?.map(h=><Season key={h.seasonId} history={h} clubs={clubs} onExpand={()=>setStarted(true)} onOpen={onOpen}/>)}
+  </section>
+ </div>;
+}

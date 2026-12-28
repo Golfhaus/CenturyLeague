@@ -58,7 +58,7 @@ try{
 
  async function run({width,mode,theme}){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768,isMobile:width<=768,colorScheme:theme,serviceWorkers:'block'});
-  let testingClubs=false,betweenSeasons=false;
+  let testingClubs=false,betweenSeasons=false,published=false;
   const completed={...catalog[0],status:'complete',format_id:'century-league-divisional'};
   const past={...completed,id:'past',season_start:'2026-10-01'};
   const gapCatalog=[past,{...catalog[1],status:'complete',season_start:'2026-12-31'},completed,
@@ -101,6 +101,13 @@ try{
     return route.fulfill({status:201,headers,body:''});
    }
    else if(path.endsWith('/registry_upcoming_fixtures_v1')||path.endsWith('/seasons'))payload=[];
+   else if(path.endsWith('/registry_preseason_v1'))payload=published?{
+    month:'2027-01',previousMonth:'2026-12',divisions:['Championship','Division One'],
+    clubs:[{...teams[0],division:'Championship',previous:'Division One'},{...teams[1],division:'Division One',previous:'Division One'},
+      {...championship[0],division:'Division One',previous:'Championship'},{...championship[1],division:'Championship',previous:'Championship'}],
+    fixtures:[{division:'Division One',round:1,startsAt:'2027-01-06T00:00:00Z',home:'club-b',away:'club-c',conditional:false,venue:'First Stadium'},
+     {division:'Championship',round:3,startsAt:'2027-01-25T00:00:00Z',home:'club-a',away:'club-d',conditional:true,venue:'Final Stadium'}]
+   }:null;
    else if(path.endsWith('/registry_competition_catalog_v1'))payload=betweenSeasons?gapCatalog:testingClubs?[...catalog,{...catalog[0],id:'extra'},past]:catalog;
    else if(path.endsWith('/registry_competition_profile_v1')){
     const id=req.postDataJSON().p_competition;
@@ -289,6 +296,42 @@ try{
   await page.locator('.club-profile-hero .club-leagues').filter({hasText:"Current league · Century League Men's"}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   console.log('Between-season club directory and profile passed',width);
+  published=true;
+  await goBack();
+  await page.locator('.directory-grid .preseason-placement').filter({hasText:'Promoted ↑'}).waitFor();
+  await page.locator('.directory-grid button').filter({hasText:'Fixture A'}).click();
+  const placement=page.locator('.club-profile-hero .preseason-placement');
+  await placement.getByText('Preseason · January 2027').waitFor();
+  assert.match(await placement.innerText(),/Current division · Championship · Promoted ↑/);
+  assert.match(await placement.innerText(),/Previous division · Division One · December 2026/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await nav.getByRole('button',{name:'Competitions',exact:true}).click();
+  const previewButton=page.getByRole('button',{name:'Preseason · January 2027'});
+  await previewButton.click();
+  const previewPanel=page.locator('.preseason-view');
+  await previewPanel.getByText('Fixtures · 2').waitFor();
+  await previewPanel.getByText('Relegated ↓').waitFor();
+  await previewPanel.getByText('Retained').first().waitFor();
+  await previewPanel.getByText('If needed').waitFor();
+  assert.equal(await previewPanel.getByText('Match summary',{exact:false}).count(),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  const previewDivision=previewPanel.getByLabel('Preseason division');
+  await previewDivision.selectOption('Division One');
+  await previewPanel.getByText('Fixtures · 1').waitFor();
+  await previewPanel.getByText('First Stadium').waitFor();
+  assert.equal(await previewPanel.getByText('If needed').count(),0);
+  await previewPanel.locator('.directory-grid button').filter({hasText:'Fixture B'}).click();
+  await page.locator('.club-profile-hero .preseason-placement').filter({hasText:'Retained'}).waitFor();
+  await goBack();await previewDivision.waitFor();
+  assert.equal(await previewDivision.inputValue(),'Division One');
+  await goBack();await page.getByText('Fixture A won',{exact:false}).waitFor();
+  await goForward();await previewDivision.waitFor();
+  published=false;betweenSeasons=false;
+  await page.locator('.competition-reference').getByRole('button',{name:'Refresh',exact:true}).click();
+  await page.getByRole('button',{name:'Standings',exact:true}).waitFor();
+  assert.equal(await previewButton.count(),0);
+  await goBack();await page.getByText('Fixture A won',{exact:false}).waitFor();
+  console.log('Approved placements, preseason filtering, activation and history passed',width);
   await nav.getByRole('button',{name:'Dashboard',exact:true}).click();
   await heading('Dashboard');
   betweenSeasons=false;

@@ -1638,6 +1638,7 @@ export type Database = {
       }
     }
     Functions: {
+      registry_preseason_v1: { Args: Record<PropertyKey, never>; Returns: Json }
       registry_competition_catalog_v1: { Args: Record<PropertyKey, never>; Returns: Json }
       registry_recent_competitive_results_v1: { Args: { p_limit?: number }; Returns: Json }
       registry_upcoming_fixtures_v1: { Args: { p_limit?: number }; Returns: Json }

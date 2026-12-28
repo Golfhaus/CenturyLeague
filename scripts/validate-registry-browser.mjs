@@ -20,7 +20,7 @@ try{
  const session={access_token:token,refresh_token:'fixture-not-a-credential',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user};
  const totals={rostered:4,appearances:4,seconds:12840,points:10,completed_passes:22,kicks:24,catches:9,tackles:5,interceptions:3,recoveries:1};
  const playerStats={career:totals,seasons:[{...totals,season_id:'dec',competition_id:'a',club_id:'club-a',season_label:'Season 2 — December 2026',competition_name:'Century League 2026-12',club_name:'Wilmington Cape CC'}]};
- const fixturePlayer={id:'fixture-player',first_name:'Fixture',last_name:'Player',competition_category:'women',player_database_key:'century-women',player_database_name:'Fixture women',birthplace_city:null,birthplace_region_code:null,birthplace_country_code:null,primary_archetype:'central',secondary_archetype:null,status:'active',current_team_id:null,current_team_name:null,overall_rating:12,defensive_rating:11,central_rating:12,attacking_rating:10,best_role:'central'};
+ const fixturePlayer={id:'fixture-player',first_name:'Fixture',last_name:'Player',competition_category:'women',player_database_key:'century-women',player_database_name:'Fixture women',birthplace_city:null,birthplace_region_code:null,birthplace_country_code:null,primary_archetype:'central',secondary_archetype:null,status:'active',current_team_id:'club-a',current_team_name:'Fixture A',overall_rating:12,defensive_rating:11,central_rating:12,attacking_rating:10,best_role:'central'};
  const fixtureTransactions=Array.from({length:105},(_,i)=>({id:'history-'+i,type:'assignment',effectiveAt:'2026-12-01',endedAt:null,clubId:null,clubName:null,seasonLabel:'Fixture record '+(i+1)}));
  const team=(id,name)=>({id,name});
  const teams=[team('club-a','Fixture A'),team('club-b','Fixture B')];
@@ -57,7 +57,7 @@ try{
  const disciplineNotice={id:'notice-a',kind:'discipline',urgency:'urgent',occurred_at:'2026-12-01T23:00:00Z',title:'Fixture discipline referral',detail:{competitionId:disciplineCompetition,fixtureId:disciplineFixture,caseId:'case-a'}};
 
  async function run({width,mode,theme}){
-  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768,isMobile:width<=768,colorScheme:theme,serviceWorkers:'block'});
   let testingClubs=false;
   const movementReads=[];
   const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-28',roundCount:1,summary:{signings:1,exchanges:1},transactions:[
@@ -77,6 +77,7 @@ try{
   let rejectRead=width===390;
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
+   if(url.href===host+'/previous')return route.fulfill({contentType:'text/html',body:'<h1>Previous site</h1>'});
    if(url.origin===host)return route.continue();
    if(url.origin!==fake){unexpected.push(url.origin);return route.abort();}
    const path=url.pathname;let payload=null;const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
@@ -155,9 +156,22 @@ try{
   });
   const page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
   try{
+  await page.goto(host+'/previous');
   await page.goto(app);await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Upcoming matches',exact:true}).waitFor();
   const nav=width<=768?page.getByRole('navigation',{name:'Primary mobile navigation'}):page.getByRole('navigation',{name:'Registry navigation'});
+  const goBack=()=>page.goBack({timeout:6000});
+  const goForward=()=>page.goForward({timeout:6000});
+  const heading=name=>page.getByRole('heading',{name,exact:true}).waitFor();
+  const rootLength=await page.evaluate(()=>history.length);
+  await nav.getByRole('button',{name:'Dashboard',exact:true}).click();
+  assert.equal(await page.evaluate(()=>history.length),rootLength,'No duplicate Dashboard');
+  await nav.getByRole('button',{name:'Exhibitions',exact:true}).click();
+  await heading('Exhibitions');
+  await goBack();await heading('Dashboard');
+  await goForward();await heading('Exhibitions');
+  await goBack();await heading('Dashboard');
+  assert.equal(page.url(),app);
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   assert.equal(await page.locator('.competition-selector').count(),0);
   assert.equal(calls.filter(x=>/\/players$|\/league_state$|\/generator_versions$/.test(x)).length,0);
@@ -242,6 +256,14 @@ try{
   await page.getByText('Fixture A won',{exact:false}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Fixture filters overflow at '+width);
 
+  await goBack();
+  await division.waitFor();
+  assert.equal(await division.inputValue(),'Division One');
+  assert.equal(await status.inputValue(),'accepted');
+  await goForward();await page.getByText('Fixture A won',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Back to results',exact:false}).click();
+  await division.waitFor();
+  await goForward();await page.getByText('Fixture A won',{exact:false}).waitFor();
   testingClubs=true;
   if(width<=768)await nav.getByRole('button',{name:'More'}).click();
   await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Clubs',exact:true}).click();
@@ -251,9 +273,16 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   const bothLeagues='Century League · Coastal League';
   assert.equal(await page.locator('.club-leagues').filter({hasText:bothLeagues}).count(),1);
+  const clubSearch=page.getByPlaceholder('Club name',{exact:true});
+  await clubSearch.fill('Fixture A');
   await page.locator('.directory-grid button').filter({hasText:'Fixture A'}).click();
   await page.locator('.club-profile-hero .club-leagues').filter({hasText:bothLeagues}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await page.getByRole('button',{name:'Roster',exact:true}).click();
+  await goBack();await clubSearch.waitFor();
+  assert.equal(await clubSearch.inputValue(),'Fixture A');
+  await goForward();await page.locator('.club-profile-hero').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Roster',exact:true}).getAttribute('aria-pressed'),'true');
   testingClubs=false;
   await nav.getByRole('button',{name:'Players',exact:true}).click();
   const summary=page.locator('.active-summary');
@@ -266,6 +295,9 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await page.getByRole('combobox',{name:'Player database',exact:true}).selectOption('century-women');
   assert.equal(await page.locator('.competition-selector').count(),0);
+  const playerSearch=page.getByPlaceholder('Player name',{exact:true});
+  await playerSearch.fill('Fixture');
+  await page.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('name');
   await page.locator('[data-player-profile=fixture-player]:visible').click();
   await page.getByRole('heading',{name:'Fixture Player',exact:true}).waitFor();
   await page.getByRole('button',{name:'Statistics',exact:true}).click();
@@ -284,6 +316,17 @@ try{
   await page.getByRole('button',{name:'Club history',exact:true}).click();
   await page.getByText('1–100 of 105',{exact:true}).waitFor();
   assert.equal(await page.getByText('Fixture record 100',{exact:true}).count(),1);
+  const middleRecord=page.getByText('Fixture record 50',{exact:true});
+  await middleRecord.scrollIntoViewIfNeeded();
+  const position=await page.evaluate(()=>window.scrollY);
+  assert.ok(position>200,'The history fixture is long enough to test scroll restoration');
+  await goBack();await playerSearch.waitFor();
+  await goForward();await middleRecord.waitFor();
+  await page.waitForFunction(y=>Math.abs(window.scrollY-y)<4,position,{timeout:4500}).catch(async error=>{
+   console.error('Scroll mismatch',position,await page.evaluate(()=>({y:scrollY,height:document.body.scrollHeight,mode:history.scrollRestoration})));
+   throw error;
+  });
+  console.log('Profile scroll restored',width,position);
   await page.getByRole('button',{name:'Next →',exact:true}).click();
   await page.getByText('101–105 of 105',{exact:true}).waitFor();
   assert.equal(await page.getByText('Fixture record 105',{exact:true}).count(),1);
@@ -292,7 +335,21 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Paged history overflow at '+width);
   await page.getByRole('button',{name:'First',exact:true}).click();
   await page.getByText('1–100 of 105',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Statistics',exact:true}).click();
+  await page.locator('.player-profile .profile-inline-link').filter({hasText:'Fixture A'}).click();
+  await page.locator('.club-profile-hero').waitFor();
+  await goBack();await statsTable.getByText('Wilmington Cape CC',{exact:true}).waitFor();
+  await goBack();await playerSearch.waitFor();
+  assert.equal(await playerSearch.inputValue(),'Fixture');
+  assert.equal(await page.getByRole('combobox',{name:'Sort by',exact:true}).inputValue(),'name');
+  assert.equal(await page.getByLabel('Player database',{exact:true}).inputValue(),'century-women');
+  await goForward();await heading('Fixture Player');
+  await goForward();await page.locator('.club-profile-hero').waitFor();
+  await page.locator('.club-coach-profile .profile-back').click();
+  await heading('Fixture Player');
   await page.getByRole('button',{name:'Back to players',exact:false}).click();
+  await playerSearch.waitFor();
+  assert.equal(await playerSearch.inputValue(),'Fixture');
   if(width<=768)await nav.getByRole('button',{name:'More'}).click();
   await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Recruitment & Development',exact:true}).click();
   const seasonSummary=page.locator('summary').filter({hasText:'Through 2026-12-28'});
@@ -313,6 +370,8 @@ try{
   await playerLink.click();
   assert.deepEqual((await profileRequest).postDataJSON(),{p_pool:'century-women',p_player:fixturePlayer.id});
   await page.getByRole('heading',{name:'Fixture Player',exact:true}).waitFor();
+  await goBack();await playerLink.waitFor();
+  await goForward();await heading('Fixture Player');
   await page.getByRole('button',{name:'Back to movement history'}).click();
   await playerLink.waitFor();
   for(const name of ['Fixture A','Fixture B']){
@@ -326,6 +385,11 @@ try{
   }
   assert.deepEqual(movementReads,[['id,player_database_key','in.(fixture-player,entrant)']]);
   console.log('Movement profiles and return navigation passed',width);
+  await nav.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await heading('Dashboard');
+  await goBack();await playerLink.waitFor();
+  assert.equal(await seasonSummary.evaluate(s=>s.parentElement.open),true);
+  console.log('Native browser history and profile chains passed',width);
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
   await page.getByText('Back to results',{exact:false}).waitFor();
   assert.equal(await selector.inputValue(),'a');
@@ -492,7 +556,15 @@ try{
   }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false,'Page overflow at '+width);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true,exhibitionsLabel:true,dashboardExactMatch:true,divisionAndStatusFilters:true,tournamentDivisionHidden:true,disciplineEvidence:mode==='commissioner'?'qualified':'not requested'});
+  if(mode==='viewer'){
+   // Start an independent browsing context so a real first Back leaves the Registry.
+   const fresh=await context.newPage();
+   await fresh.goto(host+'/previous');await fresh.goto(app);
+   await fresh.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+   await fresh.goBack();await fresh.getByRole('heading',{name:'Previous site',exact:true}).waitFor();
+   await fresh.close();
+  }
+  sessions.push({width,mode,theme,nativeNavigation:true,fixtureRequests:calls.length,layoutFits:true,exhibitionsLabel:true,dashboardExactMatch:true,divisionAndStatusFilters:true,tournamentDivisionHidden:true,disciplineEvidence:mode==='commissioner'?'qualified':'not requested'});
     }catch(e){console.error(JSON.stringify({width,mode,theme,errors,unexpected,calls,visibleText:(await page.locator('body').innerText()).slice(0,5000)}));throw e;}finally{await context.close();}
  }
  for(const config of [{width:320,mode:'viewer',theme:'dark'},{width:390,mode:'commissioner',theme:'light'},{width:768,mode:'viewer',theme:'light'},{width:1440,mode:'commissioner',theme:'dark'}])await run(config);

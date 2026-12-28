@@ -58,7 +58,11 @@ try{
 
  async function run({width,mode,theme}){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768,isMobile:width<=768,colorScheme:theme,serviceWorkers:'block'});
-  let testingClubs=false;
+  let testingClubs=false,betweenSeasons=false;
+  const completed={...catalog[0],status:'complete',format_id:'century-league-divisional'};
+  const past={...completed,id:'past',season_start:'2026-10-01'};
+  const gapCatalog=[past,{...catalog[1],status:'complete',season_start:'2026-12-31'},completed,
+    {...completed,id:'future',status:'draft',season_start:'2027-01-01'}];
   const movementReads=[];
   const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-28',roundCount:1,summary:{signings:1,exchanges:1},transactions:[
    {day:'2026-12-28',kind:'exchange',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Fixture A',to:'Fixture B',conditional:true},
@@ -97,11 +101,17 @@ try{
     return route.fulfill({status:201,headers,body:''});
    }
    else if(path.endsWith('/registry_upcoming_fixtures_v1')||path.endsWith('/seasons'))payload=[];
-   else if(path.endsWith('/registry_competition_catalog_v1'))payload=testingClubs?[...catalog,{...catalog[0],id:'extra'},{...catalog[0],id:'past',status:'complete'}]:catalog;
+   else if(path.endsWith('/registry_competition_catalog_v1'))payload=betweenSeasons?gapCatalog:testingClubs?[...catalog,{...catalog[0],id:'extra'},past]:catalog;
    else if(path.endsWith('/registry_competition_profile_v1')){
     const id=req.postDataJSON().p_competition;
     assert.notEqual(id,'past');
+    assert.notEqual(id,'future');
     payload=profile(id);
+    if(betweenSeasons){
+     assert.equal(id,'a','Only the latest completed league roster is needed');
+     payload.competition.status='complete';
+     payload.competition.formatId=completed.format_id;
+    }
     if(id==='extra')payload.season={...season,plan:{...season.plan,id,leagueKey:'coastal-league',membership:{Championship:['club-a','club-c']}}};
    }
    else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams.find(t=>t.id===req.postDataJSON().p_club),active:true,category:'men'},roster:[],rosterCount:0,records:{career:{played:0,wins:0}},divisions:[],movements:[],movementCount:0};
@@ -264,14 +274,31 @@ try{
   await page.getByRole('button',{name:'Back to results',exact:false}).click();
   await division.waitFor();
   await goForward();await page.getByText('Fixture A won',{exact:false}).waitFor();
+  betweenSeasons=true;
+  const openClubs=async()=>{
+   if(width<=768)await nav.getByRole('button',{name:'More'}).click();
+   await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Clubs',exact:true}).click();
+  };
+  await openClubs();
+  const gapLabels=page.locator('.club-leagues').filter({hasText:"Current league · Century League Men's"});
+  await gapLabels.first().waitFor();
+  assert.equal(await gapLabels.count(),2);
+  assert.equal(await page.locator('.club-leagues').filter({hasText:'None recorded'}).count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.locator('.directory-grid button').filter({hasText:'Fixture A'}).click();
+  await page.locator('.club-profile-hero .club-leagues').filter({hasText:"Current league · Century League Men's"}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  console.log('Between-season club directory and profile passed',width);
+  await nav.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await heading('Dashboard');
+  betweenSeasons=false;
   testingClubs=true;
-  if(width<=768)await nav.getByRole('button',{name:'More'}).click();
-  await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Clubs',exact:true}).click();
+  await openClubs();
   await page.locator('.club-leagues').filter({hasText:'Century League'}).first().waitFor();
   assert.equal(await page.locator('.club-leagues').filter({hasText:'Century League'}).count(),2);
   assert.equal(await page.locator('.club-leagues').filter({hasText:'None recorded'}).count(),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-  const bothLeagues='Century League · Coastal League';
+  const bothLeagues="Century League Men's · Coastal League";
   assert.equal(await page.locator('.club-leagues').filter({hasText:bothLeagues}).count(),1);
   const clubSearch=page.getByPlaceholder('Club name',{exact:true});
   await clubSearch.fill('Fixture A');

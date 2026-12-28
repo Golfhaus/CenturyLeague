@@ -203,7 +203,7 @@ function App() {
   const directoryTarget=directoryPath.at(-1);
   const directoryView=(t:DirectoryTarget):View=>t.kind==='club'?'clubs':t.kind==='coach'?'coaches':'database';
   const openDirectory=(target:DirectoryTarget,origin?:DirectoryTarget)=>{
-    if(!directoryPath.length)setDirectoryReturnView(!origin&&view==='competitions'?'competitions':null);
+    if(!directoryPath.length)setDirectoryReturnView(!origin&&(view==='competitions'||view==='development')?view:null);
     setDirectoryPath(path=>pushDirectoryPath(path,target,origin));
     if(target.kind==='player')setDatabase(target.pool);
     setView(directoryView(target));setMenuOpen(false);setAttentionTarget(undefined);
@@ -289,6 +289,9 @@ function App() {
         {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} onOpen={()=>navigate('inbox')} expanded={selected.id==='inbox'}/></Suspense></div>}
 
         <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
+        {(selected.id==='development'||directoryReturnView==='development')&&(
+          <MovementHistory visible={selected.id==='development'} onOpen={openDirectory}/>
+        )}
         {selected.id === 'dashboard' ? (
           <>
             <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}} onMatch={openMatchSummary}/>
@@ -313,10 +316,8 @@ function App() {
           <Venues />
         ) : selected.id === 'generate' ? (
           <GeneratePlayers />
-        ) : selected.id === 'development' ? (
-          <MovementHistory />
         ) : selected.id === 'database' ? (
-          directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={setDatabase} onOpenClub={(id,playerId,pool)=>openDirectory({kind:'club',id},{kind:'player',id:playerId,pool})}/>
+          directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} backLabel={directoryReturnView==='development'&&directoryPath.length===1?'Back to movement history':undefined} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={setDatabase} onOpenClub={(id,playerId,pool)=>openDirectory({kind:'club',id},{kind:'player',id:playerId,pool})}/>
         ) : selected.id === 'discipline' ? (
           <Suspense fallback={<p>Loading discipline…</p>}><DisciplineCenter onMatch={openMatchSummary} competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (

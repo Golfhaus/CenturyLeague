@@ -19,7 +19,7 @@ function StatTable({stats,branded}:{stats:PlayerStats;branded:boolean}){
   </>}
  </div>;
 }
-export default function PlayerProfile({pool,playerId,onBack,onOpenClub}:{pool:string;playerId:string;onBack:()=>void;onOpenClub?:(id:string)=>void}){
+export default function PlayerProfile({pool,playerId,onBack,onOpenClub,backLabel="Back to players"}:{pool:string;playerId:string;backLabel?:string;onBack:()=>void;onOpenClub?:(id:string)=>void}){
  const backButton=useRef<HTMLButtonElement|null>(null);
  const pageSequence=useRef(0);
  const [pageBusy,setPageBusy]=useState(false),[pageError,setPageError]=useState('');
@@ -38,7 +38,7 @@ export default function PlayerProfile({pool,playerId,onBack,onOpenClub}:{pool:st
  const p=profile?.player,branded=pool==='century-men';
  const historyCount=tab==='development'?Math.max(profile?.historyCounts?.snapshots??0,profile?.historyCounts?.checkpoints??0):profile?.historyCounts?.transactions??0;
 
- return <section className="database-panel player-profile" aria-label="Player profile"><button ref={backButton} className="profile-back" onClick={onBack}>← Back to players</button>
+ return <section className="database-panel player-profile" aria-label="Player profile"><button ref={backButton} className="profile-back" onClick={onBack}>← {backLabel}</button>
  {loading?<p role="status" className="profile-empty">Loading player profile…</p>:error?<div role="alert" className="notice warning">{error} <button onClick={()=>setRetry(x=>x+1)}>Retry</button></div>:p&&profile?<><header className="profile-hero">
  <PortraitPlaceholder club={p.current_team_name} branded={branded} large/><div className="profile-title"><p className="eyebrow">{p.player_database_name}</p><h3>{playerName(p)}</h3><div className="profile-identity-line">{p.current_team_name&&(onOpenClub&&p.current_team_id?<button className="profile-inline-link" onClick={()=>onOpenClub(p.current_team_id!)}><ClubBadge name={p.current_team_name} branded={branded}/> →</button>:<ClubBadge name={p.current_team_name} branded={branded}/>)}<span className={'player-status player-status-'+p.status}>{careerStatus(p)}</span></div><p className="sporting-muted">{label(p.best_role)} · {label(p.primary_archetype)}</p></div><div className="profile-overall"><span>Overall</span><strong>{ratingValue(p.overall_rating)}</strong><small>/ 20</small></div>
  </header><nav className="profile-tabs" aria-label="Player profile sections">{tabs.map(([id,title])=><button key={id} aria-pressed={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{title}</button>)}</nav>

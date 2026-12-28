@@ -59,6 +59,12 @@ try{
  async function run({width,mode,theme}){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
   let testingClubs=false;
+  const movementReads=[];
+  const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-28',roundCount:1,summary:{signings:1,exchanges:1},transactions:[
+   {day:'2026-12-28',kind:'exchange',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Fixture A',to:'Fixture B',conditional:true},
+   {day:'2026-12-28',kind:'signing',playerId:'entrant',playerName:'New Entrant',from:null,to:'Fixture A',contested:true},
+   {day:'2026-12-28',kind:'retirement',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Fixture B',to:null}
+  ]};
   const calls=[],matchCalls=[],errors=[],unexpected=[],disciplineCalls=[];
   await context.addInitScript(({session})=>{localStorage.setItem('sb-registry-qualification-auth-token',JSON.stringify(session));},{session});
   const alert={id:'00000000-0000-4000-8000-000000000099',received_at:'2026-12-18T23:00:00Z',
@@ -97,9 +103,13 @@ try{
     payload=profile(id);
     if(id==='extra')payload.season={...season,plan:{...season.plan,id,leagueKey:'coastal-league',membership:{Championship:['club-a','club-c']}}};
    }
-   else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams[0],active:true,category:'men'},roster:[],rosterCount:0,records:{career:{played:0,wins:0}},divisions:[],movements:[],movementCount:0};
+   else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams.find(t=>t.id===req.postDataJSON().p_club),active:true,category:'men'},roster:[],rosterCount:0,records:{career:{played:0,wins:0}},divisions:[],movements:[],movementCount:0};
    else if(path.endsWith('/registry_competition_match_v1')){const args=req.postDataJSON();matchCalls.push(args);payload=args.p_competition===disciplineCompetition?{competitionId:disciplineCompetition,fixtureId:disciplineFixture,teams,players:[{id:'p-three',side:1},{id:'p-four',side:0}]}:match(args.p_competition,args.p_fixture);}
    else if(path.endsWith('/teams'))payload=[...teams,...tournamentTeams].map(t=>({...t,competition_category:'men',active:true}));
+   else if(path.endsWith('/player_registry_scoped')&&req.method()==='GET'){
+    movementReads.push([url.searchParams.get('select'),url.searchParams.get('id')]);
+    payload=[{id:fixturePlayer.id,player_database_key:fixturePlayer.player_database_key}];
+   }
    else if(path.endsWith('/player_registry_scoped')){
     assert.equal(req.method(),'HEAD');
     assert.equal(url.searchParams.get('status'),'eq.active');
@@ -116,6 +126,7 @@ try{
      const body=req.postDataJSON();
      if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
      else if(body.action==='official-commissioner-push-config')payload={enabled:false};
+     else if(body.action==='season-transition-history')payload=[movement];
      else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
      else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1+commands.length,fixtures:[incidentFixture],records:recordRows,injuries:[{id:'injury',name:'Unrelated injury',recoveredOn:'2026-12-04'}],suspensions:[{id:'ban-1',name:'Fixture Suspended',remaining:2,matches:3,servedBy:['match1'],sourceResultId:'result-a',playerId:'p-three'}],disciplinePolicy:'test',
        disciplineTariffs:[
@@ -282,6 +293,39 @@ try{
   await page.getByRole('button',{name:'First',exact:true}).click();
   await page.getByText('1–100 of 105',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to players',exact:false}).click();
+  if(width<=768)await nav.getByRole('button',{name:'More'}).click();
+  await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Recruitment & Development',exact:true}).click();
+  const seasonSummary=page.locator('summary').filter({hasText:'Through 2026-12-28'});
+  await seasonSummary.waitFor();
+  assert.equal(movementReads.length,0);
+  await seasonSummary.click();
+  const rows=page.locator('details[open] tbody tr').filter({hasText:'2026-12-28'});
+  const trade=rows.filter({hasText:'exchange'});
+  const playerLink=trade.getByRole('button',{name:'Fixture Player'});
+  await playerLink.waitFor();
+  await trade.getByRole('button',{name:'Fixture B'}).waitFor();
+  assert.match(await rows.nth(1).innerText(),/New Entrant.*Profile pending.*contested.*Free agent/s);
+  assert.equal(await rows.nth(1).getByRole('button').count(),1);
+  assert.equal(await rows.nth(2).locator('td').last().innerText(),'Inactive');
+  assert.equal(await rows.nth(2).getByRole('button').count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  const profileRequest=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/registry_player_profile_v1'));
+  await playerLink.click();
+  assert.deepEqual((await profileRequest).postDataJSON(),{p_pool:'century-women',p_player:fixturePlayer.id});
+  await page.getByRole('heading',{name:'Fixture Player',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to movement history'}).click();
+  await playerLink.waitFor();
+  for(const name of ['Fixture A','Fixture B']){
+   const link=trade.getByRole('button',{name,exact:true});
+   await link.click();
+   await page.locator('.club-profile-hero').getByRole('heading',{name,exact:true}).waitFor();
+   await page.locator('.club-coach-profile .profile-back').click();
+   await link.waitFor();
+   await page.locator('.profile-inline-link:focus').waitFor();
+   assert.equal(await link.evaluate(el=>document.activeElement===el),true);
+  }
+  assert.deepEqual(movementReads,[['id,player_database_key','in.(fixture-player,entrant)']]);
+  console.log('Movement profiles and return navigation passed',width);
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
   await page.getByText('Back to results',{exact:false}).waitFor();
   assert.equal(await selector.inputValue(),'a');

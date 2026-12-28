@@ -57,7 +57,7 @@ try{
  const disciplineNotice={id:'notice-a',kind:'discipline',urgency:'urgent',occurred_at:'2026-12-01T23:00:00Z',title:'Fixture discipline referral',detail:{competitionId:disciplineCompetition,fixtureId:disciplineFixture,caseId:'case-a'}};
 
  async function run({width,mode,theme}){
-  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768,isMobile:width<=768,colorScheme:theme,serviceWorkers:'block'});
   let testingClubs=false;
   const movementReads=[];
   const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-28',roundCount:1,summary:{signings:1,exchanges:1},transactions:[
@@ -297,7 +297,7 @@ try{
   assert.equal(await page.locator('.competition-selector').count(),0);
   const playerSearch=page.getByPlaceholder('Player name',{exact:true});
   await playerSearch.fill('Fixture');
-  await page.getByLabel('Sort by',{exact:true}).selectOption('name');
+  await page.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('name');
   await page.locator('[data-player-profile=fixture-player]:visible').click();
   await page.getByRole('heading',{name:'Fixture Player',exact:true}).waitFor();
   await page.getByRole('button',{name:'Statistics',exact:true}).click();
@@ -316,6 +316,14 @@ try{
   await page.getByRole('button',{name:'Club history',exact:true}).click();
   await page.getByText('1–100 of 105',{exact:true}).waitFor();
   assert.equal(await page.getByText('Fixture record 100',{exact:true}).count(),1);
+  const middleRecord=page.getByText('Fixture record 50',{exact:true});
+  await middleRecord.scrollIntoViewIfNeeded();
+  const position=await page.evaluate(()=>window.scrollY);
+  assert.ok(position>200,'The history fixture is long enough to test scroll restoration');
+  await goBack();await playerSearch.waitFor();
+  await goForward();await middleRecord.waitFor();
+  await page.waitForFunction(y=>Math.abs(window.scrollY-y)<4,position,{timeout:4500});
+  console.log('Profile scroll restored',width,position);
   await page.getByRole('button',{name:'Next →',exact:true}).click();
   await page.getByText('101–105 of 105',{exact:true}).waitFor();
   assert.equal(await page.getByText('Fixture record 105',{exact:true}).count(),1);
@@ -330,7 +338,7 @@ try{
   await goBack();await statsTable.getByText('Wilmington Cape CC',{exact:true}).waitFor();
   await goBack();await playerSearch.waitFor();
   assert.equal(await playerSearch.inputValue(),'Fixture');
-  assert.equal(await page.getByLabel('Sort by',{exact:true}).inputValue(),'name');
+  assert.equal(await page.getByRole('combobox',{name:'Sort by',exact:true}).inputValue(),'name');
   assert.equal(await page.getByLabel('Player database',{exact:true}).inputValue(),'century-women');
   await goForward();await heading('Fixture Player');
   await goForward();await page.locator('.club-profile-hero').waitFor();

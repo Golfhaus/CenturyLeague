@@ -1,10 +1,10 @@
-import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from './lib/supabase';
 import {RegistryMark} from './Brand';
 import SportingDashboard from './SportingDashboard';
 import type {DirectoryTarget} from './lib/club-profile';
-import {pushDirectoryPath,selectDirectorySection} from './lib/club-profile';
+import {PagePreferences,useRegistryHistory} from './lib/use-registry-history';
 import type {NoticeTarget} from './lib/commissioner-workflow';
 import {effectiveWorkspace,workspaceModes,workspaceAllows} from './lib/registry-workspace';
 import type {WorkspaceMode} from './lib/registry-workspace';
@@ -27,6 +27,27 @@ const OfficialCenter = lazy(() => import('./OfficialCenter'));
 const CompetitionReference = lazy(() => import('./CompetitionReference'));
 
 type View = 'dashboard' | 'competitions' | 'matches' | 'venues' | 'generate' | 'database' | 'development' | 'inbox' | 'settings' | 'clubs' | 'coaches' | 'history' | 'preparation' | 'discipline';
+type Route = {
+  view:View;
+  preferredMode:WorkspaceMode;
+  competition:string;
+  competitionOperations:boolean;
+  referenceLocation:CompetitionLocation;
+  matchFromList:boolean;
+  attentionTarget?:NoticeTarget;
+  directoryTarget?:DirectoryTarget;
+  directoryOrigin?:View;
+  profileFrom?:View;
+  directoryFilters:Record<'clubs'|'coaches',DirectoryFilter>;
+  database:string;
+  seasons:string[];
+};
+const home:Route={
+  view:'dashboard',preferredMode:'commissioner',competition:'',competitionOperations:false,
+  referenceLocation:emptyCompetitionLocation(''),matchFromList:false,
+  directoryFilters:{clubs:{query:'',scope:'all'},coaches:{query:'',scope:'all'}},
+  database:'century-men',seasons:[]
+};
 type NavItem = { id: View; label: string; description: string; scope?: 'commissioner'|'technical' };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: [
@@ -124,22 +145,15 @@ function LoginPanel() {
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const [view, setView] = useState<View>('dashboard');
-  const [competitionOperations,setCompetitionOperations]=useState(false);
-  const [directoryPath,setDirectoryPath]=useState<DirectoryTarget[]>([]);
-  const [directoryReturnView,setDirectoryReturnView]=useState<View|null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [attentionTarget,setAttentionTarget]=useState<NoticeTarget|undefined>();
   const [workspaceMessage,setWorkspaceMessage]=useState('');
-  const [competition, setCompetition] = useState('');
-  const [database, setDatabase] = useState('century-men');
   const [authorization, setAuthorization] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
   const [role, setRole] = useState<string | null>(null);
   const [roleGrants,setRoleGrants]=useState<string[]>([]);
-  const [preferredMode,setPreferredMode]=useState<WorkspaceMode>('commissioner');
-  const [referenceLocation,setReferenceLocation]=useState<CompetitionLocation>(emptyCompetitionLocation(''));
-  const [directoryFilters,setDirectoryFilters]=useState<Record<'clubs'|'coaches',DirectoryFilter>>({clubs:{query:'',scope:'all'},coaches:{query:'',scope:'all'}});
-  useEffect(()=>{setReferenceLocation(prev=>competitionLocation(prev,competition));},[competition]);
+  const {entry,update,back}=useRegistryHistory(session?.user.id,home);
+  const {view,competition,competitionOperations,preferredMode,attentionTarget,referenceLocation,
+    directoryTarget,directoryOrigin,directoryFilters,database,seasons}=entry.route;
+  useEffect(()=>{setMenuOpen(false);setWorkspaceMessage('');},[entry.id]);
   const moreButton=useRef<HTMLButtonElement>(null);
   const menuRef=useRef<HTMLElement>(null);
   useEffect(()=>{
@@ -198,38 +212,56 @@ function App() {
   const mode=effectiveWorkspace(role,preferredMode,roleGrants);
   const allowedItems = useMemo(() => NAV_ITEMS.filter(item=>workspaceAllows(mode,item.scope??'public')), [mode]);
   const selected = allowedItems.find(item=>item.id===view) ?? allowedItems[0];
-  const navigate = (next: View) => { if(allowedItems.some(item=>item.id===next)) { setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setView(next); setMenuOpen(false); setAttentionTarget(undefined); setWorkspaceMessage(''); } };
-  const openMatchSummary=(competitionId:string,fixtureId:string)=>{setCompetition(competitionId);setReferenceLocation(matchSummaryLocation(competitionId,fixtureId));navigate('competitions');};
-  const directoryTarget=directoryPath.at(-1);
-  const directoryView=(t:DirectoryTarget):View=>t.kind==='club'?'clubs':t.kind==='coach'?'coaches':'database';
-  const openDirectory=(target:DirectoryTarget,origin?:DirectoryTarget)=>{
-    if(!directoryPath.length)setDirectoryReturnView(!origin&&(view==='competitions'||view==='development')?view:null);
-    setDirectoryPath(path=>pushDirectoryPath(path,target,origin));
-    if(target.kind==='player')setDatabase(target.pool);
-    setView(directoryView(target));setMenuOpen(false);setAttentionTarget(undefined);
+  // A new destination adds a step. Edits to the current view (filters,
+  // pagination, profile sections) stay on that step.
+  const navigate=(next:View,patch:Partial<Route>={})=>{
+    if(!allowedItems.some(item=>item.id===next))return;
+    setMenuOpen(false);
+    setWorkspaceMessage('');
+    update({view:next,directoryTarget:undefined,directoryOrigin:undefined,
+      competitionOperations:false,attentionTarget:undefined,matchFromList:false,...patch},true);
   };
-  const backDirectory=()=>{
-    const previous=directoryPath.at(-2);
-    setDirectoryPath(path=>path.slice(0,-1));
-    if(previous){if(previous.kind==='player')setDatabase(previous.pool);setView(directoryView(previous));}else if(directoryReturnView){setView(directoryReturnView);setDirectoryReturnView(null);}
+  const setCompetition=useCallback((id:string,explicit=false)=>{
+    if(id!==competition)update({competition:id,referenceLocation:emptyCompetitionLocation(id),matchFromList:false},explicit);
+  },[update,competition]);
+  const openCompetition=(id:string)=>navigate('competitions',{
+    competition:id,referenceLocation:competitionLocation(referenceLocation,id)
+  });
+  const openMatchSummary=(id:string,fixture:string)=>navigate('competitions',{
+    competition:id,referenceLocation:matchSummaryLocation(id,fixture)
+  });
+  const setReferenceLocation=(next:CompetitionLocation)=>{
+    const here=competitionLocation(referenceLocation,competition);
+    if(here.match&&!next.match&&here.tab===next.tab&&entry.route.matchFromList){
+      back({referenceLocation:next,matchFromList:false});
+      return;
+    }
+    const push=next.tab!==here.tab||Boolean(next.match&&next.match!==here.match);
+    update({referenceLocation:next,matchFromList:!!next.match},push);
   };
+  const openDirectory=(target:DirectoryTarget)=>{
+    if(directoryTarget?.kind===target.kind&&directoryTarget.id===target.id)return;
+    update({directoryTarget:target,directoryOrigin:directoryOrigin??view,profileFrom:view,
+      view:target.kind==='club'?'clubs':target.kind==='coach'?'coaches':'database',
+      database:target.kind==='player'?target.pool:database,attentionTarget:undefined},true);
+  };
+  const backDirectory=()=>back({view:directoryOrigin??view,directoryTarget:undefined,directoryOrigin:undefined});
   const switchMode=(next:WorkspaceMode)=>{
     if(!workspaceModes(role,roleGrants).includes(next))return;
-    setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setWorkspaceMessage('');setPreferredMode(next);setView(next==='technical'?'settings':'dashboard');setMenuOpen(false);setAttentionTarget(undefined);
+    update({preferredMode:next,view:next==='technical'?'settings':'dashboard',
+      directoryTarget:undefined,directoryOrigin:undefined,competitionOperations:false,
+      attentionTarget:undefined,matchFromList:false},true);
   };
   const openAttention = (target?:NoticeTarget) => {
     if(!workspaceModes(role,roleGrants).includes('commissioner'))return;
     const dest=target?.view??'competitions';
     const desired=dest==='settings'?'technical':'commissioner';
     if(!workspaceModes(role,roleGrants).includes(desired)){setWorkspaceMessage('This notice requires an assigned Technical Administration role. Refer it to a technical administrator.');return;}
-    setWorkspaceMessage('');
-    setPreferredMode(desired);
-    setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(dest==='competitions');setView(dest);setMenuOpen(false);
-    if(target?.competitionId)setCompetition(target.competitionId);
-    setAttentionTarget(target);
+    const id=target?.competitionId??competition;
+    update({preferredMode:desired,view:dest,directoryTarget:undefined,directoryOrigin:undefined,
+      competitionOperations:dest==='competitions',competition:id,attentionTarget:target,
+      referenceLocation:competitionLocation(referenceLocation,id),matchFromList:false},true);
   };
-  useEffect(()=>{setPreferredMode('commissioner');setDirectoryPath([]);setDirectoryReturnView(null);setCompetitionOperations(false);setAttentionTarget(undefined);setView('dashboard');setCompetition('');setReferenceLocation(emptyCompetitionLocation(''));setDirectoryFilters({clubs:{query:'',scope:'all'},coaches:{query:'',scope:'all'}});setDatabase('century-men');setMenuOpen(false);},[session?.user.id]);
-
   if (!session) return <><ThemeControl/><LoginPanel/></>;
 
   if (authorization === 'checking') {
@@ -289,12 +321,13 @@ function App() {
         {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} onOpen={()=>navigate('inbox')} expanded={selected.id==='inbox'}/></Suspense></div>}
 
         <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
-        {(selected.id==='development'||directoryReturnView==='development')&&(
-          <MovementHistory visible={selected.id==='development'} onOpen={openDirectory}/>
+        {(selected.id==='development'||directoryOrigin==='development')&&(
+          <MovementHistory seasons={seasons} onSeasons={next=>update({seasons:next})} visible={selected.id==='development'} onOpen={openDirectory}/>
         )}
+        <PagePreferences.Provider value={entry.preferences}>
         {selected.id === 'dashboard' ? (
           <>
-            <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}} onMatch={openMatchSummary}/>
+            <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={openCompetition} onMatch={openMatchSummary}/>
             <section>
               <div className="section-heading"><h3>Explore the league</h3><p>Official competition operations and player records.</p></div>
               <div className="action-grid">
@@ -303,13 +336,13 @@ function App() {
             </section>
           </>
         ) : selected.id === 'competitions' ? (
-          <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{setCompetitionOperations(false);setAttentionTarget(undefined);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>setCompetitionOperations(true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory} location={competitionLocation(referenceLocation,competition)} onLocationChange={setReferenceLocation}/>}</Suspense>
+          <Suspense fallback={<p>Loading competitions…</p>}>{mode==='commissioner'&&<div className="competition-mode-switch"><button className="profile-back" aria-pressed={!competitionOperations} onClick={()=>{update({competitionOperations:false,attentionTarget:undefined},true);}}>Sporting reference</button><button className="profile-back" aria-pressed={competitionOperations} onClick={()=>update({competitionOperations:true},true)}>Commissioner operations</button></div>}{mode==='commissioner'&&competitionOperations?<OfficialCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})} onDiscipline={id=>openAttention({view:'discipline',section:'discipline',competitionId:id})}/>:<CompetitionReference competition={competition} onCompetitionChange={setCompetition} onOpen={openDirectory} location={competitionLocation(referenceLocation,competition)} onLocationChange={setReferenceLocation}/>}</Suspense>
         ) : selected.id === 'matches' ? (
           <Suspense fallback={<p>Loading exhibitions…</p>}><MatchCenter role={mode==='commissioner'?role:'viewer'}/></Suspense>
         ) : selected.id === 'clubs' || selected.id === 'coaches' ? (
-          directoryTarget&&directoryTarget.kind!=='player'&&directoryView(directoryTarget)===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>setDirectoryPath(path=>selectDirectorySection(path,section))}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory} filter={directoryFilters[selected.id]} onFilter={filter=>setDirectoryFilters(prev=>({...prev,[selected.id]:filter}))}/>
+          directoryTarget&&directoryTarget.kind!=='player'&&(directoryTarget.kind==='club'?'clubs':'coaches')===selected.id?<ClubCoachProfile key={directoryTarget.kind+':'+directoryTarget.id} target={directoryTarget} onOpen={openDirectory} onBack={backDirectory} onSection={section=>update({directoryTarget:{...directoryTarget,section}})}/>:<LeagueDirectory key={selected.id} mode={selected.id} onOpen={openDirectory} filter={directoryFilters[selected.id]} onFilter={filter=>update({directoryFilters:{...directoryFilters,[selected.id]:filter}})}/>
         ) : selected.id === 'history' ? (
-          <SportingDashboard key='history' history commissioner={mode==='commissioner'} onCompetition={id=>{setCompetition(id);navigate('competitions');}}/>
+          <SportingDashboard key='history' history commissioner={mode==='commissioner'} onCompetition={openCompetition}/>
         ) : selected.id === 'preparation' ? (
           <Suspense fallback={<p>Loading season preparation…</p>}><SeasonCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget} onReviewClosure={id=>openAttention({view:'competitions',section:'closure',competitionId:id})}/></Suspense>
         ) : selected.id === 'venues' ? (
@@ -317,12 +350,13 @@ function App() {
         ) : selected.id === 'generate' ? (
           <GeneratePlayers />
         ) : selected.id === 'database' ? (
-          directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} backLabel={directoryReturnView==='development'&&directoryPath.length===1?'Back to movement history':undefined} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={setDatabase} onOpenClub={(id,playerId,pool)=>openDirectory({kind:'club',id},{kind:'player',id:playerId,pool})}/>
+          directoryTarget?.kind==='player'?<PlayerProfile key={directoryTarget.pool+':'+directoryTarget.id} pool={directoryTarget.pool} playerId={directoryTarget.id} backLabel={entry.route.profileFrom==='development'?'Back to movement history':entry.route.profileFrom==='database'?'Back to players':'Back'} onBack={backDirectory} onOpenClub={id=>openDirectory({kind:'club',id})}/>:<PlayerDatabase database={database} onDatabaseChange={id=>update({database:id})} onPlayer={id=>openDirectory({kind:'player',id,pool:database})}/>
         ) : selected.id === 'discipline' ? (
           <Suspense fallback={<p>Loading discipline…</p>}><DisciplineCenter onMatch={openMatchSummary} competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : selected.id === 'settings' ? (
           <Suspense fallback={<p>Loading technical administration…</p>}><TechnicalCenter competition={competition} onCompetitionChange={setCompetition} attentionTarget={attentionTarget}/></Suspense>
         ) : null}
+        </PagePreferences.Provider>
         </Suspense>
       </main>
       <nav className="mobile-nav" aria-label="Primary mobile navigation">

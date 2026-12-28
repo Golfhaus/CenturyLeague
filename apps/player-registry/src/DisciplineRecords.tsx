@@ -1,3 +1,4 @@
+import {usePageState} from './lib/use-registry-history';
 import {useEffect,useMemo,useState} from 'react';
 import type {IncidentCase,IncidentFixture} from './lib/discipline-evidence';
 import type {SportingMatch} from './lib/competition-reference';
@@ -72,10 +73,10 @@ function useClubs(detail:DisciplineDetail,history:boolean,retry:number){
 }
 
 export function DisciplineRecords({detail,list,onMatch,onOrigin,busy}:Props){
-  const [query,setQuery]=useState(''),[date,setDate]=useState(''),[kind,setKind]=useState(''),[club,setClub]=useState('');
-  const [history,setHistory]=useState(false),[retry,setRetry]=useState(0);
+  const [query,setQuery]=usePageState(detail.id+'-query',''),[date,setDate]=usePageState(detail.id+'-date',''),[kind,setKind]=usePageState(detail.id+'-kind',''),[club,setClub]=usePageState(detail.id+'-club','');
+  const [history,setHistory]=usePageState(detail.id+'-history',false),[retry,setRetry]=useState(0);
   const {clubs,loading,missing}=useClubs(detail,history,retry);
-  const [focus,setFocus]=useState('');
+  const [focus,setFocus]=usePageState(detail.id+'-focus','');
   const sources=useMemo(()=>new Map(detail.fixtures.filter(f=>f.acceptedId&&f.status==='accepted').map(f=>[f.acceptedId!,f])),[detail]);
   const audit=useMemo(()=>new Map(detail.audit.map(e=>[e.id,e.operation])),[detail]);
   const bans=detail.suspensions;

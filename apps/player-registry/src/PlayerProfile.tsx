@@ -1,3 +1,4 @@
+import {usePageState} from './lib/use-registry-history';
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from './lib/supabase';
 import ProfileHistoryPagination from './ProfileHistoryPagination';
@@ -23,9 +24,9 @@ export default function PlayerProfile({pool,playerId,onBack,onOpenClub,backLabel
  const backButton=useRef<HTMLButtonElement|null>(null);
  const pageSequence=useRef(0);
  const [pageBusy,setPageBusy]=useState(false),[pageError,setPageError]=useState('');
- useEffect(()=>{backButton.current?.focus();},[]);
- const [profile,setProfile]=useState<Profile|null>(null),[tab,setTab]=useState<Tab>('overview'),[loading,setLoading]=useState(true),[error,setError]=useState(''),[stats,setStats]=useState<PlayerStats|null>(null),[statsError,setStatsError]=useState(''),[statsLoading,setStatsLoading]=useState(false),[retry,setRetry]=useState(0),[statsRetry,setStatsRetry]=useState(0);
- useEffect(()=>{let live=true;++pageSequence.current;setPageBusy(false);setPageError('');setLoading(true);setError('');setProfile(null);setTab('overview');setStats(null);setStatsError('');
+ useEffect(()=>{backButton.current?.focus({preventScroll:true});},[]);
+ const [profile,setProfile]=useState<Profile|null>(null),[tab,setTab]=usePageState<Tab>('player-tab','overview'),[loading,setLoading]=useState(true),[error,setError]=useState(''),[stats,setStats]=useState<PlayerStats|null>(null),[statsError,setStatsError]=useState(''),[statsLoading,setStatsLoading]=useState(false),[retry,setRetry]=useState(0),[statsRetry,setStatsRetry]=useState(0);
+ useEffect(()=>{let live=true;++pageSequence.current;setPageBusy(false);setPageError('');setLoading(true);setError('');setProfile(null);setStats(null);setStatsError('');
   if(!supabase){setError('Registry connection unavailable.');setLoading(false);return;}
   void supabase.rpc('registry_player_profile_v1',{p_pool:pool,p_player:playerId}).then(({data,error})=>{if(!live)return;if(error)setError(error.message);else if(!data)setError('Player record is no longer available in this population.');else setProfile(data as unknown as Profile);setLoading(false);},()=>{if(live){setError('Player profile connection unavailable.');setLoading(false);}});
   return()=>{live=false;++pageSequence.current;};

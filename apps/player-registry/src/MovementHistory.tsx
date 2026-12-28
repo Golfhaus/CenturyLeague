@@ -4,7 +4,7 @@ import {request} from './lib/match-api';
 import {supabase} from './lib/supabase';
 
 type History={through?:string;roundCount?:number;seasonId:string;nextStart:string;entryClass:string|null;summary:{developed:number;retired:number;exited:number;signings:number;exchanges:number;rostered:number};transactions:{day:string;kind:string;playerId:string;playerName:string;from:string|null;to:string|null;conditional?:boolean;contested?:boolean}[]};
-type Props={visible:boolean;onOpen:(target:DirectoryTarget)=>void};
+type Props={seasons:string[];onSeasons:(seasons:string[])=>void;visible:boolean;onOpen:(target:DirectoryTarget)=>void};
 
 // History has player IDs but no pool. New entrants can precede registration.
 async function playerPools(history:History){
@@ -31,8 +31,8 @@ async function clubIds(){
  }
 }
 
-function Season({history:h,clubs,onExpand,onOpen}:{history:History;clubs:Map<string,string|null>|null;onExpand:()=>void;onOpen:Props['onOpen']}){
- const [expanded,setExpanded]=useState(false);
+function Season({history:h,clubs,open,onExpand,onOpen}:{history:History;open:boolean;clubs:Map<string,string|null>|null;onExpand:(value:boolean)=>void;onOpen:Props['onOpen']}){
+ const [expanded,setExpanded]=useState(open&&h.transactions.length>0);
  const [pools,setPools]=useState<Map<string,string>|null>(null);
  const [failed,setFailed]=useState(false);
  useEffect(()=>{
@@ -47,7 +47,11 @@ function Season({history:h,clubs,onExpand,onOpen}:{history:History;clubs:Map<str
   const id=clubs?.get(name);
   return id?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'club',id})}>{name}</button>:name;
  }
- return <details onToggle={e=>{if(e.currentTarget.open&&h.transactions.length){setExpanded(true);onExpand();}}}>
+ return <details open={open} onToggle={e=>{
+  const next=e.currentTarget.open;
+  if(next&&h.transactions.length)setExpanded(true);
+  if(next!==open)onExpand(next);
+ }}>
   <summary>{h.nextStart.slice(0,7)} · {h.through ? 'Through '+h.through+' · '+h.roundCount+' rounds' : h.summary.developed+' developed'} · {h.summary.signings} signings · {h.summary.exchanges} exchanges</summary>
   {!h.through&&<p>{h.summary.rostered} rostered · {h.summary.retired} retirements · {h.summary.exited} pool exits</p>}
   {h.entryClass&&<p>{h.entryClass}</p>}
@@ -69,9 +73,9 @@ function Season({history:h,clubs,onExpand,onOpen}:{history:History;clubs:Map<str
  </details>;
 }
 
-export default function MovementHistory({visible,onOpen}:Props){
+export default function MovementHistory({visible,onOpen,seasons,onSeasons}:Props){
  const [history,setHistory]=useState<History[]|null>(null),[error,setError]=useState('');
- const [started,setStarted]=useState(false);
+ const [started,setStarted]=useState(seasons.length>0);
  const [clubs,setClubs]=useState<Map<string,string|null>|null>(null);
  const [clubError,setClubError]=useState(false);
  const lastLink=useRef<HTMLButtonElement|null>(null);
@@ -82,7 +86,7 @@ export default function MovementHistory({visible,onOpen}:Props){
   clubIds().then(data=>{if(live)setClubs(data);}).catch(()=>{if(live)setClubError(true);});
   return ()=>{live=false;};
  },[started]);
- useEffect(()=>{if(visible)lastLink.current?.focus();},[visible]);
+ useEffect(()=>{if(visible)lastLink.current?.focus({preventScroll:true});},[visible]);
  return <div hidden={!visible}>
   <section className="generator-panel generate-stack" onClick={e=>{if(e.target instanceof HTMLButtonElement)lastLink.current=e.target;}}>
    <h3>Season development and player movement</h3>
@@ -91,7 +95,10 @@ export default function MovementHistory({visible,onOpen}:Props){
    {!error&&!history&&<p>Loading career history…</p>}
    {history?.length===0&&<p>No registered transitions yet.</p>}
    {clubError&&<p role="status">Club links are temporarily unavailable.</p>}
-   {history?.map(h=><Season key={h.seasonId} history={h} clubs={clubs} onExpand={()=>setStarted(true)} onOpen={onOpen}/>)}
+   {history?.map(h=><Season key={h.seasonId} history={h} clubs={clubs} open={seasons.includes(h.seasonId)} onExpand={open=>{
+    if(open&&h.transactions.length)setStarted(true);
+    onSeasons(open?[...seasons,h.seasonId]:seasons.filter(id=>id!==h.seasonId));
+   }} onOpen={onOpen}/>)}
   </section>
  </div>;
 }

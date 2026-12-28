@@ -56,8 +56,10 @@ export function useRegistryHistory<T extends object>(account:string|undefined,in
     history.scrollRestoration='manual';
     cache.set(current.current.id,current.current);
     history.replaceState({...history.state,registryEntry:current.current.id},'');
-    function remember(){current.current.y=window.scrollY;}
     function traverse(event:PopStateEvent){
+      // With manual restoration the outgoing DOM is still in place. Read it
+      // synchronously, even if the last scroll event has yet to be delivered.
+      current.current.y=window.scrollY;
       const saved=cache.get(event.state?.registryEntry);
       // An entry from a different sign-in or reload is not trusted.
       const next=saved??createEntry(initial);
@@ -68,10 +70,8 @@ export function useRegistryHistory<T extends object>(account:string|undefined,in
       current.current=next;
       setEntry(next);
     }
-    window.addEventListener('scroll',remember);
     window.addEventListener('popstate',traverse);
     return ()=>{
-      window.removeEventListener('scroll',remember);
       window.removeEventListener('popstate',traverse);
       history.scrollRestoration=previousScrollMode;
     };

@@ -322,7 +322,10 @@ try{
   assert.ok(position>200,'The history fixture is long enough to test scroll restoration');
   await goBack();await playerSearch.waitFor();
   await goForward();await middleRecord.waitFor();
-  await page.waitForFunction(y=>Math.abs(window.scrollY-y)<4,position,{timeout:4500});
+  await page.waitForFunction(y=>Math.abs(window.scrollY-y)<4,position,{timeout:4500}).catch(async error=>{
+   console.error('Scroll mismatch',position,await page.evaluate(()=>({y:scrollY,height:document.body.scrollHeight,mode:history.scrollRestoration})));
+   throw error;
+  });
   console.log('Profile scroll restored',width,position);
   await page.getByRole('button',{name:'Next →',exact:true}).click();
   await page.getByText('101–105 of 105',{exact:true}).waitFor();

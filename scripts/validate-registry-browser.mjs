@@ -115,6 +115,7 @@ try{
    else if(path.endsWith('/manage-matches')){
      const body=req.postDataJSON();
      if(body.action==='official-commissioner-inbox')payload=[disciplineNotice];
+     else if(body.action==='season-transition-history')payload=[{seasonId:'isolated-january',nextStart:'2027-01-01',through:'2026-12-29',roundCount:2,entryClass:null,summary:{rostered:630,developed:0,retired:0,exited:0,signings:1,exchanges:0},transactions:[{day:'2026-12-29',kind:'signing',playerId:'fixture-signing',playerName:'Fixture Signing',from:'Fixture Starting Club',to:'Fixture Destination Club'}]}];
      else if(body.action==='official-commissioner-push-config')payload={enabled:false};
      else if(body.action==='official-list')payload=[...catalog,{id:disciplineCompetition,name:'Discipline fixture competition'}];
      else if(body.action==='official-detail'&&body.competitionId===disciplineCompetition)payload={id:disciplineCompetition,name:'Discipline fixture competition',status:'active',revision:1+commands.length,fixtures:[incidentFixture],records:recordRows,injuries:[{id:'injury',name:'Unrelated injury',recoveredOn:'2026-12-04'}],suspensions:[{id:'ban-1',name:'Fixture Suspended',remaining:2,matches:3,servedBy:['match1'],sourceResultId:'result-a',playerId:'p-three'}],disciplinePolicy:'test',
@@ -447,6 +448,14 @@ try{
    if(width<=390)assert.equal(layout.scrolls,true,'Standings statistics must be horizontally reachable at '+width);
   }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false,'Page overflow at '+width);
+  if(mode==='commissioner'){
+   await page.goto(app);
+   await page.locator('button.dashboard-link').filter({hasText:'Recruitment & Development'}).click();
+   const round=page.locator('summary').filter({hasText:'Through 2026-12-29 · 2 rounds'});
+   await round.click();
+   assert.equal(await page.locator('td.table-club').filter({hasText:'Fixture Destination Club'}).count(),1);
+   assert.equal(await page.locator('td.table-value').filter({hasText:'2026-12-29'}).count(),1);
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   sessions.push({width,mode,theme,fixtureRequests:calls.length,layoutFits:true,exhibitionsLabel:true,dashboardExactMatch:true,divisionAndStatusFilters:true,tournamentDivisionHidden:true,disciplineEvidence:mode==='commissioner'?'qualified':'not requested'});
     }catch(e){console.error(JSON.stringify({width,mode,theme,errors,unexpected,calls,visibleText:(await page.locator('body').innerText()).slice(0,5000)}));throw e;}finally{await context.close();}

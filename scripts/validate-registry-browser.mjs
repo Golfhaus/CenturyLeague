@@ -61,6 +61,11 @@ try{
   let testingClubs=false,betweenSeasons=false,published=false;
   const completed={...catalog[0],status:'complete',format_id:'century-league-divisional'};
   const past={...completed,id:'past',season_start:'2026-10-01'};
+  const historyGame={fixture_id:'current',club_id:'club-a',competition_name:'Fixture League',match_date:'2026-12-11',
+   opponent_id:'club-b',opponent_name:'Fixture B',points_for:100,points_against:93,won:true};
+  const totalsForClub={played:32,wins:31,losses:1,points_for:3170,points_against:2983};
+  const historyRecords={career:totalsForClub,competitions:[{...totalsForClub,competition_id:'a',club_id:'club-a',season_label:'Season One',competition_name:'Fixture League'}],
+   recent:Array.from({length:30},(_,i)=>({...historyGame,fixture_id:'current-'+i}))};
   const gapCatalog=[past,{...catalog[1],status:'complete',season_start:'2026-12-31'},completed,
     {...completed,id:'future',status:'draft',season_start:'2027-01-01'}];
   const movementReads=[];
@@ -121,7 +126,15 @@ try{
     }
     if(id==='extra')payload.season={...season,plan:{...season.plan,id,leagueKey:'coastal-league',membership:{Championship:['club-a','club-c']}}};
    }
-   else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams.find(t=>t.id===req.postDataJSON().p_club),active:true,category:'men'},roster:[],rosterCount:0,records:{career:{played:0,wins:0}},divisions:[],movements:[],movementCount:0};
+   else if(path.endsWith('/registry_club_opponents_v1')){
+    const {p_club,p_opponent,p_offset}=req.postDataJSON();
+    assert.equal(p_club,'club-a');
+    if(!p_opponent)payload=[teams[1],tournamentTeams[0]];
+    else if(p_opponent==='club-b')payload={count:31,matches:p_offset===0?historyRecords.recent:[{...historyGame,fixture_id:'older',competition_name:'Earlier League'}]};
+    else if(p_opponent==='club-g')payload={count:1,matches:[{...historyGame,fixture_id:'old-cup',opponent_id:'club-g',opponent_name:'Tournament Winner',competition_name:'Earlier Cup',won:false,points_for:70,points_against:100}]};
+    else payload={count:0,matches:[]};
+   }
+   else if(path.endsWith('/registry_club_profile_v1'))payload={club:{...teams.find(t=>t.id===req.postDataJSON().p_club),active:true,category:'men'},roster:[],rosterCount:0,records:req.postDataJSON().p_club==='club-a'?historyRecords:{career:{played:0,wins:0},competitions:[],recent:[]},divisions:[],movements:[],movementCount:0};
    else if(path.endsWith('/registry_competition_match_v1')){const args=req.postDataJSON();matchCalls.push(args);payload=args.p_competition===disciplineCompetition?{competitionId:disciplineCompetition,fixtureId:disciplineFixture,teams,players:[{id:'p-three',side:1},{id:'p-four',side:0}]}:match(args.p_competition,args.p_fixture);}
    else if(path.endsWith('/teams'))payload=[...teams,...tournamentTeams].map(t=>({...t,competition_category:'men',active:true}));
    else if(path.endsWith('/player_registry_scoped')&&req.method()==='GET'){
@@ -304,6 +317,14 @@ try{
   await placement.getByText('Preseason · January 2027').waitFor();
   assert.match(await placement.innerText(),/Current division · Championship · Promoted ↑/);
   assert.match(await placement.innerText(),/Previous division · Division One · December 2026/);
+  const resultsTab=page.getByRole('button',{name:'Results & Records',exact:true});
+  await resultsTab.click();
+  const opponentPanel=page.locator('.opponent-history');
+  const opponentSelect=opponentPanel.getByRole('combobox');
+  await opponentSelect.waitFor();
+  assert.deepEqual(await opponentSelect.locator('option').evaluateAll(options=>options.map(o=>o.value).sort()),['','club-b','club-c','club-d','club-g']);
+  await opponentSelect.selectOption('club-c');
+  await opponentPanel.getByText('No previous matches',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await nav.getByRole('button',{name:'Competitions',exact:true}).click();
   const previewButton=page.getByRole('button',{name:'Preseason · January 2027'});
@@ -353,6 +374,35 @@ try{
   assert.equal(await clubSearch.inputValue(),'Fixture A');
   await goForward();await page.locator('.club-profile-hero').waitFor();
   assert.equal(await page.getByRole('button',{name:'Roster',exact:true}).getAttribute('aria-pressed'),'true');
+  await resultsTab.click();
+  await page.getByRole('heading',{name:'Competitive Career Records',exact:true}).waitFor();
+  const seasonFold=page.locator('details.club-records').filter({hasText:'Season and Competition Records'});
+  const recentFold=page.locator('details.club-records').filter({hasText:'Recent Results'});
+  for(const fold of [seasonFold,recentFold])assert.equal(await fold.evaluate(d=>d.open),false);
+  await seasonFold.locator('summary').click();
+  await seasonFold.getByText('Season One',{exact:true}).waitFor();
+  await seasonFold.locator('summary').click();
+  await recentFold.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await recentFold.locator('article').first().waitFor();
+  assert.equal(await recentFold.locator('article').count(),30);
+  await opponentSelect.waitFor();
+  assert.deepEqual(await opponentSelect.locator('option').evaluateAll(options=>options.map(o=>o.value).sort()),['','club-b','club-c','club-d','club-e','club-f','club-g']);
+  await opponentSelect.selectOption('club-b');
+  await opponentPanel.getByText('1–30 of 31').waitFor();
+  assert.equal(await opponentPanel.locator('article').first().innerHTML(),await recentFold.locator('article').first().innerHTML());
+  await recentFold.locator('summary').click();
+  await opponentPanel.getByRole('button',{name:'Next →'}).click();
+  await opponentPanel.getByText(/Earlier League/).waitFor();
+  await opponentSelect.selectOption('club-g');
+  await opponentPanel.getByText(/Earlier Cup/).waitFor();
+  await opponentPanel.getByText('70–100').waitFor();
+  assert.equal(await opponentPanel.locator('article').count(),1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await opponentSelect.selectOption('club-e');
+  await opponentPanel.getByText('No previous matches',{exact:true}).waitFor();
+  assert.equal(await opponentPanel.locator('article').count(),0);
+  console.log('Club record disclosures, shared results, all-time and unplayed opponents passed',width);
   testingClubs=false;
   await nav.getByRole('button',{name:'Players',exact:true}).click();
   const summary=page.locator('.active-summary');

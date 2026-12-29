@@ -59,10 +59,51 @@ begin
 end $$;
 revoke all on function public.registry_preseason_v1() from public,anon,authenticated,service_role;
 grant execute on function public.registry_preseason_v1() to authenticated;
+-- Reuse the same accepted, non-voided sporting facts as the club profile.
+-- A null opponent returns only the index. Page one pairing at a time.
+create function public.registry_club_opponents_v1(p_club uuid,p_opponent text default null,p_offset integer default 0)
+returns jsonb language plpgsql stable security definer set search_path='' as $
+begin
+ perform private.registry_directory_reader_v1();
+ if p_club is null or p_offset is null or p_offset<0 then
+   raise exception 'Invalid club history request' using errcode='22023';
+ end if;
+ if p_opponent is null then
+   return (
+     select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name) order by name,id),'[]'::jsonb)
+     from (
+       select distinct on (r.opponent_id) r.opponent_id id,
+         coalesce(t.name,r.opponent_name,r.opponent_id) as name
+       from private.registry_club_match_rows_v1(p_club,null) r
+       left join public.teams t on t.id::text=r.opponent_id
+       where r.opponent_id<>p_club::text
+       order by r.opponent_id,r.accepted_at desc,r.fixture_id
+     ) opponents
+   );
+ end if;
+ return (
+   with games as materialized (
+     select r.* from private.registry_club_match_rows_v1(p_club,null) r
+     where r.opponent_id=p_opponent and r.opponent_id<>p_club::text
+   ), page as (
+     select * from games
+     order by coalesce(match_date,(accepted_at at time zone 'America/New_York')::date) desc,
+              accepted_at desc,fixture_id offset p_offset limit 30
+   )
+   select jsonb_build_object('count',(select count(*) from games),'matches',
+     coalesce(jsonb_agg(to_jsonb(p) order by coalesce(match_date,(accepted_at at time zone 'America/New_York')::date) desc,
+       accepted_at desc,fixture_id),'[]'::jsonb)) from page p
+ );
+end $;
+revoke all on function public.registry_club_opponents_v1(uuid,text,integer) from public,anon,authenticated,service_role;
+grant execute on function public.registry_club_opponents_v1(uuid,text,integer) to authenticated;
 reset role;
 revoke create on schema public from registry_projection_reader_v1;
 do $$ begin
- if has_function_privilege('anon','public.registry_preseason_v1()','execute')
+ if has_function_privilege('anon','public.registry_club_opponents_v1(uuid,text,integer)','execute')
+    or has_function_privilege('service_role','public.registry_club_opponents_v1(uuid,text,integer)','execute')
+    or not has_function_privilege('authenticated','public.registry_club_opponents_v1(uuid,text,integer)','execute')
+    or has_function_privilege('anon','public.registry_preseason_v1()','execute')
     or has_function_privilege('service_role','public.registry_preseason_v1()','execute')
     or not has_function_privilege('authenticated','public.registry_preseason_v1()','execute')
     or has_schema_privilege('registry_projection_reader_v1','public','create')

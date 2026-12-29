@@ -1644,6 +1644,7 @@ export type Database = {
       registry_upcoming_fixtures_v1: { Args: { p_limit?: number }; Returns: Json }
       registry_competition_profile_v1: { Args: { p_competition: string }; Returns: Json }
       registry_competition_match_v1: { Args: { p_competition: string; p_fixture: string }; Returns: Json }
+      registry_club_opponents_v1: { Args: { p_club: string; p_opponent?: string; p_offset?: number }; Returns: Json }
       registry_club_profile_v1: { Args: { p_club: string; p_history_offset?: number }; Returns: Json }
       registry_club_movement_page_v1: { Args: { p_club: string; p_offset?: number; p_limit?: number }; Returns: Json }
       registry_coach_profile_v1: { Args: { p_coach: string; p_history_offset?: number }; Returns: Json }

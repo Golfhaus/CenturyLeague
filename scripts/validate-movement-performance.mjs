@@ -23,11 +23,11 @@ async function collect(steps,input,policy){
  for(;;){const next=await iterator.next();if(next.done)return {events,result:next.value};events.push(next.value);}
 }
 // SHA-256 of the complete dated event sequence and final calculation from
-// d14dc0c08990a613f51e1e2bb65c0ef654606bbd, Node 24, generated fixtures only.
+// award-time resolution from 2026-12-29, Node 24, generated fixtures only.
 const expected={
- quarterly:'f6eeca41d8cebb1ddb105d8e200c3013e3829c23dad873f6ca1778699574d2a5',
- 'ordinary-moderate':'12ebd684167c4a5fcba553109a19053b096b9804a8787174f33d921108b6c77a',
- 'postponed-stress':'cef7ca2c2b92f2897802a37a0a599493cd4edfe0c1b274f5d7ed61728ed684a8'
+ quarterly:'8b5207dd5be180ff8da47e18bbc505efc28f7f68422a46cd9d9b4fc4f3dc49d5',
+ 'ordinary-moderate':'f9436630247b02fdb9d342d810545d42836fc483eb9438ed5c4e60d1360d89d3',
+ 'postponed-stress':'742f8900fb0e05970d166d2b9f413137656089d0f8d219cf862484fef1eadbcc'
 };
 for(const [name,input,policy] of scenarios){
  const cpu=process.cpuUsage(),at=performance.now();

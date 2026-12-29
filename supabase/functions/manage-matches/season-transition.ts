@@ -35,8 +35,54 @@ function seededGroup(group:string[],seed:string){const a=[...group].sort(order),
 export function initialPriority(placements:string[][],seed:string){return placements.flatMap((g,i)=>seededGroup(g,seed+':tie:'+i));}
 function release(p:Player,day:string){p.teamId=null;p.previouslyRostered=true;p.monthsSinceRelease=0;p.unsignedMonths=0;p.availableOn=dayAfter(day);}
 function sign(p:Player,club:string){p.teamId=club;p.previouslyRostered=true;p.monthsSinceRelease=null;p.unsignedMonths=0;delete p.availableOn;}
+// Replay by effective league date, never wall time. The Dec 28 receipt is final.
+export const AWARD_RELEASE_START='2026-12-29';
+type AwardSelection={club:Club;team:Player[];eligibleCuts:Set<string>};
+type AwardContext={clubs:Club[];evaluator:Pick<Evaluator,'score'|'margin'>};
+
+// Compare both players with exactly the same teammates. Only opening incumbents
+// can be cut in this round. Rebuild after each signing, including vacancy fills.
+function awardChoices(players:Player[],context:AwardContext){
+ const states=new Map<string,AwardSelection>();
+ for(const club of context.clubs){
+  const team=roster(players,club.id);
+  states.set(club.id,{club,team,eligibleCuts:new Set(team.map(p=>p.id))});
+ }
+ const cache=new Map<Claim,Claim|null>();
+ function choose(claim:Claim,incoming:Player):Claim|null{
+  if(cache.has(claim))return cache.get(claim)!;
+  const state=states.get(claim.clubId);
+  if(!state)return null;
+  const {club,team,eligibleCuts}=state;
+  if(team.length<ROSTER_SIZE)return claim;
+  const {evaluator}=context;
+  const margin=evaluator.margin(club,team,false);
+  let best:Player|undefined,bestGain=-Infinity;
+  for(const incumbent of team){
+   if(!eligibleCuts.has(incumbent.id))continue;
+   const peers=team.filter(p=>p!==incumbent);
+   const offered=evaluator.score(incoming,club,peers);
+   const retained=evaluator.score(incumbent,club,peers);
+   const gain=offered-retained;
+   if(offered>retained+margin && (gain>bestGain ||
+      (gain===bestGain && best && byId(incumbent,best)<0))){
+    best=incumbent;bestGain=gain;
+   }
+  }
+  const choice=best?{...claim,releaseId:best.id}:null;
+  cache.set(claim,choice);
+  return choice;
+ }
+ function refresh(id:string){
+  const state=states.get(id)!;
+  state.team=roster(players,id);
+  for(const claim of cache.keys())if(claim.clubId===id)cache.delete(claim);
+ }
+ return {choose,refresh};
+}
 /** Simultaneous submission; consume priority only for a still-contested successful award. */
-export function resolveClaims(players:Player[],priority:string[],claims:Claim[],day:string){
+export function resolveClaims(players:Player[],priority:string[],claims:Claim[],day:string,context?:AwardContext){
+ const choices=context?awardChoices(players,context):null;
  const transactions:Transaction[]=[],decisions:{claim:Claim;outcome:string}[]=[];
  const pending=[...claims].sort((a,b)=>a.rank-b.rank||order(a.clubId,b.clubId)||order(a.playerId,b.playerId));
  const ids=new Map(players.map(p=>[p.id,p]));
@@ -45,21 +91,25 @@ export function resolveClaims(players:Player[],priority:string[],claims:Claim[],
  for(let i=0;i<pending.length;){const c=pending[i],p=ids.get(c.playerId),r=c.releaseId?ids.get(c.releaseId):undefined;
   const key=c.clubId+'|'+c.playerId,releaseKey=c.clubId+'|'+c.releaseId;
   if(!priority.includes(c.clubId)||!Number.isSafeInteger(c.rank)||c.rank<1||!p||!eligible(p,day)||seen.has(key)||(c.releaseId&&(!r||!active(r)||r.teamId!==c.clubId||releaseSeen.has(releaseKey)))){decisions.push({claim:c,outcome:'invalid'});pending.splice(i,1);continue;}
-  if(!c.releaseId){const n=(vacancyCount.get(c.clubId)??0)+1;if(n>ROSTER_SIZE-roster(players,c.clubId).length){decisions.push({claim:c,outcome:'invalid capacity'});pending.splice(i,1);continue;}vacancyCount.set(c.clubId,n);}
+  if(choices && c.releaseId)throw Error('Ranked claims cannot preselect a release');
+  if(!choices && !c.releaseId){const n=(vacancyCount.get(c.clubId)??0)+1;if(n>ROSTER_SIZE-roster(players,c.clubId).length){decisions.push({claim:c,outcome:'invalid capacity'});pending.splice(i,1);continue;}vacancyCount.set(c.clubId,n);}
   seen.add(key);if(c.releaseId)releaseSeen.add(releaseKey);i++;
  }
- const valid=(c:Claim)=>{const p=ids.get(c.playerId),r=c.releaseId?ids.get(c.releaseId):null;return !!p&&eligible(p,day)&&(c.releaseId?!!r&&active(r)&&r.teamId===c.clubId:roster(players,c.clubId).length<ROSTER_SIZE);};
+ const valid=(c:Claim)=>{const p=ids.get(c.playerId),r=c.releaseId?ids.get(c.releaseId):null;return !!p&&eligible(p,day)&&(choices?!!choices.choose(c,p):c.releaseId?!!r&&active(r)&&r.teamId===c.clubId:roster(players,c.clubId).length<ROSTER_SIZE);};
  while(pending.length){
   for(let i=pending.length-1;i>=0;i--)if(!valid(pending[i])){decisions.push({claim:pending[i],outcome:'unavailable or invalidated'});pending.splice(i,1);}
   if(!pending.length)break;
   const counts=new Map<string,number>();for(const c of pending)counts.set(c.playerId,(counts.get(c.playerId)??0)+1);
-  const c=pending.find(c=>counts.get(c.playerId)===1)??pending.find(c=>c.clubId===priority.find(id=>pending.some(q=>q.clubId===id)))!;
+  const submitted=pending.find(c=>counts.get(c.playerId)===1)??pending.find(c=>c.clubId===priority.find(id=>pending.some(q=>q.clubId===id)))!;
+  // Invalidated alternatives have already been removed from the contest count.
+  const c=choices?choices.choose(submitted,ids.get(submitted.playerId)!)!:submitted;
   const contested=counts.get(c.playerId)!>1;
   if(c.releaseId){release(ids.get(c.releaseId)!,day);transactions.push({day,kind:'release',playerId:c.releaseId,from:c.clubId,to:null,conditional:true});}
   sign(ids.get(c.playerId)!,c.clubId);transactions.push({day,kind:'signing',playerId:c.playerId,from:null,to:c.clubId,contested,conditional:!!c.releaseId});
   decisions.push({claim:c,outcome:contested?'contested award':'uncontested award'});
   if(contested){priority.splice(priority.indexOf(c.clubId),1);priority.push(c.clubId);}
-  pending.splice(pending.indexOf(c),1);
+  pending.splice(pending.indexOf(submitted),1);
+  choices?.refresh(c.clubId);
  }
  return {transactions,decisions};
 }
@@ -118,13 +168,14 @@ function recruitmentEvaluator(input:Input,policy?:RecruitmentPolicy){
  }};
 }
 type Evaluator=ReturnType<typeof recruitmentEvaluator>;
-function proposeClaims(players:Player[],clubs:Club[],day:string,evaluator:Evaluator){
+function proposeClaims(players:Player[],clubs:Club[],day:string,evaluator:Evaluator,rankOnly:boolean){
  const pool=players.filter(p=>eligible(p,day)),claims:Claim[]=[];
  for(const c of clubs){const team=roster(players,c.id),ranked=pool.map(p=>({p,score:evaluator.score(p,c,team)})).sort((a,b)=>b.score-a.score||byId(a.p,b.p)),weak=team.map(p=>({p,score:evaluator.score(p,c,team.filter(q=>q.id!==p.id))})).sort((a,b)=>a.score-b.score||byId(a.p,b.p));
   const vacancies=ROSTER_SIZE-team.length;let i=0;
   for(;i<Math.min(vacancies,ranked.length);i++)claims.push({clubId:c.id,playerId:ranked[i].p.id,rank:i+1});
-  // Modest improvement margin, not an artificial transaction count cap.
-  for(let j=0;i<ranked.length&&j<weak.length;i++,j++){if(ranked[i].score<=weak[j].score+evaluator.margin(c,team,false))break;claims.push({clubId:c.id,playerId:ranked[i].p.id,releaseId:weak[j].p.id,rank:i+1});}
+  // Keep the opening shortlist and bid order. In the new policy the depth
+  // comparison screens bids only. It never commits a particular release.
+  for(let j=0;i<ranked.length&&j<weak.length;i++,j++){if(ranked[i].score<=weak[j].score+evaluator.margin(c,team,false))break;claims.push(rankOnly?{clubId:c.id,playerId:ranked[i].p.id,rank:i+1}:{clubId:c.id,playerId:ranked[i].p.id,releaseId:weak[j].p.id,rank:i+1});}
  }
  return claims;
 }
@@ -234,7 +285,9 @@ export async function* transitionSteps(input:Input,policy?:RecruitmentPolicy){
  }
  if(start){for(let day=start;day<end;day=dayAfter(day)){
    if(revised && day===nextStart) checkpoint();
-   const before=[...priority],claims=proposeClaims(players,clubs,day,evaluator),result=resolveClaims(players,priority,claims,day);
+   const rankOnly=revised && day>=AWARD_RELEASE_START;
+   const before=[...priority],claims=proposeClaims(players,clubs,day,evaluator,rankOnly);
+   const result=resolveClaims(players,priority,claims,day,rankOnly?{clubs,evaluator}:undefined);
    transactions.push(...result.transactions);const trades=exchanges(players,clubs,day,evaluator);transactions.push(...trades);
    if(dayAfter(day)===end){for(const id of priority){const c=clubs.find(c=>c.id===id)!;while(roster(players,id).length<ROSTER_SIZE){const team=roster(players,id),best=players.filter(p=>eligible(p,day)).map(p=>({p,score:evaluator.score(p,c,team)})).sort((a,b)=>b.score-a.score||byId(a.p,b.p))[0]?.p;check(best,'Insufficient eligible free agents: registration blocked');sign(best,id);transactions.push({day,kind:'signing',playerId:best.id,from:null,to:id,supplementary:true});}}}
    rounds.push({day,priorityBefore:before,priorityAfter:[...priority],claims,decisions:result.decisions,tradeCount:trades.length/2});

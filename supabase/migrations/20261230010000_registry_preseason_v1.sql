@@ -62,7 +62,7 @@ grant execute on function public.registry_preseason_v1() to authenticated;
 -- Reuse the same accepted, non-voided sporting facts as the club profile.
 -- A null opponent returns only the index. Page one pairing at a time.
 create function public.registry_club_opponents_v1(p_club uuid,p_opponent text default null,p_offset integer default 0)
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  perform private.registry_directory_reader_v1();
  if p_club is null or p_offset is null or p_offset<0 then
@@ -94,7 +94,7 @@ begin
      coalesce(jsonb_agg(to_jsonb(p) order by coalesce(match_date,(accepted_at at time zone 'America/New_York')::date) desc,
        accepted_at desc,fixture_id),'[]'::jsonb)) from page p
  );
-end $;
+end $$;
 revoke all on function public.registry_club_opponents_v1(uuid,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.registry_club_opponents_v1(uuid,text,integer) to authenticated;
 reset role;

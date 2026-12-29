@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {buildPlan,projectSeason,inauguralMembership,validatePolicy} from '../../supabase/functions/manage-matches/season-format.ts';
 const policy=JSON.parse(await fs.readFile(new URL('../../docs/season-management/century-league-v1.json',import.meta.url))),cal=JSON.parse(await fs.readFile(new URL('../../docs/season-management/december-calendar-draft.json',import.meta.url)));
 const ids=Array.from({length:18},(_,i)=>`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);let i=0;const membership=Object.fromEntries(policy.stages.map(s=>[s.id,ids.slice(i,i+=s.size)]));const customWindows=['2026-12-08','2026-12-11','2026-12-14','2026-12-17','2026-12-21','2026-12-27'].map(x=>x+'T19:00:00-05:00');const args={id:'00000000-0000-4000-8000-000000009999',leagueKey:'century-league-men',playerPoolKey:'century-men',category:'men',month:'2026-12',timeZone:'America/New_York',policy,membership,openingTuesday:cal.openingTuesday};const p=await buildPlan(args);assert.deepEqual(await buildPlan(args),p);assert.equal(p.slots.length,51);assert.equal(new Set(p.slots.map(f=>f.id)).size,51);assert.equal(p.slots.filter(f=>!f.conditional).length,50);assert.equal(p.slots.filter(f=>f.conditional).length,1);
@@ -34,3 +34,78 @@ const flexible=Object.fromEntries(policy.stages.map(s=>[s.id,s.kind==='series'?[
 const explicit=await buildPlan({...args,windows:flexible});assert.equal(explicit.calendarPolicy.id,'century-explicit-calendar');assert.equal(explicit.slots.length,51);
 const invalid=structuredClone(flexible);invalid['Division One'][1]='2026-12-10T19:00:00-05:00';await assert.rejects(buildPlan({...args,windows:invalid}),/60-hour/);
 const gaps=Object.values(membership).flatMap(ids=>ids.flatMap(id=>{const t=p.slots.filter(f=>[f.homeTeamId,f.awayTeamId].includes(id)).map(f=>Date.parse(f.startsAt)).sort((a,b)=>a-b);return t.slice(1).map((x,i)=>(x-t[i])/3600000)}));console.log(JSON.stringify({minimumDecemberGapHours:Math.min(...gaps),gapsChecked:gaps.length,explicitCalendar:'passed'}));
+
+// Frozen synthetic baseline from c3afb9b0. Include fixture IDs, seeds and array order.
+const slotDigest=plan=>createHash('sha256').update(JSON.stringify(plan.slots)).digest('hex');
+assert.equal(slotDigest(p),'61955cba923f43c2f79b7d22bd9f11bc28fe52c5e251c96fece230c5e8c04507');
+const january=await buildPlan({...args,month:'2027-01',openingTuesday:'2027-01-05'});
+assert.equal(slotDigest(january),'134a4acdb89fe5e928c33f2d6e46721ec6c382d7f6774ba396b8b6aca395810e');
+
+// Use test-only policies. No changes to the approved format or opening allocations.
+function divisionalArgs(count){
+ const stages=structuredClone(policy.stages.slice(0,count+1));
+ for(const name of ['Five','Six','Seven','Eight','Nine'].slice(0,Math.max(0,count-4))){
+  stages.push({id:'Division '+name,kind:'round-robin',size:4,legs:2});
+ }
+ const movement=stages.slice(1).flatMap(({id},i)=>[
+  {from:stages[i].id,position:i===0?'loser':'last',to:id},
+  {from:id,position:'first',to:stages[i].id}
+ ]);
+ let number=0;
+ const groups=stages.map(s=>[s.id,Array.from({length:s.size},()=>
+  '00000000-0000-4000-8000-'+String(++number).padStart(12,'0'))]);
+ return {...args,policy:{...policy,version:2,stages,movement},membership:Object.fromEntries(groups)};
+}
+const totals={};
+for(const count of [1,2,3,4,5,6,7,9]){
+ const input=divisionalArgs(count);
+ const plan=await buildPlan(input);
+ const {slots}=plan;
+ totals[count]=slots.length;
+ assert.equal(slots.length,12*count+3);
+ assert.equal(new Set(slots.map(f=>f.id)).size,slots.length);
+ assert.equal(new Set(slots.map(f=>f.seed)).size,slots.length);
+ assert.equal(slots.filter(f=>f.conditional).length,1);
+ assert.deepEqual(slots.filter(f=>Object.hasOwn(membership,f.stageId)),p.slots.filter(f=>Object.hasOwn(input.membership,f.stageId)));
+ const reordered=Object.fromEntries(Object.entries(input.membership).reverse());
+ assert.deepEqual((await buildPlan({...input,membership:reordered})).slots,slots);
+ for(const stage of input.policy.stages.slice(1)){
+  const group=input.membership[stage.id],games=slots.filter(f=>f.stageId===stage.id);
+  assert.equal(games.length,12);
+  for(const club of group){
+   const fixtures=games.filter(f=>f.homeTeamId===club||f.awayTeamId===club);
+   assert.deepEqual(fixtures.map(f=>f.round),[1,2,3,4,5,6]);
+   assert.deepEqual(fixtures.map(f=>f.week),[1,1,2,2,3,3]);
+   for(let j=1;j<fixtures.length;j++)assert.ok(Date.parse(fixtures[j].startsAt)-Date.parse(fixtures[j-1].startsAt)>=60*3600000);
+   for(const other of group.filter(t=>t!==club)){
+    const pair=fixtures.filter(f=>f.homeTeamId===other||f.awayTeamId===other);
+    assert.equal(pair.length,2);
+    assert.notEqual(pair[0].week,pair[1].week);
+    assert.equal(pair[0].homeTeamId,pair[1].awayTeamId);
+   }
+  }
+ }
+ // A sweep leaves exactly the decider unused. Rebuild after simultaneous movement.
+ const rankedGames=slots.filter(f=>!f.conditional).map(f=>{
+  const group=input.membership[f.stageId];
+  return accepted(f,group.indexOf(f.homeTeamId)<group.indexOf(f.awayTeamId)?f.homeTeamId:f.awayTeamId);
+ });
+ const projected=projectSeason(plan,rankedGames);
+ assert.equal(projected.finalizable,true);
+ assert.equal(projected.moves.length,count*2);
+ const successor=await buildPlan({...input,id:randomUUID(),membership:projected.nextMembership,month:'2027-03',openingTuesday:'2027-03-02'});
+ assert.equal(successor.slots.length,slots.length);
+}
+const short=divisionalArgs(7);
+short.membership['Division Seven'].pop();
+await assert.rejects(buildPlan(short),/size mismatch/);
+const oneLeg=divisionalArgs(7);
+oneLeg.policy.stages.at(-1).legs=1;
+await assert.rejects(buildPlan(oneLeg),/double round robin/);
+const wrongHosts=divisionalArgs(7);
+wrongHosts.policy.stages[0].hosting=[1,0,1];
+await assert.rejects(buildPlan(wrongHosts),/alternating hosts/);
+const missing=divisionalArgs(7);
+delete missing.membership['Division Six'];
+await assert.rejects(buildPlan(missing),/memberships/);
+console.log(JSON.stringify({divisionsToSlots:totals,foundingFixtureParity:'December and January',successor:'passed',invalidPlansRejected:4}));

@@ -876,3 +876,10 @@ table .profile-inline-link, table .player-name-button {
 .discipline-case textarea { min-height:90px; width:100%; font:inherit; resize:vertical; padding:10px; border:1px solid var(--c-334a60); border-radius:9px; color:var(--c-edf5fb); background:var(--c-0b1118); }
 .review-decision p,.discipline-case h4 { overflow-wrap:anywhere; }
 @media(max-width:520px){.discipline-case {padding:12px;} .discipline-center .workflow-panel{padding:10px;}}
+
+.club-records { min-width:0; border-top:1px solid var(--c-334a60); }
+.club-records summary { display:list-item; cursor:pointer; font-weight:700; padding:14px 0; }
+.club-records summary::marker { color:var(--c-8fa1b2); }
+.club-records[open] .profile-results { margin-top:12px; }
+.opponent-history { border-top:1px solid var(--c-334a60); padding-top:16px; }
+.opponent-history .competition-selector { width:min(100%,28rem); min-width:0; }

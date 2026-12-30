@@ -69,8 +69,9 @@ try{
   const gapCatalog=[past,{...catalog[1],status:'complete',season_start:'2026-12-31'},completed,
     {...completed,id:'future',status:'draft',season_start:'2027-01-01'}];
   const movementReads=[];
-  const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-28',roundCount:1,summary:{signings:1,exchanges:1},transactions:[
+  const movement={seasonId:'jan',nextStart:'2027-01-01',through:'2026-12-29',roundCount:2,summary:{signings:1,exchanges:2},transactions:[
    {day:'2026-12-28',kind:'exchange',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Fixture A',to:'Fixture B',conditional:true},
+   {day:'2026-12-29',kind:'exchange',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Tournament Winner',to:'Tournament Runner-up'},
    {day:'2026-12-28',kind:'signing',playerId:'entrant',playerName:'New Entrant',from:null,to:'Fixture A',contested:true},
    {day:'2026-12-28',kind:'retirement',playerId:fixturePlayer.id,playerName:'Fixture Player',from:'Fixture B',to:null}
   ]};
@@ -472,11 +473,33 @@ try{
   assert.equal(await playerSearch.inputValue(),'Fixture');
   if(width<=768)await nav.getByRole('button',{name:'More'}).click();
   await (width<=768?page.locator('#mobile-menu'):nav).getByRole('button',{name:'Recruitment & Development',exact:true}).click();
-  const seasonSummary=page.locator('summary').filter({hasText:'Through 2026-12-28'});
+  await page.getByRole('heading',{name:'Season Development and Player Movement',exact:true}).waitFor();
+  const seasonSummary=page.locator('summary').filter({hasText:'Through 2026-12-29'});
   await seasonSummary.waitFor();
   assert.equal(movementReads.length,0);
   await seasonSummary.click();
-  const rows=page.locator('details[open] tbody tr').filter({hasText:'2026-12-28'});
+  const days=page.locator('.movement-day');
+  assert.deepEqual(await days.locator('summary').allTextContents(),['Dec 28, 2026 · 3 transactions','Dec 29, 2026 · 1 transaction']);
+  assert.equal(await page.locator('.movement-day[open]').count(),0);
+  await days.last().locator('summary').click();
+  const clubs=days.last().locator('.table-club button');
+  await clubs.nth(1).waitFor();
+  assert.equal(await days.last().locator('tbody tr').count(),1);
+  if(width<=390){
+   const wrapped=await clubs.evaluateAll(links=>links.map(link=>{
+    const range=document.createRange();
+    range.selectNodeContents(link);
+    return range.getClientRects().length>1 && link.scrollWidth<=link.clientWidth+1;
+   }));
+   assert.deepEqual(wrapped,[true,true],'Both team links should wrap at '+width);
+  }
+  await days.first().locator('summary').click();
+  const rows=days.first().locator('tbody tr');
+  await rows.nth(2).waitFor();
+  assert.equal(await rows.count(),3);
+  assert.equal(await page.locator('.movement-day[open]').count(),2);
+  await days.last().locator('summary').click();
+  assert.equal(await days.last().locator('table').isVisible(),false);
   const trade=rows.filter({hasText:'exchange'});
   const playerLink=trade.getByRole('button',{name:'Fixture Player'});
   await playerLink.waitFor();

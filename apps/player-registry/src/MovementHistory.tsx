@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {DirectoryTarget} from './lib/club-profile';
+import {usePageState} from './lib/use-registry-history';
 import {request} from './lib/match-api';
 import {supabase} from './lib/supabase';
 
@@ -31,6 +32,17 @@ async function clubIds(){
  }
 }
 
+const movementDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+
+function MovementDay({seasonId,day,count,children}:{seasonId:string;day:string;count:number;children:React.ReactNode}){
+ const [open,setOpen]=usePageState(`movement:${seasonId}:${day}`,false);
+ const label=/^\d{4}-\d{2}-\d{2}$/.test(day)?movementDate.format(new Date(day)):day;
+ return <details className="movement-day" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
+  <summary>{label} · {count} {count===1?'transaction':'transactions'}</summary>
+  {open&&children}
+ </details>;
+}
+
 function Season({history:h,clubs,open,onExpand,onOpen}:{history:History;open:boolean;clubs:Map<string,string|null>|null;onExpand:(value:boolean)=>void;onOpen:Props['onOpen']}){
  const [expanded,setExpanded]=useState(open&&h.transactions.length>0);
  const [pools,setPools]=useState<Map<string,string>|null>(null);
@@ -47,7 +59,14 @@ function Season({history:h,clubs,open,onExpand,onOpen}:{history:History;open:boo
   const id=clubs?.get(name);
   return id?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'club',id})}>{name}</button>:name;
  }
+ const days=new Map<string,History['transactions']>();
+ for(const t of h.transactions){
+  const group=days.get(t.day);
+  if(group)group.push(t);
+  else days.set(t.day,[t]);
+ }
  return <details open={open} onToggle={e=>{
+  if(e.target!==e.currentTarget)return;
   const next=e.currentTarget.open;
   if(next&&h.transactions.length)setExpanded(true);
   if(next!==open)onExpand(next);
@@ -56,20 +75,23 @@ function Season({history:h,clubs,open,onExpand,onOpen}:{history:History;open:boo
   {!h.through&&<p>{h.summary.rostered} rostered · {h.summary.retired} retirements · {h.summary.exited} pool exits</p>}
   {h.entryClass&&<p>{h.entryClass}</p>}
   {failed&&<p role="status">Player links are temporarily unavailable.</p>}
-  <div className="match-table-wrap"><table>
-   <thead><tr><th>Date</th><th>Player</th><th>Type</th><th>From</th><th>To</th></tr></thead>
-   <tbody>{h.transactions.map((t,i)=>{
-    const pool=pools?.get(t.playerId);
-    return <tr key={i}>
-     <td className="table-value">{t.day}</td>
-     <td>{pool?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'player',id:t.playerId,pool})}>{t.playerName}</button>
-      :<>{t.playerName}{pools&&h.through&&<small> · Profile pending</small>}</>}</td>
-     <td>{t.kind}{t.contested?' · contested':''}{t.conditional?' · conditional':''}</td>
-     <td className="table-club">{club(t.from,'Free agent')}</td>
-     <td className="table-club">{club(t.to,t.kind==='retirement'||t.kind==='pool-exit'?'Inactive':'Free agent')}</td>
-    </tr>;
-   })}</tbody>
-  </table></div>
+  {[...days].sort(([a],[b])=>a.localeCompare(b)).map(([day,transactions])=>
+   <MovementDay key={day} seasonId={h.seasonId} day={day} count={transactions.length}>
+    <div className="match-table-wrap"><table>
+     <thead><tr><th>Player</th><th>Type</th><th>From</th><th>To</th></tr></thead>
+     <tbody>{transactions.map((t,i)=>{
+      const pool=pools?.get(t.playerId);
+      return <tr key={i}>
+       <td>{pool?<button type="button" className="profile-inline-link" onClick={()=>onOpen({kind:'player',id:t.playerId,pool})}>{t.playerName}</button>
+        :<>{t.playerName}{pools&&h.through&&<small> · Profile pending</small>}</>}</td>
+       <td>{t.kind}{t.contested?' · contested':''}{t.conditional?' · conditional':''}</td>
+       <td className="table-club">{club(t.from,'Free agent')}</td>
+       <td className="table-club">{club(t.to,t.kind==='retirement'||t.kind==='pool-exit'?'Inactive':'Free agent')}</td>
+      </tr>;
+     })}</tbody>
+    </table></div>
+   </MovementDay>
+  )}
  </details>;
 }
 
@@ -88,8 +110,8 @@ export default function MovementHistory({visible,onOpen,seasons,onSeasons}:Props
  },[started]);
  useEffect(()=>{if(visible)lastLink.current?.focus({preventScroll:true});},[visible]);
  return <div hidden={!visible}>
-  <section className="generator-panel generate-stack" onClick={e=>{if(e.target instanceof HTMLButtonElement)lastLink.current=e.target;}}>
-   <h3>Season development and player movement</h3>
+  <section className="generator-panel generate-stack movement-history" onClick={e=>{if(e.target instanceof HTMLButtonElement)lastLink.current=e.target;}}>
+   <h3>Season Development and Player Movement</h3>
    <p>Daily movement rounds run at 10 a.m. Eastern. The current window shows completed rounds through the date listed.</p>
    {error&&<p role="alert">{error}</p>}
    {!error&&!history&&<p>Loading career history…</p>}

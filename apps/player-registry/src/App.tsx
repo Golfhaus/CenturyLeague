@@ -321,10 +321,10 @@ function App() {
         {mode==='commissioner'&&<div className="inbox-host"><Suspense fallback={<p role="status">Loading action items…</p>}><CommissionerInbox actorId={session.user.id} onReview={openAttention} onOpen={()=>navigate('inbox')} expanded={selected.id==='inbox'}/></Suspense></div>}
 
         <Suspense fallback={<p role="status">Loading {selected.label}…</p>}>
+        <PagePreferences.Provider value={entry.preferences}>
         {(selected.id==='development'||directoryOrigin==='development')&&(
           <MovementHistory seasons={seasons} onSeasons={next=>update({seasons:next})} visible={selected.id==='development'} onOpen={openDirectory}/>
         )}
-        <PagePreferences.Provider value={entry.preferences}>
         {selected.id === 'dashboard' ? (
           <>
             <SportingDashboard key="dashboard" commissioner={mode==='commissioner'} onCompetition={openCompetition} onMatch={openMatchSummary}/>

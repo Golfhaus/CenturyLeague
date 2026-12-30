@@ -397,6 +397,64 @@ try{
  const successor=(await db.query('select plan,opening_source from private.season_management_plans where id=$1',[feb])).rows[0];
  assert.equal(successor.plan.calendarPolicy.openingTuesday,'2027-02-02');assert.equal(successor.plan.slots.length,51);assert.equal(successor.opening_source.id,jan);
  assert.deepEqual(await runAutonomousCompetitions(adapter),[]);
+ {
+ // Qualify the reader against the actual generated successor in a disposable transaction.
+ await db.exec('reset role;begin;'+await fs.readFile('supabase/migrations/20261230010000_registry_preseason_v1.sql','utf8'));
+ const readPreview=async()=> (await db.query('select public.registry_preseason_v1() preview')).rows[0].preview;
+ await db.exec('set local role authenticated');
+ await db.query("select set_config('request.jwt.claim.sub',$1,true)",[viewer]);
+ const preview=await readPreview();
+ assert.equal(preview?.month,'2027-02');assert.equal(preview.previousMonth,'2027-01');
+ assert.deepEqual(preview.divisions,stages);assert.equal(preview.clubs.length,18);
+ for(const c of preview.clubs){
+  assert(successor.plan.membership[c.division].includes(c.id));
+  assert(membership[c.previous].includes(c.id));
+ }
+ assert.equal(preview.fixtures.length,51);assert.equal(preview.fixtures.filter(f=>f.conditional).length,1);
+ for(const f of preview.fixtures){
+  assert.deepEqual(Object.keys(f).sort(),['away','conditional','division','home','round','startsAt','venue']);
+  assert(successor.plan.membership[f.division].includes(f.home)&&successor.plan.membership[f.division].includes(f.away));
+ }
+ // Compare the opponent index and every meeting with the existing club record.
+ const indexFor=async id=>(await db.query('select public.registry_club_opponents_v1($1) data',[id])).rows[0].data;
+ const pairingFor=async (id,other,offset=0)=>(await db.query('select public.registry_club_opponents_v1($1,$2,$3) data',[id,other,offset])).rows[0].data;
+ const selected=preview.clubs[0].id;
+ const clubRecords=(await db.query('select public.registry_club_profile_v1($1) data',[selected])).rows[0].data.records;
+ const index=await indexFor(selected);
+ assert(index.length>0);
+ assert.deepEqual(index.map(c=>c.id).sort(),[...new Set(clubRecords.recent.map(m=>m.opponent_id))].sort());
+ for(const opponent of index){
+   assert.notEqual(opponent.id,selected);
+   const games=clubRecords.recent.filter(m=>m.opponent_id===opponent.id);
+   assert.deepEqual(await pairingFor(selected,opponent.id),{count:games.length,matches:games});
+   assert.deepEqual(await pairingFor(selected,opponent.id,1),{count:games.length,matches:games.slice(1)});
+ }
+ const unplayed=preview.clubs.find(c=>c.id!==selected&&!index.some(o=>o.id===c.id));
+ assert.deepEqual(await pairingFor(selected,unplayed.id),{count:0,matches:[]});
+ assert.deepEqual(await indexFor(crypto.randomUUID()),[]);
+ await db.exec('savepoint unknown_user');
+ await db.query("select set_config('request.jwt.claim.sub',$1,true)",[crypto.randomUUID()]);
+ await assert.rejects(readPreview(),/Registered Registry access required/);
+ await db.exec('rollback to unknown_user');
+ await db.query("select set_config('request.jwt.claim.sub',$1,true)",[crypto.randomUUID()]);
+ await assert.rejects(indexFor(selected),/Registered Registry access required/);
+ await db.exec('rollback to unknown_user;reset role;set local session_replication_role=replica;savepoint stale');
+ await db.query("update private.season_movement_finalizations set result_snapshot='[]' where plan_id=$1",[jan]);
+ assert.equal(await readPreview(),null);
+ await db.exec('rollback to stale');
+ await db.query("update private.world_approved_calendar_v1 set plan_id=$1 where plan_id=$2",[crypto.randomUUID(),feb]);
+ assert.equal(await readPreview(),null);
+ await db.exec('rollback to stale');
+ await db.query("insert into competitions(id,season_id,competition_category,player_database_key,classification,name,definition,definition_sha256,status,revision,created_by) values($1,$2,'men','century-men','competitive','Activation test','{}',$3,'active',1,$4)",[feb,crypto.randomUUID(),hash,actor]);
+ assert.equal(await readPreview(),null);
+ await db.exec('rollback to stale');
+ await db.exec(await fs.readFile('supabase/maintenance/registry-preseason/rollback.sql','utf8'));
+ assert.equal((await db.query("select to_regprocedure('public.registry_club_opponents_v1(uuid,text,integer)') fn")).rows[0].fn,null);
+ console.log('Opponent index, pairing order, pagination, viewer guard and rollback passed');
+ assert.deepEqual((await db.query("select to_regprocedure('public.registry_preseason_v1()') fn,has_any_column_privilege('registry_projection_reader_v1','private.world_approved_calendar_v1','select') calendar")).rows[0],{fn:null,calendar:false});
+ await db.exec('rollback');
+ console.log('Registry preseason successor, visibility, reader grants and rollback passed');
+ }
  // Exercise the real dispatcher with a disposable pg_net transport stub.
  // Only invocation count, endpoint and authorization-presence are retained.
  await db.exec('reset role');

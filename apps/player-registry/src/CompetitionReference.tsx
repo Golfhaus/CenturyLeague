@@ -1,3 +1,4 @@
+import {PreseasonView,seasonLabel,usePreseason} from './Preseason';
 import {divisionOutcomes,meanings,type Outcome} from './lib/division-outcomes';
 
 import {useEffect,useMemo,useState} from 'react';
@@ -33,7 +34,9 @@ function FixtureRows({fixtures,branded,onMatch,onOpen}:{fixtures:Fixture[];brand
 }
 export default function CompetitionReference({competition,onCompetitionChange,onOpen,location,onLocationChange}:Props){
  const [catalog,setCatalog]=useState<CompetitionSummary[]>([]),[data,setData]=useState<CompetitionProfile|null>(null),[loading,setLoading]=useState(true),[catalogLoading,setCatalogLoading]=useState(true),[error,setError]=useState(''),[catalogError,setCatalogError]=useState(''),[refresh,setRefresh]=useState(0);
- const {tab,filter,division,match}=location;
+ const preseason=usePreseason(refresh);
+ const {filter,division,match}=location;
+ const tab=location.tab==='preseason'&&preseason&&!preseason.plan?'standings':location.tab;
  const setTab=(tab:string)=>onLocationChange({...location,tab,match:null,filter:'all',division:''});
  const setFilter=(filter:string)=>onLocationChange({...location,filter});
  const setDivision=(division:string)=>onLocationChange({...location,division});
@@ -51,6 +54,12 @@ export default function CompetitionReference({competition,onCompetitionChange,on
  const assignments=useMemo(()=>fixtureDivisions(data),[data]);
  const tabs=[['standings',data?.bracket?'Tournament':'Standings'],['fixtures','Fixtures'],['results','Results'],['history','Season record']];
  return <section className="database-panel competition-reference"><div className="database-toolbar"><div><p className="eyebrow">Official sporting records</p><h3>Competitions</h3><p>Standings, registered fixtures and accepted results.</p></div><button disabled={loading||catalogLoading} onClick={()=>setRefresh(n=>n+1)}>Refresh</button></div>
+ {preseason?.failed&&<p role="status">Preseason information is temporarily unavailable.</p>}
+ {preseason?.plan&&<nav className="profile-tabs" aria-label="Season view">
+   <button aria-pressed={tab!=='preseason'} className={tab!=='preseason'?'active':''} onClick={()=>setTab('standings')}>Registered competitions</button>
+   <button aria-pressed={tab==='preseason'} className={tab==='preseason'?'active':''} onClick={()=>setTab('preseason')}>Preseason · {seasonLabel(preseason.plan.month)}</button>
+ </nav>}
+ {tab==='preseason'?(preseason?.plan?<PreseasonView plan={preseason.plan} division={division} setDivision={setDivision} onOpen={onOpen}/>:<p role="status">Loading preseason…</p>):<>
  <label className="competition-selector">Competition<select aria-label="Competition" value={competition} onChange={e=>onCompetitionChange(e.target.value,true)}><option value="">Choose a competition</option>{catalog.map(c=><option value={c.id} key={c.id}>{c.name} · {label(c.category)} · {label(c.status)}</option>)}</select></label>
  {catalogError&&<p role="alert">{catalogError}</p>}{catalogLoading?<p>Loading registered competitions…</p>:!catalog.length?<p className="profile-empty">No registered official competitions.</p>:loading?<p role="status">Loading competition records…</p>:error?<p role="alert">{error}</p>:data&&<>
  <header className="profile-hero"><div className="profile-title"><p className="eyebrow">{data.competition.seasonLabel} · {label(data.competition.category)}</p><h3>{data.competition.name}</h3><span className="workflow-tag">{label(data.competition.status)}</span></div><div className="profile-overall"><span>Accepted matches</span><strong>{accepted.length}</strong></div></header>
@@ -68,5 +77,6 @@ export default function CompetitionReference({competition,onCompetitionChange,on
  {tab==='results'&&<FixtureRows fixtures={sortedFixtures(accepted,true)} branded={branded} onMatch={setMatch} onOpen={onOpen}/>}
  {tab==='history'&&<div className="profile-stack"><h4>Season record</h4><p>{data.competition.seasonLabel} · {label(data.competition.status)} · {accepted.length} accepted results</p>{data.season&&<><p>Movement status: {label(data.season.finalizationStatus)}</p>{data.season.finalizationStatus==='finalized'&&projection.value?.moves.map(m=><div key={m.teamId}><ClubLink id={m.teamId} name={name(m.teamId)} branded={branded} onOpen={onOpen}/> · {m.from} → {m.to}</div>)}{data.season.draws.map(d=><p key={d.stageId+':'+d.teamIds.join()}>{d.stageId} public draw: {d.order.map(name).join(' → ')}</p>)}</>}{data.bracket?.champion&&<p>Champion: {name(data.bracket.champion)}</p>}<p className="sporting-muted">Historical seasons remain individually selectable using the competition selector.</p></div>}
  </>}</>}
+ </>}
  </section>;
 }

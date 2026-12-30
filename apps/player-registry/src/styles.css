@@ -883,3 +883,18 @@ table .profile-inline-link, table .player-name-button {
 .club-records[open] .profile-results { margin-top:12px; }
 .opponent-history { border-top:1px solid var(--c-334a60); padding-top:16px; }
 .opponent-history .competition-selector { width:min(100%,28rem); min-width:0; }
+
+.movement-history > details { min-width:0; }
+.movement-history summary { cursor:pointer; font-weight:700; padding-block:12px; }
+.movement-day { border-top:1px solid var(--c-334a60); }
+.movement-day > summary { padding-left:12px; color:var(--c-9fc8ea); }
+.movement-day .match-table-wrap { margin:0 0 14px; }
+.movement-day .table-club, .movement-day .table-club .profile-inline-link {
+  white-space:normal;
+  word-break:normal;
+  overflow-wrap:normal;
+}
+@media (max-width:600px) {
+  .movement-history { padding-inline:10px; }
+  .movement-day .match-table-wrap > table:not(.competition-standings) :is(th, td) { padding-inline:3px; }
+}

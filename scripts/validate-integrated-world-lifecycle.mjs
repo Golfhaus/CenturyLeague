@@ -1,6 +1,6 @@
 import {handleMatchAction} from '../supabase/functions/manage-matches/service.ts';
-import {handleOfficialAction} from '../supabase/functions/manage-matches/official-service.ts';
-import {runRegularSeason} from '../supabase/functions/manage-matches/regular-v2-worker.ts';
+import {handleOfficialAction as originalOfficialAction} from '../supabase/functions/manage-matches/official-service.ts';
+import {runRegularSeason as originalRegularSeason} from '../supabase/functions/manage-matches/regular-v2-worker.ts';
 import {runWorldProgression} from '../supabase/functions/manage-matches/world-progression-worker.ts';
 import {buildPlan,projectSeason} from '../supabase/functions/manage-matches/season-format.ts';
 import {runAutonomousCompetitions} from '../supabase/functions/manage-matches/autonomous-competition-worker.ts';
@@ -19,10 +19,15 @@ if(localUrl){
  const u=new URL(localUrl);
  if(!['localhost','127.0.0.1','[::1]'].includes(u.hostname)||!/^\/century_qualification_[a-z0-9_]+$/.test(u.pathname)||process.env.CENTURY_QUALIFICATION_ALLOW_DISPOSABLE!=='1')throw Error('Explicitly authorized empty disposable localhost qualification database required');
 }
+const isCandidate=process.env.CENTURY_RC2_LIFECYCLE==='1';
+if(isCandidate&&(!localUrl||process.env.GITHUB_ACTIONS!=='true'||dedup))throw Error('Disposable GitHub Actions PostgreSQL only');
+const candidate=isCandidate?await import('../qualification/rc2/lifecycle.mjs'):null;
+const handleOfficialAction=candidate?.handleOfficialAction??originalOfficialAction;
+const runRegularSeason=candidate?.runRegularSeason??originalRegularSeason;
 const client=localUrl?new pg.Client({connectionString:localUrl}):null;
 if(client){await client.connect();const check=await client.query("select to_regclass('public.players') is null and to_regnamespace('private') is null and to_regnamespace('auth') is null as empty");if(!check.rows[0].empty){await client.end();throw Error('Refusing nonempty qualification database');}}
 const db=client?{query:(q,p)=>client.query(q,p),exec:q=>client.query(q),close:()=>client.end()}:new PGlite({extensions:{pgcrypto}});
-try{
+lifecycle: try{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth,extensions to service_role; grant usage on schema auth to authenticated;");
  const migrations=(await fs.readdir('supabase/migrations')).filter(x=>x.startsWith('000')||x.startsWith('001')||x.startsWith('20261101')||x.startsWith('20261102')||x.startsWith('20261103111414')||x.startsWith('20261103131011')||x.startsWith('20261126')||x.startsWith('20261127010000')||x.startsWith('20261128100000')||x.startsWith('20261127180000')||x.startsWith('20261206090000')).sort();
  for(const name of migrations){try{await db.exec(await fs.readFile('supabase/migrations/'+name,'utf8'));}catch(e){throw Error(name+': '+e.message);}}
@@ -60,7 +65,7 @@ try{
  await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-04')",[fixture,prior,stream]);
  await db.query("insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)",[fixture,stream,event]);
  await db.exec("set session_replication_role=origin");
- await db.query("insert into private.season_management_plans(id,league_key,player_pool_key,category,season_month,policy_id,policy_version,plan,opening_source,created_by) values($1,'century-league-men','century-men','men','2026-12','century-league-divisional',1,$2,$3,$4)",[plan,JSON.stringify({membership}),JSON.stringify(source),actor]);
+ await db.query("insert into private.season_management_plans(id,league_key,player_pool_key,category,season_month,policy_id,policy_version,plan,opening_source,created_by) values($1,'century-league-men','century-men','men','2026-12','century-league-divisional',1,$2,$3,$4)",[plan,JSON.stringify({membership,...(candidate?{engineTarget:{sourceSHA256:candidate.v2}}:{})}),JSON.stringify(source),actor]);
  const before=(await db.query('select jsonb_agg(to_jsonb(p) order by id) data from players p')).rows[0].data;
  await db.exec('set role service_role');
  const adapter={rpc:async(name,args)=>{try{const keys=Object.keys(args),v=keys.map(k=>args[k]!==null&&typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);return {data:(await db.query('select public.'+name+'('+keys.map((k,i)=>k+'=> $'+(i+1)).join(',')+') data',v)).rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}}};
@@ -100,7 +105,7 @@ try{
  const projection={stages:stages.map((stageId,i)=>i===0?{stageId,champion:membership.Championship[0]}:{stageId,resolvedOrder:membership[stageId].map(id=>[id])}),nextMembership:membership};
  await db.query("insert into private.season_movement_finalizations values($1,'{}','[]',$2,$3,now())",[plan,JSON.stringify(projection),actor]);
  await db.exec('set session_replication_role=replica');
- await db.query("insert into competitions(id,season_id,competition_category,player_database_key,classification,name,definition,definition_sha256,status,revision,created_by) values($1,$2,'men','century-men','competitive','Closed December test predecessor','{}',$3,'complete',1,$4)",[plan,first.seasonId,hash,actor]);
+ await db.query("insert into competitions(id,season_id,competition_category,player_database_key,classification,name,definition,definition_sha256,status,revision,created_by) values($1,$2,'men','century-men','competitive','Closed December test predecessor',$5,$3,'complete',1,$4)",[plan,first.seasonId,hash,actor,JSON.stringify(candidate?{engineVersion:'2.0.0-lab',engineSourceSHA256:candidate.v2,formatDecision:{id:'century-league-divisional',version:1,seasonPlanId:plan},conditionPolicy:'century-match-conditions-v1'}:{})]);
  await db.query("insert into private.official_fixture_metadata(fixture_id,competition_id,stream_id,match_date) values($1,$2,$3,'2026-12-27')",[fixture2,plan,stream]);
  await db.query("insert into official_result_dispositions(fixture_id,stream_id,accepted_event_id) values($1,$2,$3)",[fixture2,stream,event2]);
  const proposal2=crypto.randomUUID(),fixturePlayers=ids.slice(0,70).map((id,i)=>({id,side:i<35?0:1,secondsPlayed:2400+i,stats:{completedPasses:i%10,interceptions:i%4,points:i%3}}));
@@ -137,6 +142,7 @@ try{
  await db.query("update players set date_of_birth='1950-01-01' where id=$1",[ids[0]]);
  const oldSnapshots=(await db.query('select jsonb_agg(to_jsonb(p) order by player_id) data from player_season_snapshots p where season_id=$1',[first.seasonId])).rows[0].data;
  await db.exec('set role service_role');
+ if(candidate)await candidate.prepareSource(db);
  const canonicalSource=(await db.query('select public.season_transition_source_v1($1,$2) data',[actor,jan])).rows[0].data;
  assert.equal(canonicalSource.recruitmentMatches.length,1);assert.equal(canonicalSource.recruitmentMatches[0].fixtureId,fixture2);assert.equal(canonicalSource.recruitmentMatches[0].players.length,70);
  const quarter=await handleTransitionAction(adapter,{id:actor,role:'commissioner'},{action:'season-transition-save',id:jan});
@@ -207,9 +213,22 @@ try{
  await db.exec("update private.official_v2_release set enabled=true where pool_key='century-men'");
  await db.query("insert into private.world_progression_policies_v1 values('century-league-men','century-men','century-league-divisional',1,$1,true)",[actor]);
  await db.query("insert into private.world_approved_calendar_v1 values('century-league-men','century-men','century-league-divisional',1,'2027-01-01','2027-01-05',$1)",[jan]);
+ const token='a'.repeat(64),secret=crypto.randomUUID();
+ const configureRunner=async()=>{
+ await db.query('insert into vault.decrypted_secrets values($1,$2)',[secret,token]);
+ await db.query("insert into private.world_runner_release_v1 values($1,$2,encode(sha256(convert_to($3,'UTF8')),'hex'),'https://qualification.supabase.co/functions/v1/run-regular-season',true)",[jan,secret,token]);
+ };
+ if(candidate){await configureRunner();await candidate.prepare(db,jan,actor,actualPlan)}
  // The genuine transition worker consumes the recorded population checkpoint.
  await db.exec('set role service_role');
- const lostReply=(rpc,stage)=>({rpc:async(name,args)=>{const r=await adapter.rpc(name,args);if(name===rpc&&args.p_rpc===stage&&!r.error)throw Error('Injected lost successful reply');return r;}});
+ const lostReply=(rpc,stage)=>({rpc:async(name,args)=>{
+   const step=()=>adapter.rpc(name,args);
+   const r=candidate&&name==='world_progression_step_v1'&&args.p_rpc==='register_official_v2_season_v1'
+     ?await candidate.race(db,jan,actor,actualPlan,step).catch(e=>{console.error(e);throw e})
+     :await step();
+   if(name===rpc&&args.p_rpc===stage&&!r.error)throw Error('Injected lost successful reply');
+   return r;
+ }});
  const progress=await runWorldProgression(lostReply('world_progression_step_v1','register_official_v2_season_v1'));
  assert.equal(progress.find(x=>x.planId===jan)?.status,'registered',JSON.stringify(progress));
  const second=(await db.query('select public.season_transition_register_v1($1,$2) data',[actor,jan])).rows[0].data;
@@ -229,12 +248,15 @@ try{
  await db.exec('set role service_role');
  const world=(await db.query('select public.registry_world_progression_status_v1($1) data',[actor])).rows[0].data;
  assert.equal(world.dispatcherEnabled,false);assert.equal(world.plans.find(x=>x.id===jan)?.status,'registered');assert(Array.isArray(world.populations));
+ if(candidate){
+   const work=(await db.query('select public.world_competition_work_v1() data')).rows[0].data;
+   assert(work.some(x=>x.plan_id===jan&&x.stage==='activate'),JSON.stringify(work));
+ }else{
  assert.deepEqual((await db.query('select public.world_competition_work_v1() data')).rows[0].data,[]);
  assert.equal((await db.query('select public.registry_autonomous_status_v1($1) data',[actor])).rows[0].data.find(x=>x.scope_id===jan&&x.stage==='activate')?.outcome,'waiting-release');
+ }
  await db.exec('reset role');
- const token='a'.repeat(64),secret=crypto.randomUUID();
- await db.query('insert into vault.decrypted_secrets values($1,$2)',[secret,token]);
- await db.query("insert into private.world_runner_release_v1 values($1,$2,encode(sha256(convert_to($3,'UTF8')),'hex'),'https://qualification.supabase.co/functions/v1/run-regular-season',true)",[jan,secret,token]);
+ if(!candidate)await configureRunner();
  await db.exec('set role service_role');
  const activated=await runAutonomousCompetitions(lostReply('world_competition_step_v1','activate'));
  assert.equal(activated.find(x=>x.scopeId===jan&&x.stage==='activate')?.outcome,'completed',JSON.stringify(activated));
@@ -299,6 +321,7 @@ try{
  assert.equal(match.status,'accepted',JSON.stringify(match));
  assert.equal((await db.query("select count(*)::int n from public.match_results r join public.competition_fixtures f on f.id=r.fixture_id where f.competition_id=$1",[jan])).rows[0].n,1);
   
+ if(candidate){await candidate.accepted(db,jan);break lifecycle;}
  // A newly approved exhibition uses the actual canonical roster snapshots,
  // production-shaped v1 engine and the existing staging/acceptance RPCs.
  const exhibition=crypto.randomUUID(),fx=crypto.randomUUID();

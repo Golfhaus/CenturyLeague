@@ -17,7 +17,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
-    name: PostgreSQL 17 / lifecycle and scheduled runner
+    name: PostgreSQL 17 / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [baseline, rc2]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     services:
@@ -42,9 +46,17 @@ jobs:
           node-version: '24.24.0'
       - run: npm ci && npm run build:core
       - name: Exercise the populated lifecycle and inspect the PostgreSQL baseline
+        if: matrix.suite == 'baseline'
         run: |
           node --no-maglev --experimental-transform-types scripts/validate-integrated-world-lifecycle.mjs
           node qualification/rc2/baseline.mjs
+      - name: Exercise RC2 registration, fallback, concurrency and acceptance
+        if: matrix.suite == 'rc2'
+        env:
+          CENTURY_RC2_LIFECYCLE: '1'
+        run: |
+          node qualification/rc2/prepare.mjs native
+          node --no-maglev --experimental-transform-types scripts/validate-integrated-world-lifecycle.mjs
   local:
     name: Local Supabase / Auth, REST and Edge
     runs-on: ubuntu-24.04
@@ -74,6 +86,7 @@ jobs:
           sed -i 's@^site_url = .*@site_url = "http://127.0.0.1:4173/CenturyLeague/"@; s/^major_version = .*/major_version = 17/' supabase/config.toml
           cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
           cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          (cd "$GITHUB_WORKSPACE" && node qualification/rc2/prepare.mjs local)
           cat "$GITHUB_WORKSPACE/supabase/config.toml" >> supabase/config.toml
           docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 century-qualification
           supabase start --network-id century-qualification

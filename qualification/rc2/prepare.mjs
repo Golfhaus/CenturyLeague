@@ -9,9 +9,16 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 assert.equal(sha(JSON.stringify(identity.files,Object.keys(identity.files).sort())),identity.rcSource);
 assert.equal(identity.rcSource,'814547b8857fd48afe0016fcf8d9c95414f04c4ea92e306da8f42f4f373b5f46');
 assert.equal(process.env.GITHUB_ACTIONS,'true');
+const hosts=JSON.parse(readFileSync(base+'/hosts.json'));
 const target=process.argv[2];
 assert(['native','local'].includes(target));
 for(const variant of target==='native'?['runner','manual']:['manual']){
+ const differences=[];
+ for(const [name,digest] of Object.entries(hosts[variant])){
+   try{if(sha(readFileSync('supabase/functions/'+name))!==digest)differences.push(name)}
+   catch{differences.push(name)}
+ }
+ console.log('Base differences',variant,differences.length,differences.join(' '));
  const root=resolve(base,'work',variant), d=root+'/'+mm;
  mkdirSync(root,{recursive:true});
  cpSync(mm,d,{recursive:true});

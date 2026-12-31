@@ -250,7 +250,7 @@ lifecycle: try{
  assert.equal(world.dispatcherEnabled,false);assert.equal(world.plans.find(x=>x.id===jan)?.status,'registered');assert(Array.isArray(world.populations));
  if(candidate){
    const work=(await db.query('select public.world_competition_work_v1() data')).rows[0].data;
-   assert(work.some(x=>x.plan_id===jan&&x.stage==='activate'),JSON.stringify(work));
+   assert(work.some(x=>x.planId===jan&&x.scopeId===jan&&x.stage==='activate'),JSON.stringify(work));
  }else{
  assert.deepEqual((await db.query('select public.world_competition_work_v1() data')).rows[0].data,[]);
  assert.equal((await db.query('select public.registry_autonomous_status_v1($1) data',[actor])).rows[0].data.find(x=>x.scope_id===jan&&x.stage==='activate')?.outcome,'waiting-release');

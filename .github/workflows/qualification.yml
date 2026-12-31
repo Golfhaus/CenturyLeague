@@ -96,6 +96,15 @@ jobs:
           supabase start --network-id century-qualification
           umask 077
           supabase status -o env > "$CENTURY_LOCAL_SUPABASE_ENV"
+      - name: Match the hosted owner memberships on the disposable database
+        run: |
+          set -euo pipefail
+          # The local image adds an extra role to postgres. Narrow this one
+          # local membership before running any candidate installation.
+          id=$(docker ps --filter 'name=^/supabase_db_century-qualification$' --format '{{.ID}}')
+          [[ "$id" =~ ^[0-9a-f]{12}$ ]]
+          docker exec "$id" psql -X -v ON_ERROR_STOP=1 -U supabase_admin -d postgres \
+            -c 'revoke supabase_functions_admin from postgres'
       - name: Inspect version, permissions and function definitions
         run: node qualification/rc2/local.mjs
       - name: Verify authenticated local service boundaries

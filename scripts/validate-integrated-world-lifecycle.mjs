@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import pg from 'pg';
 import {generatePlayerBatch} from '../supabase/functions/generate-players/simulation/batch.ts';
-import {handleTransitionAction} from '../supabase/functions/manage-matches/season-transition-service.ts';
+import {handleTransitionAction as originalTransitionAction} from '../supabase/functions/manage-matches/season-transition-service.ts';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 const dedup=process.argv.includes('--official-references');
 const localUrl=process.env.CENTURY_QUALIFICATION_DATABASE_URL;
@@ -22,6 +22,7 @@ if(localUrl){
 const isCandidate=process.env.CENTURY_RC2_LIFECYCLE==='1';
 if(isCandidate&&(!localUrl||process.env.GITHUB_ACTIONS!=='true'||dedup))throw Error('Disposable GitHub Actions PostgreSQL only');
 const candidate=isCandidate?await import('../qualification/rc2/lifecycle.mjs'):null;
+const handleTransitionAction=candidate?.handleTransitionAction??originalTransitionAction;
 const handleOfficialAction=candidate?.handleOfficialAction??originalOfficialAction;
 const runRegularSeason=candidate?.runRegularSeason??originalRegularSeason;
 const client=localUrl?new pg.Client({connectionString:localUrl}):null;
@@ -317,11 +318,12 @@ lifecycle: try{
  // Claim any other weather due at the same time before the first match.
  for(let i=0;i<8;i++){const r=await runRegularSeason(adapter,token,{clock:()=>nowAt,fetcher});if(r.status==='idle')break;assert.equal(r.status,'prepared',JSON.stringify(r));}
  nowAt=new Date(claim.kickoffAt).toISOString();await db.query("select set_config('qualification.clock',$1,false)",[nowAt]);
+ const manualDigest=candidate?await candidate.manual(db,adapter,actor,jan,claim.fixtureId):null;
  const match=await runRegularSeason(adapter,token,{clock:()=>nowAt,fetcher});
  assert.equal(match.status,'accepted',JSON.stringify(match));
  assert.equal((await db.query("select count(*)::int n from public.match_results r join public.competition_fixtures f on f.id=r.fixture_id where f.competition_id=$1",[jan])).rows[0].n,1);
   
- if(candidate){await candidate.accepted(db,jan);break lifecycle;}
+ if(candidate){await candidate.accepted(db,jan,'scheduled',manualDigest);break lifecycle;}
  // A newly approved exhibition uses the actual canonical roster snapshots,
  // production-shaped v1 engine and the existing staging/acceptance RPCs.
  const exhibition=crypto.randomUUID(),fx=crypto.randomUUID();

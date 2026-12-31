@@ -178,6 +178,15 @@ try{
   await rejected(await viewer.client.rpc('read_official_tournament_v1',args),'direct viewer tournament RPC');
   await rejected(await admin.rpc('read_official_tournament_v1',{...args,p_actor:viewer.id}),'service call for unauthorized viewer');
  });
+ if(qualification)await check('Separate scheduled Edge adapter rejects user sessions and invalid runner credentials',async()=>{
+   const url=endpoint+'/functions/v1/run-regular-season';
+   const session=(await commissioner.client.auth.getSession()).data.session;
+   for(const value of [session.access_token,'d'.repeat(64)]){
+     const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+value},redirect:'error'});
+     assert.equal(r.status,401);
+     assert.equal((await r.json()).error,'Runner authentication required');
+   }
+ });
  if(qualification)await check('RC2 registration inaccessible outside authorized service calls',async()=>{
   const args={p_plan:crypto.randomUUID(),p_actor:commissioner.id};
   for(const client of [createClient(endpoint,publicKey,options),viewer.client,technical.client,commissioner.client]){

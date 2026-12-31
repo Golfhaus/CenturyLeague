@@ -5,6 +5,7 @@ import {align,forward,rollback,sha,one,fingerprint} from './check.mjs';
 import {runRegularSeason} from './work/runner/supabase/functions/manage-matches/regular-v2-worker.ts';
 import {handleOfficialAction} from './work/manual/supabase/functions/manage-matches/official-service.ts';
 export {runRegularSeason,handleOfficialAction};
+export {handleTransitionAction} from './work/manual/supabase/functions/manage-matches/season-transition-service.ts';
 const rc='814547b8857fd48afe0016fcf8d9c95414f04c4ea92e306da8f42f4f373b5f46';
 export const v2='951e810a900b39807bd7b4ed9b018d43b5934efeb70a4cf7367f1604b31b4cc7';
 const version='2.1.0-rc.2';
@@ -91,6 +92,7 @@ async function testFallbacks(db,jan,actor,actualPlan){
  for(const [label,changes,reason] of [
    ['no approval',null,'original-plan'],
    ['expired',{until:'2000-01-01T00:00:00Z'},'no-current-approval'],
+   ['plan drift',{planSHA256:sha('different')},'planning-check'],
    ['roster drift',{rosterSHA256:sha('different')},'roster-mismatch'],
    ['missing round',{rounds:rounds.slice(1)},'movement-changed'],
    ['journal drift',{revision:revision+1},'journal-changed']
@@ -140,7 +142,12 @@ export async function race(db,jan,actor,actualPlan,step){
   const receipt=await one(db,"select count(*)::int n from public.competition_audit where action='created' and competition_id=$1 and detail->>'engineSelection'='qualified'",[jan]);
   assert.equal(receipt.n,1);
   console.log('PASS simultaneous registration blocked and retried safely, one decision, 18 bindings, 50 original fixtures');
-  await assert.rejects(db.exec(rollback),/Function baseline changed|already bound/);
+  await assert.rejects(db.exec(rollback),/Function baseline changed/);
+  await db.exec('rollback');
+  // Isolate the guard that protects existing bindings even under the original helper.
+  await db.exec('begin');
+  await db.exec(forward.slice(forward.indexOf('CREATE FUNCTION private.rc2_release_record_v1()')).split('-- Read exactly the approved plan')[0].replace('CREATE FUNCTION','CREATE OR REPLACE FUNCTION'));
+  await assert.rejects(db.exec(rollback),/already bound/);
   await db.exec('rollback');
   await verify(db,jan,actualPlan,rc);
   console.log('PASS bound-season rollback refused');
@@ -148,14 +155,34 @@ export async function race(db,jan,actor,actualPlan,step){
   return {data:first,error:null};
  }catch(e){await db.exec('rollback');throw e}finally{await peer.end()}
 }
-export async function accepted(db,jan){
+export async function manual(db,adapter,actor,jan,fixtureId){
+ await db.exec('begin');
+ try{
+  const invoke=(action,args={})=>handleOfficialAction(adapter,{id:actor,role:'commissioner'},{action,competitionId:jan,...args});
+  const {id:proposalId}=await invoke('official-simulate',{fixtureId});
+  const repeat=await invoke('official-simulate',{fixtureId});
+  assert.deepEqual(repeat,{id:proposalId,added:false});
+  const verified=await invoke('official-verify',{proposalId});
+  assert(verified.replay.equivalent);
+  const detail=await invoke('official-detail');
+  const cmd={proposalId,commandId:crypto.randomUUID(),expectedRevision:detail.revision};
+  await invoke('official-accept',cmd);
+  assert.equal((await invoke('official-accept',cmd)).added,false);
+  const result=await accepted(db,jan,'manual');
+  assert.equal(result,verified.sha256);
+  return result;
+ }finally{await db.exec('rollback')}
+}
+export async function accepted(db,jan,route='scheduled',expectedDigest){
  await db.exec('reset role');
- const r=await one(db,`select p.result->>'engineVersion' as version,
+ const {digest,...r}=await one(db,`select p.result_sha256 as digest,p.result->>'engineVersion' as version,
  p.result->'input'->'provenance'->>'engineSourceSHA256' as pinned,
  p.result_sha256=e.payload->'accepted'->>'resultSHA256' as confirmed
  from public.competition_fixtures f join private.competition_operation_proposals_candidate p on f.id::text=p.fixture_id
  join private.competition_operation_events_candidate e on e.source_proposal_id=p.id and e.stream_id=p.stream_id
  where f.competition_id=$1 and e.payload->'operation'->>'type'='accept'`,[jan]);
  assert.deepEqual(r,{version,pinned:rc,confirmed:true});
- console.log('PASS scheduled RC2 simulation and replay accepted, exact source, version and PostgreSQL proposal digest');
+ if(expectedDigest)assert.equal(digest,expectedDigest,'Scheduled and manual PostgreSQL result digests must agree');
+ console.log('PASS '+route+' RC2 simulation and replay accepted, exact source, version and PostgreSQL proposal digest');
+ return digest;
 }

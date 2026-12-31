@@ -19,3 +19,9 @@ These instructions apply to long-running engine laboratory studies in this repos
 - Routine reliability changes require fault-injection tests, not another full scientific sample. Keep gameplay coefficients, official results, rosters and coaches outside operational fixes.
 
 User instructions and existing authorization take precedence. These instructions do not authorize external publication, deployment, messaging or changes to official competition data.
+
+# Century release qualification
+
+Use [the two-environment qualification standard](docs/RELEASE_QUALIFICATION.md) for Match Engine releases and changes affecting database behavior, scheduling, engine integration or access control. Require successful native PostgreSQL and local Supabase jobs against the same proposed revision. Adapt the candidate tests and reviewed source manifests to the release under review. RC2 results alone cannot qualify another build.
+
+Use synthetic fixtures and disposable GitHub-hosted Linux runners. Keep live credentials, private league exports, approval records and paid infrastructure out of this workflow. Preserve the separate adoption decision and production safeguards above.

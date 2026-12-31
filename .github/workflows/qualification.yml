@@ -1,0 +1,96 @@
+name: Century release qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qualification/**']
+  pull_request:
+    paths:
+      - '.github/workflows/qualification.yml'
+      - 'qualification/**'
+      - 'supabase/**'
+      - 'scripts/validate-*.mjs'
+      - 'packages/simulation-core/**'
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    name: PostgreSQL 17 / lifecycle and scheduled runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: century_qualification_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      CENTURY_QUALIFICATION_DATABASE_URL: postgres://postgres:qualification-only@127.0.0.1:5432/century_qualification_ci
+      CENTURY_QUALIFICATION_ALLOW_DISPOSABLE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - run: npm ci && npm run build:core
+      - name: Exercise the populated lifecycle and inspect the PostgreSQL baseline
+        run: |
+          node --no-maglev --experimental-transform-types scripts/validate-integrated-world-lifecycle.mjs
+          node qualification/rc2/catalog.mjs native
+  local:
+    name: Local Supabase / Auth, REST and Edge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CENTURY_LOCAL_SUPABASE_DISPOSABLE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - run: npm ci
+      - name: Create a disposable loopback stack
+        run: |
+          set -euo pipefail
+          export CENTURY_LOCAL_SUPABASE_ENV="$RUNNER_TEMP/century-qualification.env"
+          echo "CENTURY_LOCAL_SUPABASE_ENV=$CENTURY_LOCAL_SUPABASE_ENV" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/century-qualification"
+          cd "$RUNNER_TEMP/century-qualification"
+          supabase init
+          sed -i 's@^site_url = .*@site_url = "http://127.0.0.1:4173/CenturyLeague/"@; s/^major_version = .*/major_version = 17/' supabase/config.toml
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          cat "$GITHUB_WORKSPACE/supabase/config.toml" >> supabase/config.toml
+          docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 century-qualification
+          supabase start --network-id century-qualification
+          umask 077
+          supabase status -o env > "$CENTURY_LOCAL_SUPABASE_ENV"
+      - name: Inspect version, permissions and function definitions
+        run: node qualification/rc2/catalog.mjs local
+      - name: Verify authenticated local service boundaries
+        run: |
+          npm install --prefix "$RUNNER_TEMP/registry-browser" --no-save --package-lock=false playwright@1.57.0
+          "$RUNNER_TEMP/registry-browser/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/validate-registry-supabase-local.mjs
+        env:
+          CENTURY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/registry-browser/node_modules/playwright/index.mjs
+      - name: Remove ephemeral services and test keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/century-qualification.env"
+          cd "$RUNNER_TEMP/century-qualification" || exit 0
+          supabase stop --no-backup
+          docker network rm century-qualification

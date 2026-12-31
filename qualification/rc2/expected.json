@@ -1,0 +1,122 @@
+[
+  {
+    "name": "guard_v2_accept_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "c1732c7eb322338ef13d1f5ffa6e47932f6eadaf29f4c7dc080fe6647f7dc6f8"
+  },
+  {
+    "name": "guard_v2_close_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "0402d7ae875f15438db2e0973369f313f37182a529bae5485afa292d924a25c6"
+  },
+  {
+    "name": "guard_v2_fixture_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "bcbff59d49b0706ff0f6f6571e13671a27c725244df7c6e3ad6fc039703cee66"
+  },
+  {
+    "name": "guard_v2_pin_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "8cd09729e18d876cbf0facd85aaf53e11dd6c8600b370db20e4884e72ec7376a"
+  },
+  {
+    "name": "register_official_v2_season_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "3afa7e53550ec2000cae0299d772000cc01f59d2ea5d581cd32a7ecb588fae0c"
+  },
+  {
+    "name": "registry_season_snapshot_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres,registry_projection_reader_v1=X/postgres}",
+    "digest": "0834052c3d4857f931a85e6bfcca0a1f710b273b77ee7256520c0aeb4212564a"
+  },
+  {
+    "name": "regular_v2_control_guard_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "199191cb0531fe8d2a68534fc9d9a0520efd8ff0d7b42add669a16d93c98c87b"
+  },
+  {
+    "name": "regular_v2_preflight_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "6e9e50ede3215432158c8c038d57df2894be54946c7187b955e0ca764e4aa04e"
+  },
+  {
+    "name": "settle_v2_discipline_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "e46a90ac33b48a8ca868dfd8857af6954448a149b8d55ba19196b89e6e69ca34"
+  },
+  {
+    "name": "stage_operations_proposal_candidate_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "382834fd90911349e21e9005b1955a2c437cf20df7bf2ea286fa8e6531457047"
+  },
+  {
+    "name": "v2_fixture_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "digest": "f8b0172e0a50c4af51c76f8e1282126e01037e91e5a66a386fe15d5dbe31c7bd"
+  },
+  {
+    "name": "world_progression_candidates_v1",
+    "owner": "postgres",
+    "rolsuper": false,
+    "admin_super": false,
+    "can_alter": true,
+    "prosecdef": true,
+    "acl": "{postgres=X/postgres}",
+    "digest": "3a0a557e3fe3286068e4d53782f11e646782464d22ae47801986d50b2761b8bf"
+  }
+]

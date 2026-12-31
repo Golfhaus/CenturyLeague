@@ -10,11 +10,15 @@ on:
       - 'supabase/**'
       - 'scripts/validate-*.mjs'
       - 'packages/simulation-core/**'
+      - 'packages/database/**'
+      - 'experiments/**'
+      - 'package.json'
+      - 'package-lock.json'
 permissions:
   contents: read
 concurrency:
-  group: qualification-${{ github.ref }}
-  cancel-in-progress: false
+  group: century-qualification-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native:
     name: PostgreSQL 17 / ${{ matrix.suite }}

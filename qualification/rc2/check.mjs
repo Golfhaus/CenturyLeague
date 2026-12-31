@@ -66,6 +66,12 @@ export async function recovery(db){
   assert.deepEqual(await fingerprint(db),changed);
   console.log('PASS inert reinstall with identical fingerprint');
 }
+async function permissions(db){
+  const expectedAccess=JSON.parse(read('access.json'));
+  const actual=(await db.query(read('fixtures/access.sql'))).rows;
+  assert.deepEqual(actual,expectedAccess);
+  console.log('PASS role inheritance, effective reads, RLS flags and policy counts for five roles across seven relations');
+}
 export async function local(){
   const db=await connect('local');
   try{
@@ -73,7 +79,9 @@ export async function local(){
     if((await one(db,"select pg_get_userbyid(proowner) owner from pg_proc where oid='public.registry_player_competitive_stats_v1(text,uuid)'::regprocedure")).owner!=='registry_projection_reader_v1')
       await exec(db,readFileSync('supabase/maintenance/official-results/apply.sql','utf8'));
     await align(db,'local');
+    await permissions(db);
     await recovery(db);
+    await permissions(db);
     await exec(db,"notify pgrst,'reload schema'");
   }finally{await db.end()}
 }

@@ -44,13 +44,14 @@ jobs:
       - name: Exercise the populated lifecycle and inspect the PostgreSQL baseline
         run: |
           node --no-maglev --experimental-transform-types scripts/validate-integrated-world-lifecycle.mjs
-          node qualification/rc2/catalog.mjs native
+          node qualification/rc2/baseline.mjs
   local:
     name: Local Supabase / Auth, REST and Edge
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       CENTURY_LOCAL_SUPABASE_DISPOSABLE: '1'
+      CENTURY_RC2_QUALIFICATION: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +80,7 @@ jobs:
           umask 077
           supabase status -o env > "$CENTURY_LOCAL_SUPABASE_ENV"
       - name: Inspect version, permissions and function definitions
-        run: node qualification/rc2/catalog.mjs local
+        run: node qualification/rc2/local.mjs
       - name: Verify authenticated local service boundaries
         run: |
           npm install --prefix "$RUNNER_TEMP/registry-browser" --no-save --package-lock=false playwright@1.57.0

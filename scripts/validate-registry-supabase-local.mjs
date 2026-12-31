@@ -114,15 +114,23 @@ try{
  assert.equal(gate.rows[0].n,0,'Test requires a fresh database without accounts');
  const views=await sql.query("select count(*)::int n from public.players");
  assert.equal(views.rows[0].n,0,'Test requires no imported player population');
- await check('All nine projections have authenticated-only execute grants',async()=>{
-  const rows=(await sql.query(`select p.oid::regprocedure::text signature,
+ const projections=[
+   'registry_club_movement_page_v1','registry_club_opponents_v1','registry_club_profile_v1',
+   'registry_coach_profile_v1','registry_competition_catalog_v1','registry_competition_match_v1',
+   'registry_competition_profile_v1','registry_player_profile_v1','registry_preseason_v1',
+   'registry_recent_competitive_results_v1','registry_upcoming_fixtures_v1'
+ ];
+ const qualification=process.env.CENTURY_RC2_QUALIFICATION==='1';
+ if(qualification)projections.push('registry_player_competitive_stats_v1');
+ await check('Named projections have authenticated-only execute grants',async()=>{
+  const rows=(await sql.query(`select p.proname as name,p.oid::regprocedure::text signature,
    has_function_privilege('authenticated',p.oid,'execute') authenticated,
    has_function_privilege('anon',p.oid,'execute') anon,
    has_function_privilege('service_role',p.oid,'execute') service,
    exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE') public_execute
    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'`)).rows;
-  assert.equal(rows.length,9);
+  assert.deepEqual(rows.map(r=>r.name).sort(),projections.sort());
   for(const r of rows)assert(r.authenticated&&!r.anon&&!r.service&&!r.public_execute,r.signature);
  });
  await check('Phase 6C private membership gate and restricted projection owner',async()=>{
@@ -154,7 +162,7 @@ try{
   for(const [fn,args] of [['registry_player_profile_v1',{p_pool:'century-men',p_player:missing}],['registry_player_profile_v1',{p_pool:'century-men',p_player:missing,p_history_offset:100}],['registry_coach_profile_v1',{p_coach:missing,p_history_offset:100}],['registry_club_profile_v1',{p_club:missing,p_history_offset:100}],['registry_club_movement_page_v1',{p_club:missing}],['registry_competition_profile_v1',{p_competition:missing}],['registry_competition_match_v1',{p_competition:missing,p_fixture:missing}]])assert.equal(await ok(await viewer.client.rpc(fn,args),fn),null);
   assert.deepEqual(await ok(await viewer.client.rpc('registry_recent_competitive_results_v1'),'recent results'),[]);
   assert.deepEqual(await ok(await viewer.client.rpc('registry_upcoming_fixtures_v1'),'upcoming fixtures'),[]);
-  assert.equal((await sql.query("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'")).rows[0].n,9);
+  assert.equal((await sql.query("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and pg_get_userbyid(p.proowner)='registry_projection_reader_v1'")).rows[0].n,projections.length);
  });
  await check('Unregistered account receives no registered role or directory data',async()=>{
   assert.deepEqual(await ok(await unregistered.client.from('app_users').select('user_id'),'account registry'),[]);
@@ -169,6 +177,16 @@ try{
   assert.equal(await ok(await admin.rpc('read_official_tournament_v1',args),'tournament detail RPC'),null);
   await rejected(await viewer.client.rpc('read_official_tournament_v1',args),'direct viewer tournament RPC');
   await rejected(await admin.rpc('read_official_tournament_v1',{...args,p_actor:viewer.id}),'service call for unauthorized viewer');
+ });
+ if(qualification)await check('RC2 registration inaccessible outside authorized service calls',async()=>{
+  const args={p_plan:crypto.randomUUID(),p_actor:commissioner.id};
+  for(const client of [createClient(endpoint,publicKey,options),viewer.client,technical.client,commissioner.client]){
+   const {error}=await client.rpc('register_official_v2_season_v1',args);
+   assert(['42501','PGRST202'].includes(error?.code),'Registration RPC exposed to a client');
+  }
+  const denied=await admin.rpc('register_official_v2_season_v1',args);
+  assert.match(denied.error?.message??'',/Official v2 release is not enabled/);
+  assert.equal((await sql.query("select count(*)::int n from public.competitions")).rows[0].n,0);
  });
  await check('Technical authenticated Edge read',async()=>{assert(Array.isArray(await ok(await edge(technical.client,'registry-technical-history'),'audit history')));});
  await check('Multi-role authenticated Edge reads',async()=>{assert(Array.isArray(await ok(await edge(multi.client,'official-commissioner-inbox'),'inbox')));assert(Array.isArray(await ok(await edge(multi.client,'registry-technical-history'),'audit history')));});

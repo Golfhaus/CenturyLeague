@@ -1,0 +1,20 @@
+{
+  "algorithm": "sha256 of sorted compact path-to-SHA256 JSON",
+  "files": {
+    "experiments/v2.1/engine.ts": "04c5507826f021eb94e2177c9948bef809cfcd145a6ff4f7b0b5d4c2b32a1e9a",
+    "experiments/v2.1/rotation.ts": "a857ea43ccb9e8186558e8a566a8fb039367878b9499a0b10d447f78df437353",
+    "supabase/functions/manage-matches/v2/policy.ts": "e0052cd4744f241159120a6e49c3a15a2d41c2e215a50604e45fd9d4843bdebe",
+    "supabase/functions/manage-matches/v2/streaks.ts": "9e2f5e507a8091a4848a0d17bd3e6edd113a626a652fa771fede838541206afd",
+    "supabase/functions/manage-matches/v2/weather.ts": "e876fb3990e02262d7f31de6ffd362465fa59ae9de34c73f61f8d190b85045c5",
+    "supabase/functions/manage-matches/simulation/config.ts": "b3d3f1a2db9731440588aec6ce0bea2516628b9acd8bb198e09f68caa5a7117b",
+    "supabase/functions/manage-matches/simulation/random.ts": "bf65b76780c77834c12962558df4be9bb95b5ac17e9534b6487d3fd114bca13c",
+    "supabase/functions/manage-matches/simulation/types.ts": "6194fbf7788c44d138c0443cb139db4e7c72555502ab43e67763942fa8c51b7c",
+    "supabase/functions/manage-matches/simulation/roleRatings.ts": "75190c6f683d90fe049b760d1ef123b4be8f410c47fba91e6fd811ecb52bfe88",
+    "supabase/functions/manage-matches/simulation/match/types.ts": "d07f665e4967398ad2230098c3a664326c0bdccc85bb7766a20ca5f09f5c01f2",
+    "supabase/functions/manage-matches/simulation/match/input.ts": "3b8b369c66fe472749c4b76efb9021a59b329a269d106f2749026b8091f8424f",
+    "supabase/functions/manage-matches/simulation/match/scoring.ts": "8226521212c22fdf810e7f30273afc7a45424c4140e2d39f8fe30da62e46d402",
+    "supabase/functions/manage-matches/simulation/match/statistics.ts": "651cccb4f0444851a54462e92163c8c2a6d3ef455d6536ec82846d0c6d6cda93",
+    "supabase/functions/manage-matches/simulation/competitive/availability.ts": "061a22c7228f8741d5d87f4e8e8f7d042d49b4765fe6e1b2d3cbb21e84118750"
+  },
+  "rcSource": "814547b8857fd48afe0016fcf8d9c95414f04c4ea92e306da8f42f4f373b5f46"
+}

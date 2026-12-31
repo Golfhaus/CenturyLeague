@@ -1,0 +1,262 @@
+[
+ {
+  "role": "anon",
+  "inherited": true,
+  "bypass": false,
+  "superuser": false,
+  "private_schema": false,
+  "memberships": "{}",
+  "tables": {
+   "private.movement_rounds_v2": [
+    false,
+    true,
+    false,
+    0
+   ],
+   "public.team_season_rosters": [
+    false,
+    true,
+    false,
+    2
+   ],
+   "private.season_management_plans": [
+    false,
+    true,
+    false,
+    1
+   ],
+   "private.population_calendar_receipts": [
+    false,
+    true,
+    false,
+    1
+   ],
+   "private.season_transition_rehearsals": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.season_transition_registrations": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.competition_operation_streams_candidate": [
+    false,
+    true,
+    false,
+    0
+   ]
+  }
+ },
+ {
+  "role": "authenticated",
+  "inherited": true,
+  "bypass": false,
+  "superuser": false,
+  "private_schema": false,
+  "memberships": "{}",
+  "tables": {
+   "private.movement_rounds_v2": [
+    false,
+    true,
+    false,
+    0
+   ],
+   "public.team_season_rosters": [
+    true,
+    true,
+    false,
+    2
+   ],
+   "private.season_management_plans": [
+    false,
+    true,
+    false,
+    1
+   ],
+   "private.population_calendar_receipts": [
+    false,
+    true,
+    false,
+    1
+   ],
+   "private.season_transition_rehearsals": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.season_transition_registrations": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.competition_operation_streams_candidate": [
+    false,
+    true,
+    false,
+    0
+   ]
+  }
+ },
+ {
+  "role": "postgres",
+  "inherited": true,
+  "bypass": true,
+  "superuser": false,
+  "private_schema": true,
+  "memberships": "{anon,authenticated,authenticator,pg_create_subscription,pg_database_owner,pg_monitor,pg_read_all_data,pg_read_all_settings,pg_read_all_stats,pg_signal_backend,pg_stat_scan_tables,service_role,supabase_privileged_role}",
+  "tables": {
+   "private.movement_rounds_v2": [
+    true,
+    true,
+    false,
+    0
+   ],
+   "public.team_season_rosters": [
+    true,
+    true,
+    false,
+    2
+   ],
+   "private.season_management_plans": [
+    true,
+    true,
+    false,
+    1
+   ],
+   "private.population_calendar_receipts": [
+    true,
+    true,
+    false,
+    1
+   ],
+   "private.season_transition_rehearsals": [
+    true,
+    false,
+    false,
+    0
+   ],
+   "private.season_transition_registrations": [
+    true,
+    false,
+    false,
+    0
+   ],
+   "private.competition_operation_streams_candidate": [
+    true,
+    true,
+    false,
+    0
+   ]
+  }
+ },
+ {
+  "role": "registry_projection_reader_v1",
+  "inherited": false,
+  "bypass": false,
+  "superuser": false,
+  "private_schema": true,
+  "memberships": "{}",
+  "tables": {
+   "private.movement_rounds_v2": [
+    false,
+    true,
+    false,
+    0
+   ],
+   "public.team_season_rosters": [
+    false,
+    true,
+    false,
+    2
+   ],
+   "private.season_management_plans": [
+    true,
+    true,
+    false,
+    1
+   ],
+   "private.population_calendar_receipts": [
+    false,
+    true,
+    false,
+    1
+   ],
+   "private.season_transition_rehearsals": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.season_transition_registrations": [
+    false,
+    false,
+    false,
+    0
+   ],
+   "private.competition_operation_streams_candidate": [
+    false,
+    true,
+    false,
+    0
+   ]
+  }
+ },
+ {
+  "role": "service_role",
+  "inherited": true,
+  "bypass": true,
+  "superuser": false,
+  "private_schema": true,
+  "memberships": "{}",
+  "tables": {
+   "private.movement_rounds_v2": [
+    false,
+    true,
+    false,
+    0
+   ],
+   "public.team_season_rosters": [
+    true,
+    true,
+    false,
+    2
+   ],
+   "private.season_management_plans": [
+    true,
+    true,
+    false,
+    1
+   ],
+   "private.population_calendar_receipts": [
+    true,
+    true,
+    false,
+    1
+   ],
+   "private.season_transition_rehearsals": [
+    true,
+    false,
+    false,
+    0
+   ],
+   "private.season_transition_registrations": [
+    true,
+    false,
+    false,
+    0
+   ],
+   "private.competition_operation_streams_candidate": [
+    true,
+    true,
+    false,
+    0
+   ]
+  }
+ }
+]
